@@ -1,0 +1,204 @@
+"""Texte der Anleitung (DE/EN)."""
+from .i18n import sprache
+
+FEDORA = "BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/dnf, /usr/bin/flatpak, /usr/bin/systemctl reboot"
+DEBIAN = "BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/flatpak, /usr/bin/systemctl reboot"
+
+DE = [
+    ("Wofür ist FamilyTux?",
+     "FamilyTux zeigt dir, wie es deinen PCs geht, und hält sie aktuell. Es arbeitet über SSH mit den Schlüsseln "
+     "dieses Geräts. Auf den PCs wird nichts installiert.\n\n"
+     "Gedacht ist es für Fedora, Debian und Ubuntu. Überwacht wird nur, solange die App läuft."),
+    ("Schnellstart",
+     "1. Auf dem anderen PC den Zugang einschalten. Bei Fedora im Terminal: sudo systemctl enable --now sshd\n"
+     "2. Hier im Terminal den Schlüssel übertragen und den Fingerabdruck bestätigen: ssh-copy-id BENUTZER@ADRESSE. "
+     "Fehlt dir noch ein Schlüssel, vorher ssh-keygen ausführen\n"
+     "3. In FamilyTux auf + klicken (Strg+N)\n"
+     "4. Name, Adresse und einen Benutzer mit Administratorrechten eintragen, dann speichern\n"
+     "5. Karte anklicken: Details, Updates, Software und Dienste"),
+    ("Übersicht lesen",
+     "• Grüner Punkt: Der PC antwortet\n"
+     "• Gelber Punkt: Er ist da, aber die Anmeldung klappt nicht\n"
+     "• Roter Punkt: Er ist nicht erreichbar\n\n"
+     "Balken werden ab 80 % gelb und ab 92 % rot. „Speicher“ zeigt das vollste Dateisystem.\n\n"
+     "LAN, WAN oder VPN sagt, über welchen Weg dieses Gerät den PC erreicht."),
+    ("Updates",
+     "• Nach Updates suchen: lädt die Paketlisten neu\n"
+     "• Updates installieren: der Normalfall, auch für Flatpak-Programme\n"
+     "• Updates mit Paket-Entfernung (nur Debian und Ubuntu): nur nötig, wenn danach noch etwas offen bleibt\n\n"
+     "Vor dem Installieren siehst du, was neu dazukommt oder entfernt wird. Bricht die Verbindung ab, "
+     "läuft der Vorgang auf dem PC weiter. Deine geänderten Konfigurationsdateien bleiben erhalten.\n\n"
+     "Aufräumen entfernt Pakete, die nichts mehr braucht, zum Beispiel alte Kernel, und löscht heruntergeladene "
+     "Paketdateien. Auch hier siehst du vorher, was wegfällt.\n\n"
+     "Eine neue Ubuntu-Version zeigt FamilyTux nur an und installiert sie nie."),
+    ("Neustart",
+     "FamilyTux meldet, wenn ein Update einen Neustart verlangt oder ein neuer Kernel noch nicht aktiv ist. "
+     "Vor dem Neustart fragt es nach und sagt dir, ob gerade jemand am Bildschirm sitzt. Danach ist der PC für kurze Zeit rot.\n\n"
+     "Manche WLAN-Karten, zum Beispiel in älteren MacBooks, brauchen einen Treiber, der für jeden neuen Kernel erst gebaut wird. "
+     "Fehlt er noch, warnt FamilyTux, denn ohne WLAN wäre der PC nach dem Neustart nicht mehr zu erreichen."),
+    ("Software",
+     "Unter „Software“ siehst du, was installiert ist. „Hinzufügen …“ durchsucht den Katalog des PCs, bei Fedora also dessen Paketquellen "
+     "und Flatpak. Der Papierkorb entfernt, was jemand selbst installiert hat. Vorher siehst du immer, was noch mitkommt oder mitgeht.\n\n"
+     "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, sieht FamilyTux nicht."),
+    ("Mehrere PCs auf einmal",
+     "Trag bei den PCs eine Gruppe ein, zum Beispiel Familie. In der Übersicht kannst du dann danach filtern.\n\n"
+     "Strg+M öffnet die Sammelaktion: Updates suchen oder installieren, ein Programm installieren, neu starten. Höchstens vier PCs "
+     "sind gleichzeitig dran. Mit „Erst einer, dann der Rest“ geht es erst weiter, wenn der erste PC es geschafft hat. "
+     "Beim Neustart werden PCs ausgelassen, an denen gerade jemand sitzt."),
+    ("Zertifikate",
+     "FamilyTux fragt auf dem PC die üblichen Web-Ports ab und zeigt, wie lange das ausgelieferte TLS-Zertifikat noch gilt. "
+     "Ab drei Wochen vor dem Ablauf warnt es. Let's Encrypt erneuert normalerweise schon 30 Tage vorher, "
+     "eine Warnung heißt also: Die Erneuerung klappt nicht.\n\n"
+     "Liefert ein Webserver mehrere Seiten aus, siehst du nur das Standardzertifikat."),
+    ("Verlauf und Benachrichtigungen",
+     "Die Kurven reichen bis zu 30 Tage zurück. Aufgezeichnet wird auf diesem Gerät und nur, solange FamilyTux läuft.\n\n"
+     "FamilyTux meldet sich, wenn ein PC verschwindet, ein Dienst ausfällt, der Speicher zu 90 % voll ist oder ein "
+     "Zertifikat abläuft. Was beim Start schon so war, steht nur auf der Karte. Abschalten kannst du das im Menü."),
+    ("Woher kommt ein Paket?",
+     "• Selbst installiert: von dir oder einem Installationsskript ausdrücklich gewünscht\n"
+     "• Dazu nötig: kam als Abhängigkeit davon mit\n"
+     "• Vom System: war von Anfang an da oder gehört zu den Grundpaketen\n\n"
+     "Fedora merkt sich das selbst. Bei Debian und Ubuntu schließt FamilyTux es aus mehreren Hinweisen, einzelne Pakete können falsch einsortiert sein, "
+     "vor allem auf PCs, die älter als ein Jahr sind."),
+    ("Sicherung und Wiederherstellung",
+     "Im Menü unter „Sicherungen“ legst du Ziele an: Ordner auf diesem Gerät, OneDrive oder Google Drive. Beim PC wählst du unter „Sicherung“ eins davon und die Ordner. "
+     "FamilyTux packt die Ordner auf dem PC, verschlüsselt sie auf diesem Gerät (AES-256), prüft das Archiv und lädt es hoch. "
+     "Der PC bekommt keine Zugangsdaten zur Cloud.\n\n"
+     "Dafür muss auf diesem Gerät kurz so viel Platz frei sein, wie das Archiv groß ist. Reicht er hier oder am Ziel vielleicht nicht, fragt FamilyTux vorher. Sicherungen laufen im Hintergrund, den Fortschritt siehst du unten im Fenster. Der betroffene PC ist so lange für Updates und Neustart gesperrt, die anderen kannst du weiter bedienen. FamilyTux muss dabei offen bleiben. Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft. Zuklappen solltest du es trotzdem nicht. Für die Cloud brauchst du außerdem rclone.\n\n"
+     "Der Passwort-Hinweis liegt unverschlüsselt neben jedem Archiv, damit du ihn auch ohne dieses Gerät findest.\n\n"
+     "Spielserver und Datenbanken am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden."),
+    ("Wenn ein PC verloren ist",
+     "1. Neuen PC aufsetzen und in FamilyTux eintragen\n"
+     "2. Die Programme installieren, die die Ordner benutzen, und ihre Dienste stoppen\n"
+     "3. Unter „Sicherung“ das Archiv wählen, auch unter „Von anderen PCs“, und an den ursprünglichen Ort wiederherstellen\n"
+     "4. Dienste starten\n\n"
+     "Gesichert sind nur die Ordner, keine Programme und kein ganzes System.\n\n"
+     "Ohne FamilyTux geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
+    ("Rechte auf den PCs",
+     "Anzeigen geht mit einem normalen Benutzer. Für Updates, Software und Neustart braucht er Administratorrechte. "
+     "FamilyTux fragt dann nach seinem Passwort und merkt es sich nur, bis du die App schließt.\n\n"
+     "Wer das Passwort nicht jedes Mal eingeben will, kann es für diese Befehle abschalten. Auf dem PC ausführen:\n\n"
+     "sudo visudo -f /etc/sudoers.d/familytux\n\n"
+     f"und die passende Zeile eintragen, BENUTZER ersetzen. Fedora:\n\n{FEDORA}\n\nDebian und Ubuntu:\n\n{DEBIAN}\n\n"
+     "Sicherungen von Systemordnern gehen im Moment nur so, dafür hängst du noch an:\n\n, /usr/bin/tar\n\n"
+     "Wer diese Programme als root starten darf, kann damit praktisch alles auf dem PC. "
+     "Pass auf den SSH-Schlüssel also gut auf."),
+    ("Mehrere Geräte",
+     "Im Menü kannst du die Geräteliste exportieren und auf einem anderen Gerät importieren. "
+     "Sie enthält Adressen und Benutzer, aber keine Schlüssel. Jedes Gerät braucht seinen eigenen Schlüssel auf den PCs."),
+    ("Tipps und Fehlerbehebung",
+     "• Schlüssel abgelehnt: Stimmt der Benutzer? Auf Oracle-VMs heißt er oft ubuntu\n"
+     "• Nach einer Ablehnung wartet FamilyTux auf „Neu abfragen“ (F5), damit fail2ban dich nicht sperrt\n"
+     "• PC unbekannt: einmal im Terminal verbinden\n"
+     "• Vulkan-Warnungen beim Start im Terminal sind harmlos\n"
+     "• Grafikfehler: mit GSK_RENDERER=cairo starten"),
+    ("Dateien und Pfade",
+     "~/.config/familytux/server.json – Geräteliste\n"
+     "~/.config/familytux/einstellungen.json – Sprache und Darstellung\n"
+     "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
+     "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
+     "~/.local/state/familytux/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
+     "~/.ssh/ – deine Schlüssel, FamilyTux überlässt sie ganz dem ssh-Programm"),
+]
+
+EN = [
+    ("What is FamilyTux for?",
+     "FamilyTux shows how your PCs are doing and keeps them up to date. It works over SSH with this device's keys. "
+     "Nothing gets installed on the PCs.\n\n"
+     "It is made for Fedora, Debian and Ubuntu. Monitoring only happens while the app is running."),
+    ("Quick start",
+     "1. Turn on access on the other PC. On Fedora, in a terminal: sudo systemctl enable --now sshd\n"
+     "2. In a terminal here, copy your key and confirm the fingerprint: ssh-copy-id USER@ADDRESS. "
+     "If you have no key yet, run ssh-keygen first\n"
+     "3. Click + in FamilyTux (Ctrl+N)\n"
+     "4. Enter name, address and a user with administrator rights, then save\n"
+     "5. Click the card: details, updates, software and services"),
+    ("Reading the overview",
+     "• Green dot: the PC answers\n"
+     "• Yellow dot: it is there, but signing in fails\n"
+     "• Red dot: it is unreachable\n\n"
+     "Bars turn yellow at 80 % and red at 92 %. “Storage” shows the fullest file system.\n\n"
+     "LAN, WAN or VPN tells you which route this device takes to the PC."),
+    ("Updates",
+     "• Check for updates: reloads the package lists\n"
+     "• Install updates: the normal case, also for Flatpak apps\n"
+     "• Updates with package removal (Debian and Ubuntu only): only needed if something is still open afterwards\n\n"
+     "Before installing you see what gets added or removed. If the connection drops, "
+     "the task keeps running on the PC. Your changed configuration files are kept.\n\n"
+     "Clean up removes packages nothing needs any more, such as old kernels, and deletes downloaded package files. "
+     "Here too you see beforehand what goes.\n\n"
+     "FamilyTux only points out a new Ubuntu release and never installs it."),
+    ("Restart",
+     "FamilyTux tells you when an update requires a restart or a new kernel is not active yet. "
+     "It asks before restarting and tells you if someone is at the screen. The PC will then be red for a short time.\n\n"
+     "Some Wi-Fi cards, for example in older MacBooks, need a driver that has to be built for every new kernel. "
+     "If it is still missing, FamilyTux warns you, because without Wi-Fi the PC would be unreachable after the restart."),
+    ("Software",
+     "“Software” shows what is installed. “Add …” searches the PC's catalogue, on Fedora that is its package sources and Flatpak. "
+     "The bin removes what someone installed on purpose. You always see beforehand what else comes or goes.\n\n"
+     "FamilyTux does not see Flatpak apps that a user installed only for themselves."),
+    ("Several PCs at once",
+     "Give your PCs a group, for example Family. You can then filter the overview by it.\n\n"
+     "Ctrl+M opens the action for several PCs: check for or install updates, install a program, restart. At most four PCs "
+     "run at the same time. With “One first, then the rest”, the others only start once the first PC has succeeded. "
+     "Restarting skips PCs with someone at the screen."),
+    ("Certificates",
+     "FamilyTux checks the usual web ports on the PC and shows how long the TLS certificate in use is still valid. "
+     "It warns from three weeks before expiry. Let's Encrypt normally renews 30 days ahead, "
+     "so a warning means that the renewal is not working.\n\n"
+     "If a web server hosts several sites, you only see the default certificate."),
+    ("History and notifications",
+     "The charts go back up to 30 days. Values are recorded on this device and only while FamilyTux is running.\n\n"
+     "FamilyTux notifies you when a PC disappears, a service fails, storage is 90 % full or a certificate is expiring. "
+     "Anything that was already the case at startup is only shown on the card. You can turn this off in the menu."),
+    ("Where does a package come from?",
+     "• Installed by you: explicitly requested by you or an install script\n"
+     "• Dependencies: came along with those\n"
+     "• From the system: there from the start or part of the base packages\n\n"
+     "Fedora keeps track of this itself. On Debian and Ubuntu, FamilyTux infers it from several hints, so single packages can be sorted wrongly, "
+     "especially on PCs older than a year."),
+    ("Backup and restore",
+     "In the menu under “Backups” you add destinations: folders on this device, OneDrive or Google Drive. On the PC's page under “Backup” you pick one of them and the folders. "
+     "FamilyTux packs the folders on the PC, encrypts them on this device (AES-256), verifies the archive and uploads it. "
+     "The PC never gets your cloud credentials.\n\n"
+     "This device briefly needs as much free space as the archive takes. If space may run out here or at the destination, FamilyTux asks first. Backups run in the background, with progress shown at the bottom of the window. Updates and restarts are locked for that PC meanwhile, the others stay usable. FamilyTux has to stay open. While a backup is running, the device does not go to sleep on its own. Still, do not close the lid. The cloud also needs rclone.\n\n"
+     "The password hint is stored unencrypted next to every archive, so you can find it without this device.\n\n"
+     "Best stop game servers and databases first, otherwise a file may be saved in the middle of a change."),
+    ("If a PC is lost",
+     "1. Set up a new PC and add it to FamilyTux\n"
+     "2. Install the programs that use the folders and stop their services\n"
+     "3. Under “Backup” pick the archive, also under “From other PCs”, and restore it to the original location\n"
+     "4. Start the services\n\n"
+     "Only the folders are backed up, not programs or a whole system.\n\n"
+     "It also works without FamilyTux, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
+    ("Permissions on the PCs",
+     "Viewing works with a normal user. Updates, software and restarts need administrator rights. "
+     "FamilyTux then asks for that user's password and only remembers it until you close the app.\n\n"
+     "If you do not want to enter the password every time, you can turn it off for these commands. Run this on the PC:\n\n"
+     "sudo visudo -f /etc/sudoers.d/familytux\n\n"
+     f"and add the matching line, replacing USER. Fedora:\n\n{FEDORA.replace('BENUTZER', 'USER')}\n\n"
+     f"Debian and Ubuntu:\n\n{DEBIAN.replace('BENUTZER', 'USER')}\n\n"
+     "Backing up system folders currently only works this way, append this for it:\n\n, /usr/bin/tar\n\n"
+     "Anyone who may run these programs as root can do practically anything on the PC. "
+     "So take good care of the SSH key."),
+    ("Several devices",
+     "The menu lets you export the PC list and import it on another device. "
+     "It contains addresses and users, but no keys. Each device needs its own key on the PCs."),
+    ("Tips and troubleshooting",
+     "• Key rejected: is the user correct? On Oracle VMs it is often ubuntu\n"
+     "• After a rejection FamilyTux waits for “Refresh” (F5), so fail2ban does not lock you out\n"
+     "• Unknown PC: connect once in the terminal\n"
+     "• Vulkan warnings when starting from a terminal are harmless\n"
+     "• Rendering glitches: start with GSK_RENDERER=cairo"),
+    ("Files and paths",
+     "~/.config/familytux/server.json – PC list\n"
+     "~/.config/familytux/einstellungen.json – language and appearance\n"
+     "~/.config/familytux/sicherung.json – backup folders and destination\n"
+     "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"
+     "~/.local/state/familytux/verlauf.db – history of readings, 90 days at most\n"
+     "~/.ssh/ – your keys, FamilyTux leaves them entirely to the ssh program"),
+]
+
+
+def kapitel():
+    return EN if sprache() == "en" else DE

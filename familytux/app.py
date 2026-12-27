@@ -1,0 +1,635 @@
+"""Fenster und Aktionen."""
+import sys
+from pathlib import Path
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+from . import APP_ID, __version__, auswertung, i18n, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
+from .ansichten import Karte, ServerSeite  # noqa: E402
+from .bausteine import CSS, leeren  # noqa: E402
+from .archiv import Archiv, DemoArchiv  # noqa: E402
+from .demo import SERVER, Demo, DemoZiel, demo_sichern  # noqa: E402
+from .dialoge import Katalog, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
+from .i18n import tr  # noqa: E402
+from .melder import Melder  # noqa: E402
+from .sammeldialog import Sammeldialog  # noqa: E402
+from .sicherungsseite import einstellungen  # noqa: E402
+from .waechter import Beobachter, im_hintergrund  # noqa: E402
+
+FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
+TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
+         "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
+# Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
+UNENTBEHRLICH = {"openssh-server", "openssh", "sudo"}
+
+
+class Fenster(Adw.ApplicationWindow):
+    def __init__(self, app, demo):
+        super().__init__(application=app, title="FamilyTux", default_width=1060, default_height=760)
+        self.set_size_request(380, 420)
+        self.ssh = Demo() if demo else verbindung.SSH()
+        self.archiv = DemoArchiv() if demo else Archiv()
+        self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
+        self.connect("destroy", lambda _f: self.archiv.sichern())
+        self.connect("close-request", self._schliessen)
+        self.merkzettel = sicherung.Merkzettel(None) if demo else sicherung.Merkzettel()
+        self.sicherer = demo_sichern if demo else sicherung.sichern
+        self._wach, self._schluss = 0, False
+        self.benutzt = set()        # Archive, aus denen gerade wiederhergestellt wird
+        self.sammellaeufe = set()
+        self.gruppe = ""            # Filter der Übersicht, leer = alle
+        self.laeufe = set()         # laufende Sicherungen und Wiederherstellungen
+        if demo:
+            self.demoziele = {"onedrive": DemoZiel("OneDrive"), "ordner": DemoZiel("/run/media/backup", False)}
+            self.merkzettel.ziel_dazu({"art": "onedrive"})
+            self.merkzettel.ziel_dazu({"art": "ordner", "pfad": "/run/media/backup"})
+            self.merkzettel.ordner_setzen(SERVER[0], ["/etc", "/home"])
+            self.merkzettel.gesichert(SERVER[0], self.demoziele["onedrive"].liste()[0].zeit)
+        else:
+            im_hintergrund(sicherung.aufraeumen, lambda *_: None)
+        self.nav = Adw.NavigationView()
+        self.hinweise = Adw.ToastOverlay(child=self.nav)
+        self.hinweise.set_vexpand(True)
+        self.leisten = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        alles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        alles.append(self.hinweise)
+        alles.append(self.leisten)
+        self.set_content(alles)
+
+        kopf = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="FamilyTux", subtitle=tr("Demo, keine echten PCs") if demo else ""))
+        neu = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=tr("PC hinzufügen"))
+        neu.connect("clicked", lambda _b: self.bearbeiten(None))
+        frisch = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=tr("Alle neu abfragen"))
+        frisch.connect("clicked", lambda _b: [b.auffrischen() for b in self.beobachter])
+        kopf.pack_start(neu)
+        self.sammelknopf = Gtk.Button(icon_name="view-grid-symbolic", tooltip_text=tr("Mehrere PCs auf einmal"), action_name="win.sammeln")
+        kopf.pack_start(self.sammelknopf)
+        kopf.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menue.hauptmenue(), tooltip_text=tr("Menü"),
+                                     primary=True))
+        kopf.pack_end(Gtk.Button(icon_name="help-about-symbolic", tooltip_text=tr("Anleitung") + " (F1)", action_name="win.hilfe"))
+        kopf.pack_end(frisch)
+
+        self.karten = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=6, row_spacing=6,
+                                  max_children_per_line=4, valign=Gtk.Align.START, margin_top=12, margin_bottom=18,
+                                  margin_start=12, margin_end=12)
+        leer = Adw.StatusPage(icon_name="network-server-symbolic", title=tr("Noch keine PCs"),
+                              description=tr("Trag deinen ersten PC ein. FamilyTux meldet sich mit dem SSH-Schlüssel dieses Geräts an."))
+        knopf = Gtk.Button(label=tr("PC hinzufügen"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
+        knopf.connect("clicked", lambda _b: self.bearbeiten(None))
+        leer.set_child(knopf)
+        self.stapel = Gtk.Stack()
+        self.stapel.add_named(leer, "leer")
+        self.gruppenleiste = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=12)
+        inhalt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        inhalt.append(self.gruppenleiste)
+        inhalt.append(self.karten)
+        self.stapel.add_named(Gtk.ScrolledWindow(child=inhalt, hscrollbar_policy=Gtk.PolicyType.NEVER), "karten")
+        ansicht = Adw.ToolbarView(content=self.stapel)
+        ansicht.add_top_bar(kopf)
+        self.nav.add(Adw.NavigationPage(child=ansicht, title="FamilyTux", tag="start"))
+
+        self.beobachter = [self._beobachten(s) for s in (SERVER if demo else verbindung.laden())]
+        self._karten_bauen()
+        self._aktionen()
+
+    def _beobachten(self, server):
+        b = Beobachter(server, self.ssh, self.archiv)
+        b.sicherung_alter = lambda: self.merkzettel.tage_her(server)
+        # Erst melden, wenn das Fenster steht: beobachter wird im Aufbau noch gefüllt.
+        b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
+        return b
+
+    def ziel_oeffnen(self, z):
+        return self.demoziele.get(z["art"]) if self.ssh.demo and z else ziele.oeffnen(z)
+
+    def ziel(self, server):
+        return self.ziel_oeffnen(self.merkzettel.ziel(server))
+
+    def wach_halten(self, an):
+        """Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft, und GNOME fragt vor dem Abmelden nach."""
+        app = self.get_application()
+        if an and not self._wach:
+            self._wach = app.inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
+                                     tr("Eine Sicherung läuft"))
+        elif not an and self._wach:
+            app.uninhibit(self._wach)
+            self._wach = 0
+
+    def sicherungen(self):
+        def geaendert():
+            seite = self.nav.get_visible_page()
+            if isinstance(seite, ServerSeite):
+                seite.sicherung.ziele_zeigen()
+        einstellungen(self, geaendert)
+
+    def _schliessen(self, _f):
+        self.archiv.sichern()
+        if any(b.schreibt for b in self.beobachter):
+            self.melden(tr("Gerade wird auf einen PC geschrieben. Bitte warten, bis das fertig ist."))
+            return True
+        if self.sammellaeufe and not self._schluss:
+            def trotzdem():
+                for lauf in self.sammellaeufe:
+                    lauf.anhalten()
+                self._schluss = True
+                self.close()
+            self._fragen(tr("Trotzdem schließen?"), tr("Eine Aktion auf mehreren PCs läuft noch. Was schon begonnen hat, läuft dort zu Ende, "
+                         "die übrigen PCs kommen nicht mehr dran."), tr("Schließen"), trotzdem, True, tr("Weiterlaufen lassen"))
+            return True
+        if not self.laeufe:
+            return False
+        titel = [k.titel for k in self._leisten() if k.offen]
+
+        def ja():
+            if any(b.schreibt for b in self.beobachter):
+                self.melden(tr("Gerade wird auf einen PC geschrieben. Bitte warten, bis das fertig ist."))
+                return
+            # Erst schließen, wenn die Vorgänge ihre Zwischendateien aufgeräumt haben.
+            self._schluss = True
+            for k in self._leisten():
+                if k.offen:
+                    k.abbrechen()
+            if not self.laeufe:
+                self.destroy()
+        self._fragen(tr("Trotzdem schließen?"), tr("Das läuft noch: {}. Beim Schließen wird es abgebrochen, und es bleibt keine Sicherung zurück.").format(
+            ", ".join(titel)), tr("Abbrechen und schließen"), ja, True, tr("Weiterlaufen lassen"))
+        return True
+
+    # --- Laufende Vorgänge ---
+    def _leisten(self):
+        k = self.leisten.get_first_child()
+        while k:
+            danach = k.get_next_sibling()
+            yield k
+            k = danach
+
+    def leiste_dazu(self, neu):
+        for k in self._leisten():
+            if not k.offen and k.server == neu.server:
+                k.weg()
+        self.leisten.append(neu)
+
+    def lauf_zu_ende(self, b):
+        if self._schluss:
+            if not self.laeufe:
+                self.destroy()
+            return
+        seite = self.nav.get_visible_page()
+        if isinstance(seite, ServerSeite) and seite.b is b:
+            seite.sicherung.archive_laden()
+
+    def bescheid(self, server, titel, inhalt):
+        """Meldung über GNOME, aber nur wenn das Fenster gerade nicht vorn ist."""
+        if not self.is_active() and not self._schluss:
+            self._benachrichtigen("sicherung-" + sicherung.schluessel(server), titel, inhalt)
+
+    def _benachrichtigen(self, kennung, titel, inhalt):
+        if self.ssh.demo or not i18n.melden():
+            return
+        n = Gio.Notification.new(titel)
+        if inhalt:
+            n.set_body(inhalt)
+        n.set_default_action("app.zeigen")
+        self.get_application().send_notification(kennung, n)
+
+    # --- Menü ---
+    def _aktionen(self):
+        for name, tun in (
+                ("neu", lambda: self.bearbeiten(None)), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln),
+                ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
+                ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
+                ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen)):
+            a = Gio.SimpleAction(name=name)
+            a.connect("activate", lambda _a, _p, tun=tun: tun())
+            self.add_action(a)
+        a = Gio.SimpleAction(name="melden", parameter_type=GLib.VariantType("s"))
+        a.connect("activate", lambda _a, p: self.melden(p.get_string()))
+        self.add_action(a)
+        a = Gio.SimpleAction.new_stateful("benachrichtigen", None, GLib.Variant("b", i18n.melden()))
+        a.connect("change-state", lambda a, w: (a.set_state(w), i18n.merken(melden=w.get_boolean())))
+        self.add_action(a)
+        for name, wert, tun in (("farbe", i18n.farbe(), self._farbe), ("sprache", i18n.sprache(), self._sprache)):
+            a = Gio.SimpleAction.new_stateful(name, GLib.VariantType("s"), GLib.Variant("s", wert))
+            a.connect("activate", tun)
+            self.add_action(a)
+
+    def _farbe(self, aktion, wert):
+        aktion.set_state(wert)
+        i18n.merken(farbe=wert.get_string())
+        Adw.StyleManager.get_default().set_color_scheme(FARBEN[wert.get_string()])
+
+    def _sprache(self, _aktion, wert):
+        if wert.get_string() == i18n.sprache():
+            return
+        if any(b.vorgang for b in self.beobachter):
+            self.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
+            return
+        i18n.merken(sprache=wert.get_string())
+        for b in self.beobachter:
+            b.beenden()
+        Fenster(self.get_application(), self.ssh.demo).present()
+        self.destroy()
+
+    def auffrischen(self):
+        seite = self.nav.get_visible_page()
+        if isinstance(seite, ServerSeite):
+            seite.auffrischen()
+        else:
+            for b in self.beobachter:
+                b.auffrischen()
+
+    def sichtbare(self):
+        return [b for b in self.beobachter if self.gruppe in ("", b.server.gruppe)]
+
+    def sammeln(self):
+        if self.beobachter:
+            Sammeldialog(self, self.sichtbare()).present(self)
+
+    # --- Rechte ---
+    def mit_rechten(self, liste, dann, abbruch=lambda: None):
+        """Holt fehlende sudo-Passwörter und ruft dann(PCs, auf denen es geht) auf. Ein Dialog für alle zusammen."""
+        def pruefen():
+            offen, gut, weg = [], [], []
+            for b in liste:
+                try:
+                    (offen if self.ssh.braucht_passwort(b.server) else gut).append(b)
+                except verbindung.Fehler as f:
+                    weg.append(f"{b.server.name}: {f}")
+            return offen, gut, weg
+
+        def geprueft(ergebnis, f):
+            if f:
+                self.melden(str(f))
+                abbruch()
+                return
+            offen, gut, weg = ergebnis
+            if weg:
+                self.melden("\n".join(weg))
+            if offen:
+                self._passwort_holen(offen, gut, dann, abbruch)
+            elif gut or not liste:
+                dann(gut)
+            else:
+                abbruch()
+        im_hintergrund(pruefen, geprueft)
+
+    def _passwort_holen(self, offen, gut, dann, abbruch, fehler=""):
+        def probieren(passwort):
+            def arbeit():
+                noch, weg, meldung = [], [], ""
+                for b in offen:
+                    try:
+                        self.ssh.passwort_merken(b.server, passwort)
+                        gut.append(b)
+                    except verbindung.Fehler as f:
+                        if f.art == "passwort":
+                            noch.append(b)
+                            meldung = str(f)
+                        else:
+                            weg.append(f"{b.server.name}: {f}")
+                return noch, weg, meldung
+
+            def fertig(ergebnis, f):
+                noch, weg, meldung = ergebnis or ([], [str(f)], "")
+                if weg:
+                    self.melden("\n".join(weg))
+                if noch:
+                    self._passwort_holen(noch, gut, dann, abbruch, meldung)
+                elif gut:
+                    dann(gut)
+                else:
+                    abbruch()
+            im_hintergrund(arbeit, fertig)
+        passwort_fragen(self, [b.server.name for b in offen], probieren, abbruch, fehler)
+
+    def ueberall_suchen(self):
+        """Paketlisten auf allen erreichbaren PCs neu laden, ohne Protokollfenster."""
+        offen = [b for b in self.beobachter if b.status == "online" and not b.vorgang and b.system and b.system.paket in skripte.BEFEHLE]
+        if not offen:
+            self.melden(tr("Gerade ist kein PC bereit."))
+            return
+        frei = [b for b in offen if b.system.paket == "dnf"]
+        self.mit_rechten([b for b in offen if b not in frei], lambda gut: self._ueberall_suchen(frei + gut), lambda: self._ueberall_suchen(frei))
+
+    def _ueberall_suchen(self, offen):
+        offen = [b for b in offen if not b.vorgang]
+        rest, schlecht = len(offen), []
+
+        def fertig(b, rc, fehler):
+            nonlocal rest
+            rest -= 1
+            if fehler or rc:
+                schlecht.append(b.server.name)
+            self.vorgang(b, "")
+            b.auffrischen()
+            if not rest:
+                self.melden(tr("Suche nach Updates fehlgeschlagen bei: {}").format(", ".join(schlecht)) if schlecht
+                            else tr("Suche nach Updates abgeschlossen."))
+        for b in offen:
+            self.vorgang(b, tr("Sucht Updates …"))
+            im_hintergrund(lambda b=b: self.ssh.verfolgen(b.server, skripte.aktion("listen", b.system.paket), lambda _z: None),
+                           lambda rc, fehler, b=b: fertig(b, rc, fehler))
+
+    def exportieren(self):
+        def gewaehlt(dialog, ergebnis):
+            try:
+                ziel = dialog.save_finish(ergebnis)
+            except GLib.Error:      # abgebrochen
+                return
+            try:
+                Path(ziel.get_path()).write_text(verbindung.als_text([b.server for b in self.beobachter]))
+                self.melden(tr("Geräteliste exportiert. Sie enthält Adressen, aber keine Schlüssel."))
+            except (OSError, TypeError) as e:
+                self.melden(tr("Export fehlgeschlagen: {}").format(e))
+        Gtk.FileDialog(initial_name="familytux-server.json").save(self, None, gewaehlt)
+
+    def importieren(self):
+        if self.ssh.demo:
+            self.melden(tr("In der Demo bleibt die Geräteliste, wie sie ist."))
+            return
+
+        def gewaehlt(dialog, ergebnis):
+            try:
+                quelle = dialog.open_finish(ergebnis)
+            except GLib.Error:
+                return
+            try:
+                self.uebernehmen(verbindung.aus_text(Path(quelle.get_path()).read_text()))
+            except (OSError, ValueError, TypeError) as e:
+                self.melden(tr("Import fehlgeschlagen: {}").format(e))
+        Gtk.FileDialog().open(self, None, gewaehlt)
+
+    def uebernehmen(self, liste):
+        da = {(b.server.adresse, b.server.port, b.server.benutzer) for b in self.beobachter}
+        neu = [s for s in liste if (s.adresse, s.port, s.benutzer) not in da]
+        self.beobachter += [self._beobachten(s) for s in neu]
+        self._sichern()
+        self.melden(tr("{} PCs übernommen, {} schon vorhanden.").format(len(neu), len(liste) - len(neu)))
+
+    def _karten_bauen(self):
+        gruppen = sorted({b.server.gruppe for b in self.beobachter if b.server.gruppe}, key=str.lower)
+        if self.gruppe not in gruppen:
+            self.gruppe = ""
+        leeren(self.gruppenleiste)
+        if gruppen:
+            schalter = Adw.ToggleGroup()
+            schalter.add(Adw.Toggle(name="alle", label=tr("Alle")))
+            for i, g in enumerate(gruppen):
+                schalter.add(Adw.Toggle(name=str(i), label=g))
+            schalter.set_active_name(str(gruppen.index(self.gruppe)) if self.gruppe else "alle")
+            schalter.connect("notify::active-name", lambda s, _p: self._gruppe_waehlen(
+                "" if s.get_active_name() == "alle" else gruppen[int(s.get_active_name())]))
+            self.gruppenleiste.append(schalter)
+        self.gruppenleiste.set_visible(bool(gruppen))
+        self.sammelknopf.set_visible(len(self.beobachter) > 1)
+        self._karten_fuellen()
+
+    def _gruppe_waehlen(self, gruppe):
+        self.gruppe = gruppe
+        self._karten_fuellen()
+
+    def _karten_fuellen(self):
+        k = self.karten.get_first_child()
+        while k:
+            k.get_child().loesen()
+            k = k.get_next_sibling()
+        leeren(self.karten)
+        for b in self.sichtbare():
+            kind = Gtk.FlowBoxChild(child=Karte(b, self.oeffnen), focusable=False)
+            self.karten.append(kind)
+        self.stapel.set_visible_child_name("karten" if self.beobachter else "leer")
+
+    def oeffnen(self, b):
+        self.nav.push(ServerSeite(b, self))
+
+    def melden(self, t):
+        self.hinweise.add_toast(Adw.Toast(title=GLib.markup_escape_text(t), timeout=6))
+
+    # --- Geräteliste ---
+    def _sichern(self):
+        if not self.ssh.demo:
+            verbindung.speichern([b.server for b in self.beobachter])
+        self._karten_bauen()
+
+    def bearbeiten(self, b):
+        def sichern(s):
+            neu = self._beobachten(s)
+            if b:
+                b.beenden()
+                self.melder.vergessen(b)
+                self.beobachter[self.beobachter.index(b)] = neu
+                self.nav.pop_to_tag("start")
+            else:
+                self.beobachter.append(neu)
+            self._sichern()
+        if b and b.vorgang:
+            self.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
+            return
+        ServerDialog(b.server if b else None, sichern).present(self)
+
+    def entfernen(self, b):
+        if b.vorgang:
+            self.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
+            return
+
+        def ja():
+            b.beenden()
+            self.melder.vergessen(b)
+            self.beobachter.remove(b)
+            self.nav.pop_to_tag("start")
+            self._sichern()
+        self._fragen(tr("„{}“ entfernen?").format(b.server.name), tr("Der Eintrag verschwindet nur aus FamilyTux. Am PC ändert sich nichts."),
+                     tr("Entfernen"), ja, True)
+
+    def terminal(self, b):
+        try:
+            self.ssh.terminal(b.server)
+        except verbindung.Fehler as f:
+            self.melden(str(f))
+
+    # --- Aktionen auf dem PC ---
+    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False, nein_text=""):
+        d = Adw.AlertDialog(heading=titel, body=inhalt)
+        d.add_response("nein", nein_text or tr("Abbrechen"))
+        d.add_response("ja", ja_text)
+        d.set_response_appearance("ja", Adw.ResponseAppearance.DESTRUCTIVE if gefahr else Adw.ResponseAppearance.SUGGESTED)
+        d.set_default_response("nein")
+        d.set_close_response("nein")
+        d.connect("response", lambda _d, r: ja() if r == "ja" else None)
+        d.present(self)
+
+    def vorgang(self, b, t):
+        b.vorgang = t
+        b.emit("neu")
+
+    def paket(self, b, name, was=(), art=""):
+        """Paketaktion mit Vorschau und Rückfrage. was: Paketnamen, art: "flatpak" für Programme von dort"""
+        if b.vorgang or not b.system:
+            return
+        art = art or b.system.paket
+        titel = tr("{} auf „{}“?").format(tr(TITEL[name]), b.server.name)
+        if was:
+            titel = (tr("„{}“ von „{}“ entfernen?") if name == "entfernen" else tr("„{}“ auf „{}“ installieren?")).format(", ".join(was), b.server.name)
+        if name == "listen" or art == "flatpak":
+            if name == "listen":
+                self._paket_start(b, name, art, was)
+            else:
+                self._fragen(titel, tr("Ein Flatpak-Programm, für alle Benutzer dieses PCs."), tr(TITEL[name]),
+                    lambda: self._paket_start(b, name, art, was), name == "entfernen")
+            return
+        self.vorgang(b, tr("Prüfe …"))
+
+        def fertig(ergebnis, fehler):
+            self.vorgang(b, "")
+            if fehler:
+                self.melden(str(fehler))
+                return
+            text, (alt, neu, weg) = ergebnis
+            if name == "aufraeumen" and auswertung.laufender_kernel_faellt_weg(text):
+                self.melden(tr("Der laufende Kernel würde entfernt. Bitte den PC zuerst neu starten."))
+                return
+            if UNENTBEHRLICH.intersection(weg):
+                self.melden(tr("Dabei würde {} entfernt. Ohne das käme FamilyTux nicht mehr auf den PC.").format(
+                    ", ".join(sorted(UNENTBEHRLICH.intersection(weg)))))
+                return
+            if name == "aufraeumen":
+                self._aufraeumen_fragen(b, weg, auswertung.apt_cache(text))
+                return
+            programme = [u.name for u in b.system.updates if u.flatpak] if name in ("upgrade", "voll") else []
+            if not (alt or neu or weg or programme):
+                self.melden(tr("Es gibt nichts zu tun.") if was else tr("Es gibt nichts zu installieren."))
+                return
+            teile = []
+            if alt:
+                teile.append(tr("Aktualisiert: {}").format(len(alt)))
+            if programme:
+                teile.append(tr("Flatpak-Programme: {}").format(", ".join(programme)))
+            if neu:
+                teile.append(tr("Neu installiert: {}").format(", ".join(neu)))
+            if weg:
+                teile.append(tr("Entfernt: {}").format(", ".join(weg)))
+            if not was:
+                teile.append(tr("Dienste können dabei kurz neu starten."))
+            self._fragen(titel, "\n".join(teile),
+                         tr("Entfernen") if name == "entfernen" else tr("Installieren"), lambda: self._paket_start(b, name, art, was), bool(weg))
+
+        def pruefen():
+            text = self.ssh.ausfuehren(b.server, skripte.vorschau(name, art, was), 240)
+            return text, auswertung.vorschau(text, art)
+        im_hintergrund(pruefen, fertig)
+
+    def _aufraeumen_fragen(self, b, weg, cache):
+        if not weg and not cache:
+            self.melden(tr("Es gibt nichts aufzuräumen."))
+            return
+        teile = []
+        if weg:
+            teile.append(tr("Nicht mehr benötigte Pakete ({}): {}").format(len(weg), ", ".join(weg)))
+        if cache:
+            teile.append(tr("Heruntergeladene Paketdateien: {}").format(auswertung.groesse(cache)))
+        self._fragen(tr("„{}“ aufräumen?").format(b.server.name), "\n\n".join(teile), tr("Aufräumen"),
+                     lambda: self._paket_start(b, "aufraeumen", b.system.paket), bool(weg))
+
+    def _paket_start(self, b, name, art, was=()):
+        if name == "listen" and art == "dnf":       # braucht kein root
+            self._paket_los(b, name, art, was)
+        else:
+            self.mit_rechten([b], lambda gut: self._paket_los(b, name, art, was))
+
+    def _paket_los(self, b, name, art, was):
+        if b.vorgang:
+            return
+        self.vorgang(b, {"listen": tr("Sucht Updates …"), "aufraeumen": tr("Räumt auf …"), "installieren": tr("Installiert …"),
+                         "entfernen": tr("Entfernt …")}.get(name, tr("Installiert Updates …")))
+        p = Protokoll(f"{tr(TITEL[name])}: {b.server.name}")
+        p.present(self)
+
+        def fertig(t, fehler):
+            self.vorgang(b, "")
+            if getattr(fehler, "art", "") in ("sudo", "passwort"):
+                self.ssh.rechte_vergessen(b.server)
+            b.auffrischen()
+            seite = self.nav.get_visible_page()
+            if name != "listen" and isinstance(seite, ServerSeite) and seite.b is b:
+                seite.software_veraltet()
+            t = str(fehler) if fehler else t
+            p.fertig(t)
+            self.melden(f"{b.server.name}: {t}")
+        im_hintergrund(lambda: sammeln.paketaktion(self.ssh, b, name, was, art, lambda z: GLib.idle_add(lambda: p.zeile(z) and False)), fertig)
+
+    def katalog(self, b, installiert):
+        if b.vorgang or not b.system:
+            return
+        Katalog(b, installiert, lambda f: self.paket(b, "installieren", (f.name,), "flatpak" if f.art == "flatpak" else "")).present(self)
+
+    def neustart_fragen(self, b):
+        if b.vorgang:
+            return
+        self.vorgang(b, tr("Prüfe …"))
+
+        def geprueft(ergebnis, fehler):
+            self.vorgang(b, "")
+            if fehler:
+                self.melden(str(fehler))
+                return
+            wer, treiber = ergebnis
+            teile = []
+            if treiber:
+                teile.append(tr("Achtung: Dem neuen Kernel fehlt der Netzwerktreiber {}. Nach dem Neustart wäre der PC wahrscheinlich nicht "
+                                "mehr zu erreichen. Warte lieber, bis der Treiber gebaut ist.").format(", ".join(treiber)))
+            if wer:
+                teile.append(tr("Gerade angemeldet: {}. Nicht gespeicherte Arbeit und laufende Spiele gehen verloren.").format(", ".join(wer)))
+            teile.append(tr("Der PC ist für kurze Zeit nicht erreichbar."))
+            self._fragen(tr("„{}“ neu starten?").format(b.server.name), "\n\n".join(teile), tr("Neu starten"),
+                         lambda: self.mit_rechten([b], lambda _gut: self._neustart(b)), True)
+        im_hintergrund(lambda: sammeln.neustart_hindernis(self.ssh, b.server), geprueft)
+
+    def _neustart(self, b):
+        if b.vorgang:
+            return
+        self.vorgang(b, tr("Startet neu …"))
+        self.melder.neustart_erwartet(b)
+
+        def fertig(_r, fehler):
+            self.vorgang(b, "")
+            if getattr(fehler, "art", "") in ("sudo", "passwort"):
+                self.ssh.rechte_vergessen(b.server)
+            self.melden(str(fehler) if fehler else tr("{} startet neu.").format(b.server.name))
+            b.auffrischen()
+        im_hintergrund(lambda: self.ssh.neustarten(b.server, skripte.NEUSTART), fertig)
+
+
+class App(Adw.Application):
+    def __init__(self, demo=False):
+        super().__init__(application_id=APP_ID + (".Demo" if demo else ""), flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.demo = demo
+        zeigen = Gio.SimpleAction(name="zeigen")
+        zeigen.connect("activate", lambda *_: self.activate())
+        self.add_action(zeigen)
+        for aktion, (taste, _titel) in menue.KUERZEL.items():
+            self.set_accels_for_action(aktion, [taste])
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        css = Gtk.CssProvider()
+        css.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        # Aus dem Quellordner gestartet ist das Symbol noch nicht im System.
+        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(Path(__file__).resolve().parent.parent / "data"))
+        Gtk.Window.set_default_icon_name(APP_ID)
+        Adw.StyleManager.get_default().set_color_scheme(FARBEN[i18n.farbe()])
+
+    def do_activate(self):
+        (self.get_active_window() or Fenster(self, self.demo)).present()
+
+
+def main():
+    demo = "--demo" in sys.argv
+    if "--version" in sys.argv:
+        print(__version__)
+        return 0
+    return App(demo).run([a for a in sys.argv if a != "--demo"])

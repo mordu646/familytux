@@ -1,0 +1,55 @@
+<p align="center"><img src="data/bid.mordulab.FamilyTux.svg" width="112" alt="FamilyTux icon"></p>
+
+# FamilyTux
+
+**FamilyTux** looks after the family's Linux PCs from one place. It is a GTK4/Libadwaita app for GNOME that works over plain SSH: nothing gets installed on the other PCs.
+
+🇩🇪 [Deutsche Version](README.de.md)
+
+![All PCs at a glance](docs/screenshots/overview.png)
+
+> **Prototype.** Try it on a PC you can do without first.
+
+## What it does
+
+- **Overview:** CPU, RAM, storage and network of every PC, with groups to filter by
+- **Updates:** dnf, apt and Flatpak, with a preview of what changes
+- **Software:** search the PC's catalogue, install and remove
+- **Clean up and restart:** says who is at the screen, and warns if a new kernel lacks the Wi-Fi driver
+- **Several PCs at once:** first one PC, then the rest if it went well
+- **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
+
+It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now.
+
+## Planned
+
+- Screen time for children through [Hearthguard](https://github.com/Woitzi/hearthguard)
+- A look at the screen at the press of a button, always with a visible sign on the other PC
+- Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync)
+
+## Try it
+
+```sh
+sudo dnf install python3-gobject python3-cairo gtk4 libadwaita
+git clone https://github.com/mordu646/familytux && cd familytux
+python3 -m familytux --demo   # four made-up PCs, nothing is connected
+./install.sh                  # for your user only, remove with ./uninstall.sh
+```
+
+An RPM for COPR is prepared (`familytux.spec`), but not published yet.
+
+## Add a PC
+
+1. On the other PC: `sudo systemctl enable --now sshd`
+2. On yours: `ssh-copy-id USER@ADDRESS` (run `ssh-keygen` first if you have no key)
+3. In FamilyTux, click **+** and enter name, address and a user with administrator rights
+
+For updates, software and restarts, FamilyTux asks for that user's password once. It stays in memory until you close the app and never appears on a command line. Everything that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
+
+## Dedication
+
+To **Pac** for Tuxync, which lit the spark, and to **Woitzi** for Hearthguard, which shows how parental controls work on Linux. Thank you for sharing your code.
+
+## License
+
+[GPL-3.0](LICENSE). FamilyTux grew out of [Kleeblatt](https://github.com/mordu646/kleeblatt) ([MIT](LICENSES/Kleeblatt-MIT.txt)).

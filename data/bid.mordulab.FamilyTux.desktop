@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FamilyTux
+Comment=Look after the family's Linux PCs over SSH
+Comment[de]=Die Linux-PCs der Familie über SSH pflegen
+Exec=familytux
+Icon=bid.mordulab.FamilyTux
+Terminal=false
+Categories=System;
+Keywords=PC;SSH;Fedora;Debian;Update;Family;Familie;
+StartupWMClass=bid.mordulab.FamilyTux

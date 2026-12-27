@@ -1,0 +1,71 @@
+Name:           familytux
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Look after the family's Linux PCs over SSH
+
+# FamilyTux itself is GPL-3.0-only, it contains code from Kleeblatt (MIT)
+License:        GPL-3.0-only AND MIT
+URL:            https://github.com/mordu646/familytux
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+
+BuildArch:      noarch
+BuildRequires:  python3
+BuildRequires:  python3-gobject
+BuildRequires:  desktop-file-utils
+BuildRequires:  appstream
+BuildRequires:  gnupg2
+BuildRequires:  tar
+
+Requires:       python3 >= 3.11
+Requires:       python3-gobject
+Requires:       python3-cairo
+Requires:       gtk4
+Requires:       libadwaita >= 1.8
+Requires:       openssh-clients
+Requires:       hicolor-icon-theme
+# Encrypted backups, and uploading them to a cloud
+Recommends:     gnupg2
+Recommends:     libsecret
+Suggests:       rclone
+
+%description
+FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place:
+health, updates, software, clean-up, restarts and backups, on one PC or on many
+at once. It works over plain SSH and installs nothing on the other PCs.
+
+%prep
+%autosetup
+
+%build
+# Pure Python, nothing to build.
+
+%install
+install -d %{buildroot}%{_datadir}/%{name}/%{name}
+install -p -m 0644 %{name}/*.py %{buildroot}%{_datadir}/%{name}/%{name}/
+install -d %{buildroot}%{_bindir}
+cat > %{buildroot}%{_bindir}/%{name} <<'EOF'
+#!/bin/sh
+PYTHONPATH=%{_datadir}/%{name} exec /usr/bin/python3 -B -m %{name} "$@"
+EOF
+chmod 0755 %{buildroot}%{_bindir}/%{name}
+install -D -p -m 0644 data/bid.mordulab.FamilyTux.desktop %{buildroot}%{_datadir}/applications/bid.mordulab.FamilyTux.desktop
+install -D -p -m 0644 data/bid.mordulab.FamilyTux.metainfo.xml %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
+install -D -p -m 0644 data/bid.mordulab.FamilyTux.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
+
+%check
+LANG=de_DE.UTF-8 /usr/bin/python3 -B -m unittest discover -s tests
+desktop-file-validate %{buildroot}%{_datadir}/applications/bid.mordulab.FamilyTux.desktop
+appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
+
+%files
+%license LICENSE LICENSES/Kleeblatt-MIT.txt
+%doc README.md README.de.md
+%{_bindir}/%{name}
+%{_datadir}/%{name}/
+%{_datadir}/applications/bid.mordulab.FamilyTux.desktop
+%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
+
+%changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.1.0-1
+- First version

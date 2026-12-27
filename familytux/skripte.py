@@ -1,0 +1,245 @@
+"""Alles, was auf den PCs ausgeführt wird, steht in dieser Datei.
+
+Die Skripte laufen über die Standardeingabe von `ssh ... sh -s`. Auf dem PC wird nichts installiert.
+Jeder Abschnitt der Ausgabe beginnt mit @@name, ausgewertet wird er in auswertung.py.
+
+Zwei Paketwelten: "dnf" (Fedora) und "apt" (Debian, Ubuntu). Welche gilt, meldet SYSTEM im Abschnitt @@paket.
+Programme aus Flatpak kommen bei beiden dazu, aber nur die systemweit installierten.
+"""
+import re
+import shlex
+
+# Alle paar Sekunden: nur /proc und df, ohne sudo.
+METRIKEN = r"""
+LC_ALL=C; export LC_ALL
+echo @@cpu; head -n 1 /proc/stat
+echo @@kerne; grep -c ^processor /proc/cpuinfo
+echo @@speicher; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
+echo @@last; cat /proc/loadavg
+echo @@laufzeit; cat /proc/uptime
+echo @@route; awk '$2 == "00000000" { print $1; exit }' /proc/net/route
+echo @@netz; cat /proc/net/dev
+echo @@platten; df -PkTl -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs 2>/dev/null | tail -n +2
+echo @@fertig
+"""
+
+# Was gegen einen Neustart spricht. Setzt nebenbei kernel_neu.
+_HINDERNIS = r"""kernel_neu=$(ls -v /boot/vmlinuz-* 2>/dev/null | sed 's|.*/vmlinuz-||' | grep -v rescue)
+# Fehlt einem neuen Kernel der Treiber einer Netzwerkkarte, wäre der PC nach dem Neustart nicht mehr zu erreichen.
+echo @@treiber
+neuester=$(echo "$kernel_neu" | tail -n 1)
+if [ -n "$neuester" ] && [ "$neuester" != "$(uname -r)" ] && command -v modinfo >/dev/null; then
+    for m in /sys/class/net/*/device/driver/module; do
+        [ -e "$m" ] || continue
+        m=$(basename "$(readlink -f "$m")")
+        modinfo -k "$neuester" "$m" >/dev/null 2>&1 || echo "$m"
+    done | sort -u
+fi
+# Wer sitzt gerade am Bildschirm?
+echo @@angemeldet
+for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }'); do
+    loginctl show-session "$i" -p Name -p Class -p Type -p State 2>/dev/null | tr '\n' ' '; echo
+done | grep 'Class=user ' | grep -E 'Type=(wayland|x11|mir) ' | grep -v 'State=closing' | sed 's/.*Name=\([^ ]*\).*/\1/' | sort -u
+"""
+
+# Beim Verbinden, nach Aktionen und alle 15 Minuten: Systemzustand und offene Updates, ohne sudo.
+SYSTEM = r"""
+LC_ALL=C; export LC_ALL
+echo @@os; cat /etc/os-release
+echo @@kernel; uname -r; uname -m
+PATH=$PATH:/usr/sbin:/sbin; T=$(printf '\t')
+paket=
+if [ -e /run/ostree-booted ]; then paket=ostree
+elif command -v dnf >/dev/null; then paket=dnf
+elif command -v apt-get >/dev/null; then paket=apt; fi
+echo @@paket; echo "$paket"
+""" + _HINDERNIS + r"""echo @@kernel_neu; echo "$kernel_neu"
+echo @@neustart; [ -e /run/reboot-required ] && echo ja
+[ "$paket" = dnf ] && dnf -q needs-restarting 2>/dev/null | grep -q 'Reboot is required' && echo ja
+echo @@release; cat /var/lib/ubuntu-release-upgrader/release-upgrade-available 2>/dev/null
+echo @@fehler; systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'
+echo @@updates; [ "$paket" = apt ] && apt list --upgradable 2>/dev/null
+if [ "$paket" = dnf ]; then
+    echo @@dnf_neu; neue=$(dnf -q repoquery --upgrades --qf "%{name}${T}%{evr}${T}%{arch}\n" 2>/dev/null); echo "$neue"
+    echo @@dnf_sicher; [ -n "$neue" ] && dnf -q repoquery --upgrades --security --qf '%{name}\n' 2>/dev/null
+    echo @@dnf_alt; [ -n "$neue" ] && rpm -q --qf '%{NAME}\t%{EVR}\t%{ARCH}\n' $(echo "$neue" | cut -f 1 | sort -u) 2>/dev/null
+fi
+echo @@flatpak
+if command -v flatpak >/dev/null; then
+    timeout 60 flatpak remote-ls --updates --system --columns=application,name,version 2>/dev/null
+fi
+echo @@gehalten; [ "$paket" = apt ] && apt-mark showhold 2>/dev/null
+echo @@listenalter
+if [ "$paket" = dnf ]; then neu=$(ls -t ~/.cache/libdnf5/*/repodata/repomd.xml 2>/dev/null | head -n 1); anker=fedoraproject.org
+else neu=$(ls -td /var/lib/apt/periodic/update-success-stamp /var/lib/apt/lists/partial /var/lib/apt/lists 2>/dev/null | head -n 1); anker=deb.debian.org; fi
+[ -n "$neu" ] && echo $(( $(date +%s) - $(stat -c %Y "$neu") ))
+echo @@internet
+if command -v ping >/dev/null; then
+    ping -n -c 1 -W 2 "$anker" 2>/dev/null | sed -n 's/.*time=\([0-9.]*\).*/\1/p' | grep . || echo nein
+fi
+echo @@zertifikate
+# Nur übliche Web-Ports, auf denen wirklich etwas lauscht. So geht es ohne root, und es zählt, was ausgeliefert wird.
+if command -v openssl >/dev/null && command -v ss >/dev/null; then
+    ss -ltnH | awk '{ print $4 }' | sed 's/%[^:]*//; s/^\*:/127.0.0.1:/; s/^0\.0\.0\.0:/127.0.0.1:/; s/^\[::\]:/127.0.0.1:/' | sort -u |
+    grep -E ':(443|8006|8080|8443|9443|10000)$' | while read -r ziel; do
+        timeout 4 openssl s_client -connect "$ziel" </dev/null 2>/dev/null |
+        openssl x509 -noout -enddate -subject -ext subjectAltName -nameopt RFC2253 2>/dev/null |
+        tr '\n' '\t' | grep notAfter | sed "s|^|${ziel##*:}\t|"
+    done
+fi
+echo @@fertig
+"""
+
+_FLATPAK_LISTE = r"""
+echo @@flatpak
+if command -v flatpak >/dev/null; then flatpak list --app --system --columns=application,name,version,size 2>/dev/null; fi
+echo @@fertig
+"""
+
+SOFTWARE = {
+    "apt": r"""
+LC_ALL=C; export LC_ALL
+echo @@pakete
+dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\t${Version}\t${Installed-Size}\t${binary:Summary}\t${Priority}\t${Essential}\t${Pre-Depends}, ${Depends}, ${Recommends}\t${Provides}\n'
+echo @@manuell; apt-mark showmanual
+# Die Host-Schlüssel entstehen beim ersten Start. Was vorher installiert wurde, kam mit dem System.
+echo @@erststart; date -d "@$(stat -c %Y /etc/ssh/ssh_host_*_key.pub 2>/dev/null | sort -n | head -n 1)" '+%Y-%m-%d %H:%M:%S' 2>/dev/null
+echo @@verlauf; for f in $(ls -tr /var/log/apt/history.log*); do zcat -f "$f"; done 2>/dev/null | grep -E '^(Start-Date|Commandline|Install): '
+""" + _FLATPAK_LISTE,
+    "dnf": r"""
+LC_ALL=C.UTF-8; export LC_ALL; T=$(printf '\t')
+echo @@dnf
+dnf -q repoquery --installed --qf "%{name}${T}%{evr}${T}%{installsize}${T}%{reason}${T}%{summary}\n"
+""" + _FLATPAK_LISTE,
+}
+
+DIENSTE = r"""
+LC_ALL=C systemctl list-units --type=service --all --no-legend --plain --no-pager
+"""
+
+# --- Als root ---
+# Drei Wege: schon root, sudo ohne Passwort, sudo mit Passwort. Das Passwort steht in der Shell-Variablen KL_PW, die
+# nicht exportiert wird. So taucht es weder in der Prozessliste noch in der Umgebung eines Programms auf.
+# Der Befehl selbst bekommt eine leere Eingabe, damit er vom Passwort nichts lesen kann.
+_ROOT = r"""
+LC_ALL=C; export LC_ALL
+frei="DEBIAN_FRONTEND=noninteractive"
+als_root() {
+    if [ "$(id -u)" = 0 ]; then env "$frei" "$@"
+    elif [ -n "$KL_PW" ]; then printf '%s\n' "$KL_PW" | sudo -S -p '' sh -c 'exec env "$@" </dev/null' sh "$frei" "$@"
+    else sudo -n "$frei" "$@"; fi
+}
+"""
+
+# Welcher der drei Wege gilt hier? Die beiden Paketprogramme stehen da, weil eine sudo-Regel nur sie freigeben kann.
+RECHTE = r"""
+if [ "$(id -u)" = 0 ]; then echo root
+elif sudo -n true 2>/dev/null || sudo -n apt-get --version >/dev/null 2>&1 || sudo -n dnf --version >/dev/null 2>&1; then echo frei
+else echo passwort; fi
+"""
+
+PASSWORT_PRUEFEN = _ROOT + "als_root true\n"
+
+
+def mit_passwort(skript, passwort):
+    """Stellt das sudo-Passwort voran, aber nur, wenn das Skript root braucht."""
+    return f"KL_PW={shlex.quote(passwort)}\n{skript}" if passwort and "als_root" in skript else skript
+
+
+# --- Pakete ---
+# Bestehende Konfigurationsdateien bleiben erhalten; auf eine fremde apt-Sperre wird bis zu 60 s gewartet.
+_APT = ("apt-get -y -o DPkg::Lock::Timeout=60 "
+        "-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ")
+_FLATPAK_UPDATE = "als_root flatpak update -y --system --noninteractive"
+
+# {} steht für die Paketnamen. "listen" braucht bei dnf kein root: Es füllt den Zwischenspeicher des Benutzers, aus dem auch
+# die Anzeige liest. root hat einen eigenen, darum dort --refresh.
+BEFEHLE = {
+    "apt": {
+        "listen": "als_root apt-get -o DPkg::Lock::Timeout=60 update",
+        "upgrade": f"als_root {_APT}upgrade --with-new-pkgs",
+        "voll": f"als_root {_APT}full-upgrade",
+        "aufraeumen": f"als_root {_APT}autoremove && als_root apt-get clean",
+        "installieren": f"als_root {_APT}install {{}}",
+        "entfernen": f"als_root {_APT}remove {{}}",
+    },
+    "dnf": {
+        "listen": "dnf makecache --refresh",
+        "upgrade": "als_root dnf -y --refresh upgrade",
+        "aufraeumen": "als_root dnf -y autoremove && als_root dnf clean packages",
+        "installieren": "als_root dnf -y install {}",
+        "entfernen": "als_root dnf -y remove {}",
+    },
+    "flatpak": {
+        "installieren": "als_root flatpak install -y --system --noninteractive {}",
+        "entfernen": "als_root flatpak uninstall -y --system --noninteractive {}",
+    },
+}
+
+_SIMULATION = {
+    "apt": {
+        "upgrade": "apt-get -s upgrade --with-new-pkgs",
+        "voll": "apt-get -s full-upgrade",
+        # Ein normaler Benutzer darf den Unterordner partial nicht lesen und du endet dann mit einem Fehler, das ist hier egal.
+        "aufraeumen": "apt-get -s autoremove || exit\n"
+                      "echo \"@@cache $(du -sk /var/cache/apt/archives 2>/dev/null | cut -f1)\"\n"
+                      "echo \"@@laeuft $(uname -r)\"",
+        "installieren": "apt-get -s install {}",
+        "entfernen": "apt-get -s remove {}",
+    },
+    # --assumeno zeigt die Tabelle und endet immer mit einem Fehler. Ob es geklappt hat, liest auswertung.vorschau heraus.
+    "dnf": {
+        "upgrade": "dnf -q upgrade --assumeno 2>&1; true",
+        "aufraeumen": "dnf -q autoremove --assumeno 2>&1\n"
+                      "echo \"@@cache $(du -sck /var/cache/libdnf5/*/packages 2>/dev/null | tail -n 1 | cut -f1)\"",
+        "installieren": "dnf -q install --assumeno {} 2>&1; true",
+        "entfernen": "dnf -q remove --assumeno {} 2>&1; true",
+    },
+}
+
+
+def _namen(was):
+    """Paketnamen für die Befehlszeile. Ein führender Bindestrich wäre eine Option."""
+    for n in was:
+        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.+:~-]*", n):
+            raise ValueError(f"Kein Paketname: {n!r}")
+    return " ".join(was)
+
+
+def vorschau(name, art, was=()):
+    return "LC_ALL=C; export LC_ALL\n" + _SIMULATION[art][name].replace("{}", _namen(was)) + "\n"
+
+
+def aktion(name, art, was=(), flatpak=False):
+    """Der Vorgang läuft abgekoppelt: Reißt die Verbindung ab, bricht das Paketprogramm nicht mittendrin ab.
+    flatpak: beim Aktualisieren auch die Flatpak-Programme mitnehmen"""
+    befehl = BEFEHLE[art][name].replace("{}", _namen(was))
+    if flatpak and name in ("upgrade", "voll"):
+        befehl += " && " + _FLATPAK_UPDATE
+    return _ROOT + r"""
+echo @@start
+log=$(mktemp) || exit 1
+( trap '' HUP PIPE; """ + befehl + r"""; echo "@@ende $?" ) >"$log" 2>&1 </dev/null &
+tail -n +1 -f --pid=$! "$log"
+rm -f "$log"
+"""
+
+
+def suche(begriff, art):
+    """Sucht im Katalog des PCs nach Namen und Beschreibung. Der Begriff kommt aus einem Textfeld."""
+    worte = " ".join(shlex.quote(w) for w in begriff.split() if not w.startswith("-"))
+    befehl = {"apt": f"apt-cache search -- {worte}", "dnf": f"dnf -q search {worte}"}[art]
+    return f"""LC_ALL=C.UTF-8; export LC_ALL
+echo @@{art}; {befehl} 2>/dev/null | head -n 400
+echo @@flatpak
+if command -v flatpak >/dev/null; then
+    timeout 60 flatpak search --system --columns=application,name,description,remotes {shlex.quote(" ".join(begriff.split()).lstrip("-"))} 2>/dev/null | head -n 100
+fi
+echo @@fertig
+"""
+
+
+NEUSTART_PRUEFEN = "LC_ALL=C; export LC_ALL; PATH=$PATH:/usr/sbin:/sbin\n" + _HINDERNIS + "echo @@fertig\n"
+NEUSTART = _ROOT + "als_root systemctl reboot\n"
+# Ändert sich bei jedem Start. Daran erkennt FamilyTux, dass ein PC wirklich neu gestartet ist.
+STARTKENNUNG = "cat /proc/sys/kernel/random/boot_id\n"

@@ -1,0 +1,55 @@
+<p align="center"><img src="data/bid.mordulab.FamilyTux.svg" width="112" alt="Symbol von FamilyTux"></p>
+
+# FamilyTux
+
+**FamilyTux** pflegt die Linux-PCs der Familie von einem Platz aus. Es ist eine GTK4/Libadwaita-App für GNOME und arbeitet über normales SSH: Auf den anderen PCs wird nichts installiert.
+
+🇬🇧 [English version](README.md)
+
+![Alle PCs auf einen Blick](docs/screenshots/de/overview.png)
+
+> **Prototyp.** Probier ihn zuerst an einem PC aus, auf den du verzichten kannst.
+
+## Was es kann
+
+- **Übersicht:** CPU, RAM, Speicher und Netz aller PCs, filterbar nach Gruppen
+- **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert
+- **Software:** im Katalog des PCs suchen, installieren und entfernen
+- **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
+- **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
+- **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
+
+Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt.
+
+## Geplant
+
+- Bildschirmzeit für Kinder über [Hearthguard](https://github.com/Woitzi/hearthguard)
+- Blick auf den Bildschirm auf Knopfdruck, immer mit sichtbarem Zeichen auf dem anderen PC
+- Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync)
+
+## Ausprobieren
+
+```sh
+sudo dnf install python3-gobject python3-cairo gtk4 libadwaita
+git clone https://github.com/mordu646/familytux && cd familytux
+python3 -m familytux --demo   # vier erfundene PCs, nichts wird verbunden
+./install.sh                  # nur für deinen Benutzer, entfernen mit ./uninstall.sh
+```
+
+Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffentlicht.
+
+## Einen PC eintragen
+
+1. Auf dem anderen PC: `sudo systemctl enable --now sshd`
+2. Auf deinem: `ssh-copy-id BENUTZER@ADRESSE` (ohne Schlüssel vorher `ssh-keygen`)
+3. In FamilyTux auf **+** klicken und Name, Adresse und einen Benutzer mit Administratorrechten eintragen
+
+Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort dieses Benutzers. Es bleibt im Arbeitsspeicher, bis du die App schließt, und steht nie in einer Befehlszeile. Alles, was auf den PCs ausgeführt wird, steht in [`skripte.py`](familytux/skripte.py).
+
+## Widmung
+
+Für **Pac** und Tuxync, das den Funken gezündet hat, und für **Woitzi** und Hearthguard, das zeigt, wie Kinderschutz unter Linux geht. Danke, dass ihr euren Code teilt.
+
+## Lizenz
+
+[GPL-3.0](LICENSE). FamilyTux ist aus [Kleeblatt](https://github.com/mordu646/kleeblatt) entstanden ([MIT](LICENSES/Kleeblatt-MIT.txt)).

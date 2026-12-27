@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>bid.mordulab.FamilyTux</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+
+  <name>FamilyTux</name>
+  <summary>Look after the family's Linux PCs</summary>
+  <summary xml:lang="de">Die Linux-PCs der Familie pflegen</summary>
+  <developer id="bid.mordulab">
+    <name>mordu</name>
+  </developer>
+
+  <description>
+    <p>FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place. It works over plain SSH, without agents on the PCs.</p>
+    <p xml:lang="de">FamilyTux pflegt mehrere PCs mit Fedora, Debian oder Ubuntu von einem Platz aus. Es arbeitet über normales SSH, ohne Agenten auf den PCs.</p>
+    <p>See the health of every PC at a glance, install updates and software with a preview, clean up, restart and back up folders, on one PC or on many at once.</p>
+    <p xml:lang="de">Du siehst den Zustand aller PCs auf einen Blick, installierst Updates und Software mit Vorschau, räumst auf, startest neu und sicherst Ordner, einzeln oder auf vielen PCs zugleich.</p>
+    <p>This is a prototype. Whoever has your SSH key and password controls the PCs.</p>
+    <p xml:lang="de">Dies ist ein Prototyp. Wer deinen SSH-Schlüssel und dein Passwort hat, hat die PCs in der Hand.</p>
+  </description>
+
+  <launchable type="desktop-id">bid.mordulab.FamilyTux.desktop</launchable>
+  <provides>
+    <binary>familytux</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/mordu646/familytux</url>
+  <url type="bugtracker">https://github.com/mordu646/familytux/issues</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>All PCs at a glance</caption>
+      <caption xml:lang="de">Alle PCs auf einen Blick</caption>
+      <image>https://raw.githubusercontent.com/mordu646/familytux/main/docs/screenshots/overview.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/familytux/main/docs/screenshots/de/overview.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Software on a PC</caption>
+      <caption xml:lang="de">Software auf einem PC</caption>
+      <image>https://raw.githubusercontent.com/mordu646/familytux/main/docs/screenshots/software.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/familytux/main/docs/screenshots/de/software.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Several PCs at once</caption>
+      <caption xml:lang="de">Mehrere PCs auf einmal</caption>
+      <image>https://raw.githubusercontent.com/mordu646/familytux/main/docs/screenshots/several.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/familytux/main/docs/screenshots/de/several.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-27">
+      <description>
+        <p>First version: overview with groups, updates, software, restart and backups for Fedora, Debian and Ubuntu, one by one or on several PCs at once.</p>
+        <p xml:lang="de">Erste Version: Übersicht mit Gruppen, Updates, Software, Neustart und Sicherungen für Fedora, Debian und Ubuntu, einzeln oder auf mehreren PCs zugleich.</p>
+      </description>
+    </release>
+  </releases>
+</component>
