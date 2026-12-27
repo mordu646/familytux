@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.5" date="2026-12-27">
+      <description>
+        <p>The header bar shows which PC is open. In narrow windows the tabs move to the bottom.</p>
+        <p xml:lang="de">Die Kopfzeile zeigt, welcher PC geöffnet ist. In schmalen Fenstern wandern die Reiter nach unten.</p>
+      </description>
+    </release>
     <release version="0.2.4" date="2026-12-27">
       <description>
         <p>The window grows when a larger toolbar needs more room. On small screens, arrows lead to the remaining buttons.</p>

@@ -235,6 +235,9 @@ class ServerSeite(Adw.NavigationPage):
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
 
         kopf = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.reiter, policy=Adw.ViewSwitcherPolicy.WIDE))
+        name = Adw.WindowTitle(title=b.server.name, subtitle="FamilyTux", margin_start=6)
+        kopf.pack_start(name)
+        unten = Adw.ViewSwitcherBar(stack=self.reiter)
         self.aus = knopf("system-reboot-symbolic", tr("PC neu starten"), lambda: fenster.neustart_fragen(b))
         self.werkzeuge = [
             [knopf("utilities-terminal-symbolic", tr("Terminal öffnen"), lambda: fenster.terminal(b)),
@@ -247,7 +250,15 @@ class ServerSeite(Adw.NavigationPage):
         ansicht = Adw.ToolbarView(content=self.reiter)
         ansicht.add_top_bar(kopf)
         ansicht.add_top_bar(self.banner)
-        self.set_child(ansicht)
+        ansicht.add_bottom_bar(unten)
+        # Neben den Reitern ist in einem schmalen Fenster kein Platz für den Namen. Dort wandern die Reiter nach unten.
+        schmal = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 940sp"))
+        schmal.add_setter(kopf, "title-widget", Adw.WindowTitle(title=b.server.name, subtitle="FamilyTux"))
+        schmal.add_setter(name, "visible", False)
+        schmal.add_setter(unten, "reveal", True)
+        huelle = Adw.BreakpointBin(child=ansicht, width_request=300, height_request=300)
+        huelle.add_breakpoint(schmal)
+        self.set_child(huelle)
         self._verbindung = b.connect("neu", lambda _b: self.zeigen())
         self.connect("hidden", self._weg)
         b.beobachten(True)
