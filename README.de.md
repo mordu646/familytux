@@ -2,7 +2,9 @@
 
 # FamilyTux
 
-**FamilyTux** pflegt die Linux-PCs der Familie von einem Platz aus. Es ist eine GTK4/Libadwaita-App für GNOME und arbeitet über normales SSH: Auf den anderen PCs läuft kein eigener Dienst.
+**FamilyTux** regelt die Bildschirmzeit der Kinder und pflegt die Linux-PCs der ganzen Familie, alles von einem Platz aus. Es ist eine GTK4/Libadwaita-App für GNOME und arbeitet über normales SSH.
+
+FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmzeit einrichtet, bekommt dort den Dienst von [Hearthguard](https://github.com/Woitzi/hearthguard) dazu.
 
 🇬🇧 [English version](README.md)
 
@@ -46,6 +48,8 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 1. Auf dem anderen PC FamilyTux installieren, öffnen und auf **Diesen PC betreuen lassen** klicken. Er zeigt dir einen Code
 2. In FamilyTux auf **+** klicken, den PC auswählen und den Code eintippen
 
+![Der andere PC zeigt den Code](docs/screenshots/de/pairing.png)
+
 Beide PCs müssen im selben Netz sein. Der Code gilt zehn Minuten und nur einmal. Beide PCs prüfen damit gegenseitig, dass niemand dazwischensitzt, und tauschen dann nur öffentliche Schlüssel aus. Wie das geht, steht in [`koppeln.py`](familytux/koppeln.py).
 
 Server und PCs mit eigenem SSH-Zugang gehen auch ohne Code:
@@ -58,9 +62,13 @@ Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort die
 
 ## Bildschirmzeit
 
+![Der Reiter Zeit mit einer Bitte um 30 Minuten](docs/screenshots/de/time.png)
+
 Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
 Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 30 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Anschauen: `python3 -m familytux --demo --kind`.
+
+<img src="docs/screenshots/de/child.png" width="300" alt="Das Fenster auf dem PC des Kindes mit der Restzeit">
 
 ## Widmung
 
