@@ -27,14 +27,16 @@ def marken(b):
     if b.vorgang:
         return [(b.vorgang, "")]
     s = b.system
+    m = [(tr("Updates vorgemerkt"), "")] if b.vorgemerkt else []
     if b.status != "online" or not s:
-        return []
-    m = []
+        return m
     if s.updates:
         n, sicher = len(s.updates), sum(u.sicherheit for u in s.updates)
         m.append((tr("{} Update" if n == 1 else "{} Updates").format(n)
                   + (tr(", {} Sicherheit").format(sicher) if sicher else ""),
                   "warnung" if sicher else ""))
+    elif s.updates_unklar:
+        m.append((tr("Updates unklar"), "warnung"))
     if s.neustart:
         m.append((tr("Neustart nötig"), "warnung"))
     if s.fehler:
@@ -241,7 +243,7 @@ class ServerSeite(Adw.NavigationPage):
              knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
 
         self.banner = Adw.Banner(button_label=tr("Terminal öffnen"))
-        self.banner.connect("button-clicked", lambda _b: fenster.terminal(b))
+        self.banner.connect("button-clicked", lambda _b: fenster.vormerken(b, not b.vorgemerkt) if b.status == "offline" else fenster.terminal(b))
         ansicht = Adw.ToolbarView(content=self.reiter)
         ansicht.add_top_bar(kopf)
         ansicht.add_top_bar(self.banner)
@@ -394,8 +396,9 @@ class ServerSeite(Adw.NavigationPage):
         b, m, s = self.b, self.b.metriken, self.b.system
         online = b.status == "online"
         self.banner.set_revealed(b.status in ("offline", "fehler"))
-        self.banner.set_title(b.meldung)
-        self.banner.set_button_label(tr("Terminal öffnen") if b.fehlerart in ("hostkey", "schluessel") else None)
+        self.banner.set_title(b.meldung + (" " + tr("Updates kommen, sobald er wieder da ist.") if b.vorgemerkt and b.status == "offline" else ""))
+        self.banner.set_button_label((tr("Doch nicht") if b.vorgemerkt else tr("Updates nachholen")) if b.status == "offline" else
+                                     tr("Terminal öffnen") if b.fehlerart in ("hostkey", "schluessel") else None)
         if b.status in ("offline", "fehler") and not s:
             self.store.ruhen(b.meldung)
         elif s and s.paket not in skripte.SOFTWARE:
@@ -448,9 +451,11 @@ class ServerSeite(Adw.NavigationPage):
         gehalten = tr(" Zurückgehalten: {}.").format(", ".join(s.gehalten)) if s.gehalten else ""
         if s.paket not in skripte.SOFTWARE:
             stand = tr("Diese Distribution wird noch nicht unterstützt.")
+        elif s.updates_unklar:
+            stand = tr("Der PC erreicht die Paketquellen von Fedora gerade nicht. Ob Updates offen sind, ist darum unklar.")
         erklaerung = tr("\nBeide Update-Knöpfe bleiben bei {}. Der mit Paket-Entfernung ist nur nötig, wenn nach "
                          "„Updates installieren“ noch etwas offen bleibt.").format(s.os) if s.updates and s.paket == "apt" else ""
-        self.update_info.set_label(("" if s.updates or s.paket not in skripte.SOFTWARE else tr("Alles installiert, keine Updates offen. ")) + stand + gehalten + erklaerung)
+        self.update_info.set_label(("" if s.updates or s.updates_unklar or s.paket not in skripte.SOFTWARE else tr("Alles installiert, keine Updates offen. ")) + stand + gehalten + erklaerung)
         self.neustart_zeile.set_visible(bool(s.neustart))
         self.neustart_zeile.set_subtitle(s.neustart)
         self.release_zeile.set_visible(bool(s.release))

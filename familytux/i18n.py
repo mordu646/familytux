@@ -223,6 +223,14 @@ EN = {
     "„{}“ neu starten?": "Restart “{}”?", "Neu starten": "Restart", "Startet neu …": "Restarting …",
     "{} startet neu.": "{} is restarting.", "Der PC ist für kurze Zeit nicht erreichbar.":
         "The PC will be unreachable for a short time.",
+    "Updates unklar": "Updates unknown",
+    "Der PC erreicht die Paketquellen von Fedora gerade nicht. Ob Updates offen sind, ist darum unklar.":
+        "The PC cannot reach Fedora's package sources right now, so it is unclear whether updates are open.",
+    "Updates vorgemerkt": "Updates scheduled", "Updates nachholen": "Update when back", "Doch nicht": "Never mind", "Eingeben …": "Enter …",
+    "Updates kommen, sobald er wieder da ist.": "Updates will follow once it is back.",
+    "„{}“ ist wieder da. Für die vorgemerkten Updates fehlt noch das Passwort.": "“{}” is back. The scheduled updates still need the password.",
+    "Nicht erreichbar, wird nachgeholt": "Unreachable, will be updated later",
+    "Vorgemerkt. Die Updates kommen, sobald die PCs wieder da sind.": "Scheduled. The updates will follow once the PCs are back.",
     "Im Hintergrund weiter": "Continue in background", "Anzeigen": "Show", "{} von {} PCs fertig": "{} of {} PCs done",
     "Gerade ist kein PC bereit.": "No PC is ready right now.",
     "Suche nach Updates abgeschlossen.": "Finished checking for updates.",

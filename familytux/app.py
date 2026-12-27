@@ -18,6 +18,7 @@ from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
 from .hintergrund import Hintergrundleiste  # noqa: E402
+from .nachholen import Nachholliste  # noqa: E402
 from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
@@ -27,6 +28,7 @@ FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, 
 TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
          "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
 # Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
+NOCHMAL = 300       # Sekunden bis zum nächsten Versuch, Updates nachzuholen
 UNENTBEHRLICH = {"openssh-server", "openssh", "sudo"}
 
 
@@ -44,6 +46,8 @@ class Fenster(Adw.ApplicationWindow):
         self._wach, self._schluss = 0, False
         self.benutzt = set()        # Archive, aus denen gerade wiederhergestellt wird
         self.sammellaeufe = set()
+        self.nachholliste = Nachholliste(None) if demo else Nachholliste()
+        self._gefragt = {}          # vorgemerkte PCs, die schon dran waren, mit dem Hinweis auf das fehlende Passwort
         self.gruppe = ""            # Filter der Übersicht, leer = alle
         self.laeufe = set()         # laufende Sicherungen und Wiederherstellungen
         if demo:
@@ -113,6 +117,8 @@ class Fenster(Adw.ApplicationWindow):
         b = Beobachter(server, self.ssh, self.archiv)
         b.sicherung_alter = lambda: self.merkzettel.tage_her(server)
         # Erst melden, wenn das Fenster steht: beobachter wird im Aufbau noch gefüllt.
+        b.vorgemerkt = server in self.nachholliste
+        b.connect("neu", self._nachholen_pruefen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
 
@@ -442,6 +448,7 @@ class Fenster(Adw.ApplicationWindow):
     def _sichern(self):
         if not self.ssh.demo:
             verbindung.speichern([b.server for b in self.beobachter])
+            self.nachholliste.behalten([b.server for b in self.beobachter])
         self._karten_bauen()
 
     def bearbeiten(self, b):
@@ -569,7 +576,49 @@ class Fenster(Adw.ApplicationWindow):
         else:
             self.mit_rechten([b], lambda gut: self._paket_los(b, name, art, was))
 
-    def _paket_los(self, b, name, art, was):
+    # --- Updates nachholen ---
+    def vormerken(self, b, an):
+        self.nachholliste.setzen(b.server, an)
+        b.vorgemerkt = an
+        self._frage_weg(b)
+        b.emit("neu")
+
+    def _frage_weg(self, b):
+        hinweis = self._gefragt.pop(b, None)
+        if hinweis:
+            hinweis.dismiss()
+
+    def _nachholen_pruefen(self, b):
+        if b.status != "online":
+            self._frage_weg(b)
+            return
+        if not b.vorgemerkt or b.vorgang or b in self._gefragt or not b.system or b.system.paket not in skripte.BEFEHLE:
+            return
+        self._gefragt[b] = None
+
+        def geprueft(offen, fehler):
+            if fehler:                  # gleich wieder weg, dann eben beim nächsten Mal
+                self._gefragt.pop(b, None)
+            elif offen:
+                self._nachholen_fragen(b)
+            else:
+                self._nachholen(b)
+        im_hintergrund(lambda: self.ssh.braucht_passwort(b.server), geprueft)
+
+    def _nachholen_fragen(self, b):
+        t = tr("„{}“ ist wieder da. Für die vorgemerkten Updates fehlt noch das Passwort.").format(b.server.name)
+        hinweis = Adw.Toast(title=t, button_label=tr("Eingeben …"), timeout=0, use_markup=False)
+        hinweis.connect("button-clicked", lambda _h: self.mit_rechten([b], lambda gut: self._nachholen(b)))
+        self._gefragt[b] = hinweis
+        self.hinweise.add_toast(hinweis)
+        self.aktion_zu_ende(tr("Updates nachholen"), t)
+
+    def _nachholen(self, b):
+        if b.vorgemerkt and not b.vorgang and b.status == "online":
+            self._paket_los(b, "upgrade", b.system.paket, (), nachholen=True)
+
+    def _paket_los(self, b, name, art, was, nachholen=False):
+        """nachholen: ohne Fenster beginnen und vorher frische Paketlisten holen"""
         if b.vorgang:
             return
         self.vorgang(b, {"listen": tr("Sucht Updates …"), "aufraeumen": tr("Räumt auf …"), "installieren": tr("Installiert …"),
@@ -577,7 +626,10 @@ class Fenster(Adw.ApplicationWindow):
         titel = f"{tr(TITEL[name])}: {b.server.name}"
         p = Protokoll(titel)
         leiste = Hintergrundleiste(self, p, titel)
-        p.present(self)
+        if nachholen:
+            leiste.verbergen()
+        else:
+            p.present(self)
 
         def zeile(z):
             p.zeile(z)
@@ -591,12 +643,30 @@ class Fenster(Adw.ApplicationWindow):
             seite = self.nav.get_visible_page()
             if name != "listen" and isinstance(seite, ServerSeite) and seite.b is b:
                 seite.software_veraltet()
+            if b.vorgemerkt and name in ("upgrade", "voll"):
+                if nachholen and getattr(fehler, "art", "") == "offline":
+                    # Frisch aufgewacht hat ein Laptop oft noch kein Internet. Die Vormerkung bleibt, der nächste Versuch kommt von selbst.
+                    GLib.timeout_add_seconds(NOCHMAL, lambda: self._frage_weg(b) or b.emit("neu") or False)
+                    leiste.weg()
+                    return
+                elif nachholen or not fehler:
+                    self.vormerken(b, False)
             t = str(fehler) if fehler else t
             p.fertig(t)
             leiste.fertig(t, not fehler)
             self.melden(f"{b.server.name}: {t}")
             self.aktion_zu_ende(titel, t)
-        im_hintergrund(lambda: sammeln.paketaktion(self.ssh, b, name, was, art, lambda z: GLib.idle_add(lambda: zeile(z) and False)), fertig)
+
+        def arbeit():
+            def melden(z):
+                GLib.idle_add(lambda: zeile(z) and False)
+            if nachholen:
+                try:
+                    sammeln.paketaktion(self.ssh, b, "listen", (), art, melden)
+                except verbindung.Fehler as f:
+                    raise verbindung.Fehler(str(f), f.art if f.art in ("sudo", "passwort") else "offline") from None
+            return sammeln.paketaktion(self.ssh, b, name, was, art, melden)
+        im_hintergrund(arbeit, fertig)
 
     def paketsuche(self, b, installiert, begriff=""):
         if b.vorgang or not b.system:

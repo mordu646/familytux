@@ -95,6 +95,7 @@ class System:
     neustart: str = ""               # Grund, leer = nicht nötig
     fehler: list = field(default_factory=list)
     updates: list = field(default_factory=list)
+    updates_unklar: bool = False     # die Paketquellen waren nicht erreichbar
     gehalten: list = field(default_factory=list)
     listenalter: int | None = None   # Sekunden
     zertifikate: list = field(default_factory=list)   # bald ablaufende zuerst
@@ -217,6 +218,7 @@ def system(text):
         s.release = t[1]
     s.fehler = [z for z in a["fehler"] if z]
     s.updates = (dnf_updates(a) if s.paket == "dnf" else updates(a["updates"])) + flatpak_updates(a["flatpak"])
+    s.updates_unklar = bool(a.get("dnf_unklar"))
     s.gehalten = [z for z in a["gehalten"] if z]
     s.listenalter = int(a["listenalter"][0]) if a["listenalter"] else None
     s.zertifikate = zertifikate(a.get("zertifikate", []))

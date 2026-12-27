@@ -42,6 +42,15 @@ for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{ print $1 }');
 done | grep 'Class=user ' | grep -E 'Type=(wayland|x11|mir) ' | grep -v 'State=closing' | sed 's/.*Name=\([^ ]*\).*/\1/' | sort -u
 """
 
+# dnf überspringt Quellen, die es nicht erreicht, und meldet trotzdem Erfolg. Ohne Internet hieße das "keine Updates".
+# Bei den beiden Quellen von Fedora selbst soll das ein Fehler sein. Eine tote Zusatzquelle hält weiterhin nichts auf.
+_STRENG = r"""
+streng=
+for r in fedora updates; do
+    grep -qsxF "[$r]" /etc/yum.repos.d/*.repo /usr/share/dnf5/repos.d/*.repo && streng="$streng --setopt=$r.skip_if_unavailable=0"
+done
+"""
+
 # Beim Verbinden, nach Aktionen und alle 15 Minuten: Systemzustand und offene Updates, ohne sudo.
 SYSTEM = r"""
 LC_ALL=C; export LC_ALL
@@ -60,7 +69,9 @@ echo @@release; cat /var/lib/ubuntu-release-upgrader/release-upgrade-available 2
 echo @@fehler; systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'
 echo @@updates; [ "$paket" = apt ] && apt list --upgradable 2>/dev/null
 if [ "$paket" = dnf ]; then
-    echo @@dnf_neu; neue=$(dnf -q repoquery --upgrades --qf "%{name}${T}%{evr}${T}%{arch}\n" 2>/dev/null); echo "$neue"
+""" + _STRENG + r"""
+    neue=$(dnf -q $streng repoquery --upgrades --qf "%{name}${T}%{evr}${T}%{arch}\n" 2>/dev/null) || { echo @@dnf_unklar; echo ja; }
+    echo @@dnf_neu; echo "$neue"
     echo @@dnf_sicher; [ -n "$neue" ] && dnf -q repoquery --upgrades --security --qf '%{name}\n' 2>/dev/null
     echo @@dnf_alt; [ -n "$neue" ] && rpm -q --qf '%{NAME}\t%{EVR}\t%{ARCH}\n' $(echo "$neue" | cut -f 1 | sort -u) 2>/dev/null
 fi
@@ -164,8 +175,8 @@ BEFEHLE = {
         "entfernen": f"als_root {_APT}remove {{}}",
     },
     "dnf": {
-        "listen": "dnf makecache --refresh",
-        "upgrade": "als_root dnf -y --refresh upgrade",
+        "listen": "dnf $streng makecache --refresh",
+        "upgrade": "als_root dnf -y $streng --refresh upgrade",
         "aufraeumen": "als_root dnf -y autoremove && als_root dnf clean packages",
         "installieren": "als_root dnf -y install {}",
         "entfernen": "als_root dnf -y remove {}",
@@ -189,7 +200,7 @@ _SIMULATION = {
     },
     # --assumeno zeigt die Tabelle und endet immer mit einem Fehler. Ob es geklappt hat, liest auswertung.vorschau heraus.
     "dnf": {
-        "upgrade": "dnf -q upgrade --assumeno 2>&1; true",
+        "upgrade": "dnf -q $streng upgrade --assumeno 2>&1; true",
         "aufraeumen": "dnf -q autoremove --assumeno 2>&1\n"
                       "echo \"@@cache $(du -sck /var/cache/libdnf5/*/packages 2>/dev/null | tail -n 1 | cut -f1)\"",
         "installieren": "dnf -q install --assumeno {} 2>&1; true",
@@ -207,7 +218,7 @@ def _namen(was):
 
 
 def vorschau(name, art, was=()):
-    return "LC_ALL=C; export LC_ALL\n" + _SIMULATION[art][name].replace("{}", _namen(was)) + "\n"
+    return "LC_ALL=C; export LC_ALL\n" + (_STRENG if art == "dnf" else "") + _SIMULATION[art][name].replace("{}", _namen(was)) + "\n"
 
 
 def aktion(name, art, was=(), flatpak=False):
@@ -216,7 +227,7 @@ def aktion(name, art, was=(), flatpak=False):
     befehl = BEFEHLE[art][name].replace("{}", _namen(was))
     if flatpak and name in ("upgrade", "voll"):
         befehl += " && " + _FLATPAK_UPDATE
-    return _ROOT + r"""
+    return _ROOT + (_STRENG if art == "dnf" else "") + r"""
 echo @@start
 log=$(mktemp) || exit 1
 ( trap '' HUP PIPE; """ + befehl + r"""; echo "@@ende $?" ) >"$log" 2>&1 </dev/null &

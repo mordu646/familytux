@@ -80,10 +80,14 @@ class Sammeldialog(Adw.Dialog):
     def _gewaehlt(self):
         return [b for b, (_z, haken, _e) in self.zeilen.items() if haken.get_active() and bereit(b)]
 
+    def _spaeter(self):
+        """Ausgeschaltete PCs, deren Updates nachgeholt werden sollen"""
+        return [b for b, (_z, haken, _e) in self.zeilen.items() if self.name == "upgrade" and haken.get_active() and b.status == "offline"]
+
     def _pruefen(self):
         if self.lauf:
             return
-        name, n = self.name, len(self._gewaehlt())
+        name, n = self.name, len(self._gewaehlt()) + len(self._spaeter())
         self.programm.set_visible(name == "installieren")
         self.probe.set_visible(name != "listen")
         self.hinweis.set_label({
@@ -92,10 +96,12 @@ class Sammeldialog(Adw.Dialog):
             "neustart": tr("PCs, an denen gerade jemand sitzt oder deren neuem Kernel ein Netzwerktreiber fehlt, werden ausgelassen."),
         }.get(name, ""))
         self.hinweisgruppe.set_visible(bool(self.hinweis.get_label()))
-        for b, (z, _h, _e) in self.zeilen.items():
+        for b, (z, haken, _e) in self.zeilen.items():
+            haken.set_sensitive(bereit(b) or name == "upgrade" and b.status == "offline")
             offen = len(b.system.updates) if b.system else 0
-            z.set_subtitle(warum_nicht(b) if not bereit(b) else (tr("{} Update" if offen == 1 else "{} Updates").format(offen) if offen else
-                                                              tr("Neustart nötig") if b.system.neustart else tr("Alles aktuell")))
+            z.set_subtitle(tr("Nicht erreichbar, wird nachgeholt") if b in self._spaeter() else warum_nicht(b) if not bereit(b) else (tr("{} Update" if offen == 1 else "{} Updates").format(offen) if offen else
+                                                              tr("Neustart nötig") if b.system.neustart else
+                                                              tr("Updates unklar") if b.system.updates_unklar else tr("Alles aktuell")))
         self.knopf.set_label(tr("Auf {} PC starten" if n == 1 else "Auf {} PCs starten").format(n))
         self.knopf.set_sensitive(n > 0 and (name != "installieren" or bool(PAKETNAME.fullmatch(self.programm.get_text().strip()))))
 
@@ -105,7 +111,13 @@ class Sammeldialog(Adw.Dialog):
             self.lauf.anhalten()
             self.knopf.set_sensitive(False)
             return
-        gewaehlt, name = self._gewaehlt(), self.name
+        gewaehlt, name, spaeter = self._gewaehlt(), self.name, self._spaeter()
+        for b in spaeter:
+            self.fenster.vormerken(b, True)
+        if not gewaehlt:
+            self.fenster.melden(tr("Vorgemerkt. Die Updates kommen, sobald die PCs wieder da sind."))
+            self.close()
+            return
         ohne_root = [b for b in gewaehlt if name == "listen" and b.system.paket == "dnf"]
         self.knopf.set_sensitive(False)
         self.fenster.mit_rechten([b for b in gewaehlt if b not in ohne_root],
@@ -151,6 +163,8 @@ class Sammeldialog(Adw.Dialog):
         z.set_subtitle(t or tr("Läuft …"))
         if stand != sammeln.LAEUFT:
             self.fenster.vorgang(b, "")
+            if b.vorgemerkt and self.name == "upgrade" and stand == sammeln.FERTIG:
+                self.fenster.vormerken(b, False)
             b.auffrischen()
         alle = list(self.lauf.stand.values())
         self.leiste.stand(tr("{} von {} PCs fertig").format(sum(s not in (sammeln.WARTET, sammeln.LAEUFT) for s in alle), len(alle)))

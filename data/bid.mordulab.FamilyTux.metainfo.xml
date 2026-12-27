@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.3" date="2026-12-27">
+      <description>
+        <p>If a PC is switched off, its updates can be scheduled. They start once the PC is back. A Fedora PC without internet is no longer shown as up to date.</p>
+        <p xml:lang="de">Ist ein PC aus, lassen sich seine Updates vormerken. Sie beginnen, sobald er wieder da ist. Ein Fedora-PC ohne Internet gilt nicht mehr als aktuell.</p>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-27">
       <description>
         <p>The toolbar is larger, and its size can be set to small, medium or large. A new button creates groups and assigns PCs to them. Running tasks can continue in the background.</p>

@@ -24,17 +24,21 @@ class Hintergrundleiste(Gtk.Box):
         zeigen = Gtk.Button(label=tr("Anzeigen"), valign=Gtk.Align.CENTER)
         zeigen.connect("clicked", lambda _k: self._zeigen())
         self.zu = Gtk.Button(icon_name="window-close-symbolic", tooltip_text=tr("Schließen"), valign=Gtk.Align.CENTER, css_classes=["flat"], visible=False)
-        self.zu.connect("clicked", lambda _k: self._weg())
+        self.zu.connect("clicked", lambda _k: self.weg())
         for w in (self.kreisel, self.symbol, texte, zeigen, self.zu):
             self.append(w)
         fenster.hintergrund.append(self)
-        self._geschlossen = dialog.connect("closed", lambda _d: self.set_visible(True) if self.offen else self._weg())
+        self._geschlossen = dialog.connect("closed", lambda _d: self.set_visible(True) if self.offen else self.weg())
 
     def _zeigen(self):
         self.set_visible(False)
         self.dialog.present(self.fenster)
 
-    def _weg(self):
+    def verbergen(self):
+        """Die Aktion beginnt gleich hier unten, ohne vorher ein Fenster zu öffnen."""
+        self.set_visible(True)
+
+    def weg(self):
         self.dialog.disconnect(self._geschlossen)
         self.fenster.hintergrund.remove(self)
 
@@ -46,7 +50,7 @@ class Hintergrundleiste(Gtk.Box):
         """Ein Fehler bleibt stehen, bis man ihn gesehen hat. Klappt es, reicht der kurze Hinweis des Fensters."""
         self.offen = False
         if self.get_visible() and gut:
-            self._weg()
+            self.weg()
             return
         self.kreisel.set_visible(False)
         self.symbol.set_visible(True)

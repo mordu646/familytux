@@ -44,6 +44,8 @@ class Stand(unittest.TestCase):
         return a.system("".join(f"@@{k}\n{v}\n" for k, v in teile.items() if v or k) .replace("\n\n", "\n") + "@@fertig\n")
 
     def test_updates(self):
+        self.assertTrue(self.system(dnf_unklar="ja", dnf_neu="").updates_unklar)
+        self.assertFalse(self.system(dnf_neu="").updates_unklar)
         s = self.system(dnf_neu="tuxmalen\t0:2.0-1\tnoarch\nkernel-core\t7.2.1-300\tx86_64\nglibc\t2.44-1\ti686",
                         dnf_sicher="kernel-core", dnf_alt="tuxmalen\t1.0-1\tnoarch\nkernel-core\t7.1.7-300\tx86_64\nkernel-core\t7.1.8-300\tx86_64",
                         flatpak="org.kde.krita\tKrita\t5.3.2")

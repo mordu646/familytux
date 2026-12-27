@@ -29,6 +29,8 @@ DE = [
      "Vor dem Installieren siehst du, was neu dazukommt oder entfernt wird. „Im Hintergrund weiter“ schließt das Fenster, "
      "der Vorgang steht dann unten und du kannst weiterarbeiten. Bricht die Verbindung ab, "
      "läuft der Vorgang auf dem PC weiter. Deine geänderten Konfigurationsdateien bleiben erhalten.\n\n"
+     "Ist ein PC gerade aus, tippst du auf seiner Seite auf „Updates nachholen“. FamilyTux beginnt damit, sobald er wieder da ist und "
+     "FamilyTux läuft. Braucht der PC ein Passwort, fragt es vorher danach.\n\n"
      "Aufräumen entfernt Pakete, die nichts mehr braucht, zum Beispiel alte Kernel, und löscht heruntergeladene "
      "Paketdateien. Auch hier siehst du vorher, was wegfällt.\n\n"
      "Eine neue Ubuntu-Version zeigt FamilyTux nur an und installiert sie nie."),
@@ -97,6 +99,7 @@ DE = [
      "• Grafikfehler: mit GSK_RENDERER=cairo starten"),
     ("Dateien und Pfade",
      "~/.config/familytux/server.json – Geräteliste\n"
+     "~/.config/familytux/nachholen.json – PCs mit vorgemerkten Updates\n"
      "~/.config/familytux/einstellungen.json – Sprache, Darstellung und Größe der Leiste\n"
      "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
      "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
@@ -129,6 +132,8 @@ EN = [
      "Before installing you see what gets added or removed. “Continue in background” closes the window, "
      "the task then sits at the bottom and you can carry on. If the connection drops, "
      "the task keeps running on the PC. Your changed configuration files are kept.\n\n"
+     "If a PC is switched off, choose “Update when back” on its page. FamilyTux starts as soon as the PC is back and FamilyTux is running. "
+     "If the PC needs a password, it asks for it first.\n\n"
      "Clean up removes packages nothing needs any more, such as old kernels, and deletes downloaded package files. "
      "Here too you see beforehand what goes.\n\n"
      "FamilyTux only points out a new Ubuntu release and never installs it."),
@@ -198,6 +203,7 @@ EN = [
      "• Rendering glitches: start with GSK_RENDERER=cairo"),
     ("Files and paths",
      "~/.config/familytux/server.json – PC list\n"
+     "~/.config/familytux/nachholen.json – PCs with scheduled updates\n"
      "~/.config/familytux/einstellungen.json – language, appearance and toolbar size\n"
      "~/.config/familytux/sicherung.json – backup folders and destination\n"
      "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"
