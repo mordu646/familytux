@@ -18,6 +18,7 @@ from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
 from .hintergrund import Hintergrundleiste  # noqa: E402
+from .koppeldialog import Betreutdialog, Koppeldialog  # noqa: E402
 from .nachholen import Nachholliste  # noqa: E402
 from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
@@ -78,9 +79,11 @@ class Fenster(Adw.ApplicationWindow):
         kopf = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="FamilyTux", subtitle=tr("Demo, keine echten PCs") if demo else ""))
         self.sammelknopf = knopf("view-grid-symbolic", tr("Mehrere PCs auf einmal"), aktion="win.sammeln")
         self.gruppenknopf = knopf("system-users-symbolic", tr("Gruppen"), aktion="win.gruppen")
+        self.updateknopf = knopf("software-update-available-symbolic", tr("Alle updaten"), aktion="win.updaten")
         self.startknoepfe = [
             [knopf("list-add-symbolic", tr("PC hinzufügen"), aktion="win.neu"), self.gruppenknopf, self.sammelknopf],
-            [knopf("software-update-available-symbolic", tr("Überall nach Updates suchen"), aktion="win.suchen"),
+            [knopf("system-search-symbolic", tr("Überall nach Updates suchen"), aktion="win.suchen"),
+             self.updateknopf,
              knopf("view-refresh-symbolic", tr("Alle neu abfragen"), aktion="win.auffrischen")],
             [knopf("document-open-symbolic", tr("Geräteliste importieren …"), aktion="win.importieren"),
              knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren")]]
@@ -89,10 +92,14 @@ class Fenster(Adw.ApplicationWindow):
                                   max_children_per_line=4, valign=Gtk.Align.START, margin_top=12, margin_bottom=18,
                                   margin_start=12, margin_end=12)
         leer = Adw.StatusPage(icon_name="network-server-symbolic", title=tr("Noch keine PCs"),
-                              description=tr("Trag deinen ersten PC ein. FamilyTux meldet sich mit dem SSH-Schlüssel dieses Geräts an."))
+                              description=tr("Willst du von hier aus andere PCs pflegen, oder soll dieser PC betreut werden?"))
         dazu = Gtk.Button(label=tr("PC hinzufügen"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
-        dazu.connect("clicked", lambda _b: self.bearbeiten(None))
-        leer.set_child(dazu)
+        dazu.connect("clicked", lambda _b: self.hinzufuegen())
+        betreut = Gtk.Button(label=tr("Diesen PC betreuen lassen"), css_classes=["pill"], halign=Gtk.Align.CENTER, action_name="win.betreut")
+        beide = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        beide.append(dazu)
+        beide.append(betreut)
+        leer.set_child(beide)
         self.stapel = Gtk.Stack()
         self.stapel.add_named(leer, "leer")
         self.gruppenleiste = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=12)
@@ -239,7 +246,7 @@ class Fenster(Adw.ApplicationWindow):
     # --- Menü ---
     def _aktionen(self):
         for name, tun in (
-                ("neu", lambda: self.bearbeiten(None)), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln),
+                ("neu", self.hinzufuegen), ("betreut", lambda: Betreutdialog(self.ssh.demo).present(self)), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
                 ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
                 ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten)):
@@ -295,6 +302,10 @@ class Fenster(Adw.ApplicationWindow):
     def sammeln(self):
         if self.beobachter:
             Sammeldialog(self, self.sichtbare()).present(self)
+
+    def alle_updaten(self):
+        if self.beobachter:
+            Sammeldialog(self, self.beobachter, True).present(self)
 
     # --- Rechte ---
     def mit_rechten(self, liste, dann, abbruch=lambda: None):
@@ -469,6 +480,19 @@ class Fenster(Adw.ApplicationWindow):
             verbindung.speichern([b.server for b in self.beobachter])
             self.nachholliste.behalten([b.server for b in self.beobachter])
         self._karten_bauen()
+
+    def hinzufuegen(self):
+        def dazu(s):
+            alt = next((b for b in self.beobachter if b.server.adresse == s.adresse), None)
+            if alt:         # neu gekoppelt, der bisherige Eintrag bekommt den neuen Zugang
+                alt.beenden()
+                self.melder.vergessen(alt)
+                self.beobachter[self.beobachter.index(alt)] = self._beobachten(s)
+            else:
+                self.beobachter.append(self._beobachten(s))
+            self._sichern()
+            self.melden(tr("{} ist verbunden.").format(s.name))
+        Koppeldialog(dazu, lambda: self.bearbeiten(None), self.ssh.demo).present(self)
 
     def bearbeiten(self, b):
         def sichern(s):

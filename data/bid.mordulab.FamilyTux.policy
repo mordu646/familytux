@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>FamilyTux</vendor>
+  <vendor_url>https://github.com/mordu646/familytux</vendor_url>
+  <icon_name>bid.mordulab.FamilyTux</icon_name>
+  <action id="bid.mordulab.FamilyTux.einrichten">
+    <description>Let another PC look after this one</description>
+    <description xml:lang="de">Diesen PC von einem anderen betreuen lassen</description>
+    <message>FamilyTux wants to turn on SSH so that another PC can look after this one</message>
+    <message xml:lang="de">FamilyTux möchte SSH einschalten, damit ein anderer PC diesen betreuen kann</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/familytux/familytux/einrichten.sh</annotate>
+  </action>
+</policyconfig>

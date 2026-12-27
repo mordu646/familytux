@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.3.0" date="2026-12-27">
+      <description>
+        <p>PCs can be paired with a short code: one shows it, you type it on the other. No terminal needed. A new button updates all PCs at once.</p>
+        <p xml:lang="de">PCs lassen sich mit einem kurzen Code koppeln: Der eine zeigt ihn, am anderen tippst du ihn ein. Ein Terminal ist dafür nicht nötig. Ein neuer Knopf bringt alle PCs auf einmal auf den neuesten Stand.</p>
+      </description>
+    </release>
     <release version="0.2.5" date="2026-12-27">
       <description>
         <p>The header bar shows which PC is open. In narrow windows the tabs move to the bottom.</p>

@@ -209,8 +209,57 @@ EN = {
     # Fenster und Aktionen
     "Demo, keine echten PCs": "Demo, no real PCs", "PC hinzufügen": "Add PC",
     "Alle neu abfragen": "Refresh all", "Noch keine PCs": "No PCs yet",
-    "Trag deinen ersten PC ein. FamilyTux meldet sich mit dem SSH-Schlüssel dieses Geräts an.":
-        "Add your first PC. FamilyTux signs in with this device's SSH key.",
+    # Koppeln
+    "Diesen PC betreuen lassen …": "Have this PC looked after …",
+    "Diesen PC betreuen lassen": "Have this PC looked after",
+    "Willst du von hier aus andere PCs pflegen, oder soll dieser PC betreut werden?":
+        "Do you want to look after other PCs from here, or should this PC be looked after?",
+    "Der andere PC hat nicht richtig geantwortet.": "The other PC did not answer properly.",
+    "Der andere PC antwortet nicht. Zeigt er den Code noch an, und sind beide im selben Netz?":
+        "The other PC does not answer. Is it still showing the code, and are both on the same network?",
+    "Der Code stimmt nicht. Schau noch mal auf den anderen PC.": "The code is wrong. Please check the other PC again.",
+    "Der Code gilt nicht mehr. Lass dir am anderen PC einen neuen zeigen.": "The code is no longer valid. Get a new one on the other PC.",
+    "Der andere PC konnte den Zugang nicht einrichten. Dort steht, warum.": "The other PC could not set up access. The reason is shown there.",
+    "Der andere PC kennt den Code nicht. Ich habe nichts eingetragen.": "The other PC does not know the code. Nothing was added.",
+    "Der Schlüssel {} lässt sich nicht lesen.": "The key {} cannot be read.",
+    "PCs in deinem Netz": "PCs on your network",
+    "Suche PCs, die gerade einen Code zeigen …": "Looking for PCs that are showing a code …",
+    "Nicht dabei? Adresse, die am anderen PC steht": "Not listed? Address shown on the other PC",
+    "Code vom anderen PC": "Code from the other PC",
+    "Name, zum Beispiel Kinder-PC": "Name, for example Kids’ PC",
+    "Ohne Code eintragen …": "Add without a code …",
+    "Am anderen PC": "On the other PC",
+    "FamilyTux installieren und öffnen": "Install and open FamilyTux",
+    "Auf „Diesen PC betreuen lassen“ klicken": "Click “Have this PC looked after”",
+    "Das steht auch links unten in den Einstellungen.": "It is also in the settings at the bottom left.",
+    "Den Code hier eintippen": "Type the code here",
+    "Das gewählte Konto hat keine Administratorrechte.": "The chosen account has no administrator rights.",
+    "Der SSH-Dienst ließ sich nicht installieren.": "The SSH service could not be installed.",
+    "Der SSH-Dienst ließ sich nicht starten.": "The SSH service could not be started.",
+    "Der Schlüssel ließ sich nicht eintragen.": "The key could not be added.",
+    "Das hat nicht geklappt.": "That did not work.",
+    "Ohne Administratorrechte geht es nicht.": "This needs administrator rights.",
+    "Kein Administratorkonto": "No administrator account",
+    "Auf diesem PC hat kein Konto Administratorrechte. Leg in den Systemeinstellungen unter „Benutzer“ zuerst eins an.":
+        "No account on this PC has administrator rights. Create one in the system settings under “Users” first.",
+    "Verwalten über das Konto": "Manage through the account",
+    "Code anzeigen": "Show code",
+    "Wer den Code eingibt, kann diesen PC danach aus der Ferne pflegen: Updates, Software, Neustart und Sicherungen. Gib ihn also nur jemandem, dem du vertraust.":
+        "Whoever enters the code can then look after this PC remotely: updates, software, restarts and backups. So only give it to someone you trust.",
+    "Einen Moment …": "One moment …",
+    "Gleich fragt der PC nach dem Passwort eines Administrators.": "The PC will now ask for an administrator’s password.",
+    "Dieser PC heißt": "This PC is called",
+    "Adresse, falls er nicht gefunden wird": "Address, in case it is not found",
+    "Dein Code": "Your code",
+    "Tipp ihn am anderen PC in FamilyTux unter „PC hinzufügen“ ein. Lass dieses Fenster so lange offen.":
+        "Type it on the other PC in FamilyTux under “Add PC”. Keep this window open until then.",
+    "Gilt noch {} Minuten": "Valid for {} more minutes",
+    "Gerade hat jemand einen falschen Code eingegeben.": "Someone just entered a wrong code.",
+    "Der Code wurde zu oft falsch eingegeben. Das hier ist ein neuer.": "The code was entered wrongly too often. This is a new one.",
+    "Verbunden": "Connected",
+    "Dieser PC wird jetzt betreut. FamilyTux kannst du hier schließen.": "This PC is now being looked after. You can close FamilyTux here.",
+    "Fertig": "Done",
+    "kein Netz": "no network",
     "Bitte warten, bis der laufende Vorgang fertig ist.": "Please wait until the running task has finished.",
     "„{}“ entfernen?": "Remove “{}”?", "Entfernen": "Remove", "Abbrechen": "Cancel",
     "Der Eintrag verschwindet nur aus FamilyTux. Am PC ändert sich nichts.":
@@ -346,7 +395,9 @@ EN = {
     "Programm installieren": "Install a program", "Paketname oder Flatpak-Kennung": "Package name or Flatpak ID",
     "Erst einer, dann der Rest": "One first, then the rest",
     "Klappt es auf dem ersten PC nicht, bleiben die anderen, wie sie sind.": "If it fails on the first PC, the others stay as they are.",
-    "Installiert alle offenen Updates, ohne vorher jede Liste einzeln zu zeigen.": "Installs all open updates without showing each list first.",
+    "Alle updaten": "Update all",
+    "Installiert alle offenen Updates, ohne vorher jede Liste einzeln zu zeigen. Die Version der Distribution bleibt gleich.":
+        "Installs all open updates without showing each list first. The version of the distribution stays the same.",
     "Auf allen PCs unter demselben Namen. Bei gemischten Distributionen kann er verschieden sein.":
         "The same name on all PCs. It may differ between distributions.",
     "PCs, an denen gerade jemand sitzt oder deren neuem Kernel ein Netzwerktreiber fehlt, werden ausgelassen.":

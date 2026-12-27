@@ -16,12 +16,13 @@ CSS = """
 .marke.schlecht { background: alpha(var(--error-bg-color), .22); }
 progressbar.voll > trough > progress { background: var(--warning-bg-color); }
 progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
+.koppelcode { font-family: monospace; font-size: 40px; font-weight: 800; letter-spacing: 3px; }
 .leiste { padding: 8px 12px; border-top: 1px solid alpha(currentColor, .15); }
 .werkzeugleiste { padding: 8px 6px; border-right: 1px solid alpha(currentColor, .12); background: var(--headerbar-bg-color); }
 .werkzeugleiste button { padding: 0; }
 .werkzeugleiste.klein button { min-width: 36px; min-height: 36px; -gtk-icon-size: 16px; }
 .werkzeugleiste.mittel button { min-width: 46px; min-height: 46px; -gtk-icon-size: 24px; }
-.werkzeugleiste.gross button { min-width: 56px; min-height: 56px; -gtk-icon-size: 32px; }
+.werkzeugleiste.gross button { min-width: 56px; min-height: 50px; -gtk-icon-size: 32px; }
 .werkzeugleiste button.pfeil { min-height: 22px; -gtk-icon-size: 16px; border-radius: 6px; background: var(--headerbar-bg-color); }
 .werkzeugleiste button.pfeil:hover { background: color-mix(in srgb, currentColor 12%, var(--headerbar-bg-color)); }
 .appkachel { padding: 14px; }

@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.2.5
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -23,6 +23,11 @@ Requires:       gobject-introspection
 Requires:       gtk4
 Requires:       libadwaita >= 1.8
 Requires:       openssh-clients
+# Pairing by code: a PC that is to be looked after turns on its SSH server
+Requires:       polkit
+Recommends:     openssh-server
+Recommends:     avahi
+Recommends:     nss-mdns
 Requires:       hicolor-icon-theme
 # Encrypted backups, and uploading them to a cloud
 Recommends:     gnupg2
@@ -34,7 +39,8 @@ Suggests:       rclone
 %description
 FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place:
 health, updates, software, clean-up, restarts and backups, on one PC or on many
-at once. It works over plain SSH and installs nothing on the other PCs.
+at once. It works over plain SSH, no extra service runs on the other PCs.
+A short code pairs two PCs without a terminal.
 
 %prep
 %autosetup
@@ -45,6 +51,8 @@ at once. It works over plain SSH and installs nothing on the other PCs.
 %install
 install -d %{buildroot}%{_datadir}/%{name}/%{name}
 install -p -m 0644 %{name}/*.py %{buildroot}%{_datadir}/%{name}/%{name}/
+install -p -m 0755 %{name}/einrichten.sh %{buildroot}%{_datadir}/%{name}/%{name}/
+install -D -p -m 0644 data/bid.mordulab.FamilyTux.policy %{buildroot}%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 install -d %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/%{name} <<'EOF'
 #!/bin/sh
@@ -65,11 +73,16 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %doc README.md README.de.md
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
+%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 %{_datadir}/applications/bid.mordulab.FamilyTux.desktop
 %{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.3.0-1
+- Pair a PC with a short code, no terminal needed
+- Update all PCs with one button
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.2.5-1
 - Show the name of the PC in the header bar, tabs move down in narrow windows
 

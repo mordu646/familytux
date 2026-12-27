@@ -26,10 +26,12 @@ def warum_nicht(b):
 
 
 class Sammeldialog(Adw.Dialog):
-    def __init__(self, fenster, liste):
-        super().__init__(title=tr("Mehrere PCs auf einmal"), content_width=560, content_height=640)
+    def __init__(self, fenster, liste, alle_updaten=False):
+        super().__init__(title=tr("Alle updaten") if alle_updaten else tr("Mehrere PCs auf einmal"), content_width=560, content_height=640)
         self.fenster, self.lauf = fenster, None
         self.wahl = Adw.ComboRow(title=tr("Aktion"), model=Gtk.StringList.new([tr(t) for _n, t in AKTIONEN]))
+        self.wahl.set_selected(1 if alle_updaten else 0)
+        self.wahl.set_visible(not alle_updaten)
         self.wahl.connect("notify::selected", lambda *_: self._pruefen())
         self.programm = Adw.EntryRow(title=tr("Paketname oder Flatpak-Kennung"))
         self.programm.connect("changed", lambda *_: self._pruefen())
@@ -43,7 +45,7 @@ class Sammeldialog(Adw.Dialog):
         self.zeilen = {}
         for b in liste:
             z = Adw.ActionRow(title=b.server.name, use_markup=False)
-            haken = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=bereit(b), sensitive=bereit(b))
+            haken = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=bereit(b) or alle_updaten and b.status == "offline", sensitive=bereit(b))
             haken.connect("toggled", lambda *_: self._pruefen())
             z.add_prefix(haken)
             z.set_activatable_widget(haken)
@@ -91,7 +93,7 @@ class Sammeldialog(Adw.Dialog):
         self.programm.set_visible(name == "installieren")
         self.probe.set_visible(name != "listen")
         self.hinweis.set_label({
-            "upgrade": tr("Installiert alle offenen Updates, ohne vorher jede Liste einzeln zu zeigen."),
+            "upgrade": tr("Installiert alle offenen Updates, ohne vorher jede Liste einzeln zu zeigen. Die Version der Distribution bleibt gleich."),
             "installieren": tr("Auf allen PCs unter demselben Namen. Bei gemischten Distributionen kann er verschieden sein."),
             "neustart": tr("PCs, an denen gerade jemand sitzt oder deren neuem Kernel ein Netzwerktreiber fehlt, werden ausgelassen."),
         }.get(name, ""))

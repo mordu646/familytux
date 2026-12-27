@@ -2,7 +2,7 @@
 
 # FamilyTux
 
-**FamilyTux** looks after the family's Linux PCs from one place. It is a GTK4/Libadwaita app for GNOME that works over plain SSH: nothing gets installed on the other PCs.
+**FamilyTux** looks after the family's Linux PCs from one place. It is a GTK4/Libadwaita app for GNOME that works over plain SSH: no extra service runs on the other PCs.
 
 🇩🇪 [Deutsche Version](README.de.md)
 
@@ -12,6 +12,7 @@
 
 ## What it does
 
+- **Pairing by code:** the other PC shows a code, you type it in, done. No terminal
 - **Overview:** CPU, RAM, storage and network of every PC, with groups to filter by
 - **Updates:** dnf, apt and Flatpak, with a preview of what changes
 - **Software:** the PC's store with icons, categories, age ratings and search, from package sources and Flatpak
@@ -42,9 +43,16 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 
 ## Add a PC
 
+1. On the other PC, install and open FamilyTux and click **Have this PC looked after**. It shows you a code
+2. In FamilyTux, click **+**, choose the PC and type the code
+
+Both PCs have to be on the same network. The code is valid for ten minutes and only once. Both PCs use it to check that nobody sits in between, and then only exchange public keys. How that works is in [`koppeln.py`](familytux/koppeln.py).
+
+Servers and PCs with their own SSH access also work without a code:
+
 1. On the other PC: `sudo systemctl enable --now sshd`
 2. On yours: `ssh-copy-id USER@ADDRESS` (run `ssh-keygen` first if you have no key)
-3. In FamilyTux, click **+** and enter name, address and a user with administrator rights
+3. In FamilyTux, click **+**, choose **Add without a code …** and enter name, address and a user with administrator rights
 
 For updates, software and restarts, FamilyTux asks for that user's password once. It stays in memory until you close the app and never appears on a command line. Everything that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 

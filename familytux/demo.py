@@ -3,6 +3,7 @@ import math
 import random
 import re
 import time
+from collections import Counter
 
 from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
@@ -88,7 +89,7 @@ class Demo:
         self.sauber = set()
         self.dazu = {s.name: {} for s in SERVER}        # in dieser Sitzung installiert
         self.weg = {s.name: set() for s in SERVER}
-        self.starts = {s.name: 0 for s in SERVER}
+        self.starts = Counter()
 
     # In der Demo braucht nichts ein Passwort.
     def braucht_passwort(self, server):

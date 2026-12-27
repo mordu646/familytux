@@ -14,6 +14,7 @@ KUERZEL = {
     "win.neu": ("<Control>n", "PC hinzufügen"),
     "win.auffrischen": ("F5", "Neu abfragen"),
     "win.suchen": ("<Control>u", "Überall nach Updates suchen"),
+    "win.updaten": ("<Control><Shift>u", "Alle updaten"),
     "win.sammeln": ("<Control>m", "Mehrere PCs auf einmal"),
     "win.gruppen": ("<Control>g", "Gruppen"),
     "win.zurueck": ("<Alt>Left", "Zurück"),
@@ -44,6 +45,7 @@ def einstellungen():
     _abschnitt(m, (tr("Darstellung"), _wahl("win.farbe", (tr("Automatisch"), "auto"), (tr("Hell"), "hell"), (tr("Dunkel"), "dunkel"))),
                (tr("Größe der Leiste"), _wahl("win.leiste", (tr("Klein"), "klein"), (tr("Mittel"), "mittel"), (tr("Groß"), "gross"))),
                (tr("Sprache"), _wahl("win.sprache", ("Deutsch", "de"), ("English", "en"))), (tr("Benachrichtigungen"), "win.benachrichtigen"))
+    _abschnitt(m, (tr("Diesen PC betreuen lassen …"), "win.betreut"))
     return m
 
 

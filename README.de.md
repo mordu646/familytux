@@ -2,7 +2,7 @@
 
 # FamilyTux
 
-**FamilyTux** pflegt die Linux-PCs der Familie von einem Platz aus. Es ist eine GTK4/Libadwaita-App für GNOME und arbeitet über normales SSH: Auf den anderen PCs wird nichts installiert.
+**FamilyTux** pflegt die Linux-PCs der Familie von einem Platz aus. Es ist eine GTK4/Libadwaita-App für GNOME und arbeitet über normales SSH: Auf den anderen PCs läuft kein eigener Dienst.
 
 🇬🇧 [English version](README.md)
 
@@ -12,6 +12,7 @@
 
 ## Was es kann
 
+- **Koppeln per Code:** Der andere PC zeigt einen Code, du tippst ihn ein, fertig. Ohne Terminal
 - **Übersicht:** CPU, RAM, Speicher und Netz aller PCs, filterbar nach Gruppen
 - **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert
 - **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
@@ -42,9 +43,16 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 
 ## Einen PC eintragen
 
+1. Auf dem anderen PC FamilyTux installieren, öffnen und auf **Diesen PC betreuen lassen** klicken. Er zeigt dir einen Code
+2. In FamilyTux auf **+** klicken, den PC auswählen und den Code eintippen
+
+Beide PCs müssen im selben Netz sein. Der Code gilt zehn Minuten und nur einmal. Beide PCs prüfen damit gegenseitig, dass niemand dazwischensitzt, und tauschen dann nur öffentliche Schlüssel aus. Wie das geht, steht in [`koppeln.py`](familytux/koppeln.py).
+
+Server und PCs mit eigenem SSH-Zugang gehen auch ohne Code:
+
 1. Auf dem anderen PC: `sudo systemctl enable --now sshd`
 2. Auf deinem: `ssh-copy-id BENUTZER@ADRESSE` (ohne Schlüssel vorher `ssh-keygen`)
-3. In FamilyTux auf **+** klicken und Name, Adresse und einen Benutzer mit Administratorrechten eintragen
+3. In FamilyTux auf **+** klicken, **Ohne Code eintragen …** wählen und Name, Adresse und einen Benutzer mit Administratorrechten eintragen
 
 Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort dieses Benutzers. Es bleibt im Arbeitsspeicher, bis du die App schließt, und steht nie in einer Befehlszeile. Alles, was auf den PCs ausgeführt wird, steht in [`skripte.py`](familytux/skripte.py).
 

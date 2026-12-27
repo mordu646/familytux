@@ -7,15 +7,16 @@ DEBIAN = "BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/flatpa
 DE = [
     ("Wofür ist FamilyTux?",
      "FamilyTux zeigt dir, wie es deinen PCs geht, und hält sie aktuell. Es arbeitet über SSH mit den Schlüsseln "
-     "dieses Geräts. Auf den PCs wird nichts installiert.\n\n"
+     "dieses Geräts. Auf den PCs läuft dafür kein eigener Dienst.\n\n"
      "Gedacht ist es für Fedora, Debian und Ubuntu. Überwacht wird nur, solange die App läuft."),
     ("Schnellstart",
-     "1. Auf dem anderen PC den Zugang einschalten. Bei Fedora im Terminal: sudo systemctl enable --now sshd\n"
-     "2. Hier im Terminal den Schlüssel übertragen und den Fingerabdruck bestätigen: ssh-copy-id BENUTZER@ADRESSE. "
-     "Fehlt dir noch ein Schlüssel, vorher ssh-keygen ausführen\n"
-     "3. In FamilyTux auf + klicken (Strg+N)\n"
-     "4. Name, Adresse und einen Benutzer mit Administratorrechten eintragen, dann speichern\n"
-     "5. Karte anklicken: Details, Updates, Software und Dienste"),
+     "1. Auf dem anderen PC FamilyTux installieren, öffnen und auf „Diesen PC betreuen lassen“ klicken. Er fragt nach dem Passwort "
+     "eines Administrators und zeigt dann einen Code\n"
+     "2. Hier in FamilyTux auf + klicken (Strg+N), den PC auswählen und den Code eintippen\n"
+     "3. Karte anklicken: Details, Updates, Software und Dienste\n\n"
+     "Beide PCs müssen dafür im selben Netz sein. Der Code gilt zehn Minuten und nur einmal. FamilyTux schaltet auf dem anderen PC SSH ein "
+     "und hinterlegt dort einen eigenen Schlüssel dieses Geräts.\n\n"
+     "Server und PCs mit eigenem SSH-Zugang trägst du über „Ohne Code eintragen …“ ein."),
     ("Übersicht lesen",
      "• Grüner Punkt: Der PC antwortet\n"
      "• Gelber Punkt: Er ist da, aber die Anmeldung klappt nicht\n"
@@ -47,6 +48,7 @@ DE = [
      "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, sieht FamilyTux nicht."),
     ("Mehrere PCs auf einmal",
      "Über den Knopf „Gruppen“ links in der Leiste legst du Gruppen an, zum Beispiel Familie, und hakst an, welche PCs dazugehören. In der Übersicht kannst du dann danach filtern.\n\n"
+     "„Alle updaten“ in der Leiste spielt auf allen PCs die offenen Updates ein, ausgeschaltete holen sie später nach. Auf eine neue Version der Distribution springt dabei kein PC.\n\n"
      "Strg+M öffnet die Sammelaktion: Updates suchen oder installieren, ein Programm installieren, neu starten. Höchstens vier PCs "
      "sind gleichzeitig dran. Mit „Erst einer, dann der Rest“ geht es erst weiter, wenn der erste PC es geschafft hat. "
      "Beim Neustart werden PCs ausgelassen, an denen gerade jemand sitzt."),
@@ -104,21 +106,23 @@ DE = [
      "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
      "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
      "~/.local/state/familytux/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
-     "~/.ssh/ – deine Schlüssel, FamilyTux überlässt sie ganz dem ssh-Programm"),
+     "~/.ssh/familytux – der Schlüssel für PCs, die per Code gekoppelt sind, geheim halten\n"
+     "~/.ssh/ – deine anderen Schlüssel, FamilyTux überlässt sie ganz dem ssh-Programm"),
 ]
 
 EN = [
     ("What is FamilyTux for?",
      "FamilyTux shows how your PCs are doing and keeps them up to date. It works over SSH with this device's keys. "
-     "Nothing gets installed on the PCs.\n\n"
+     "No extra service runs on the PCs.\n\n"
      "It is made for Fedora, Debian and Ubuntu. Monitoring only happens while the app is running."),
     ("Quick start",
-     "1. Turn on access on the other PC. On Fedora, in a terminal: sudo systemctl enable --now sshd\n"
-     "2. In a terminal here, copy your key and confirm the fingerprint: ssh-copy-id USER@ADDRESS. "
-     "If you have no key yet, run ssh-keygen first\n"
-     "3. Click + in FamilyTux (Ctrl+N)\n"
-     "4. Enter name, address and a user with administrator rights, then save\n"
-     "5. Click the card: details, updates, software and services"),
+     "1. On the other PC, install and open FamilyTux and click “Have this PC looked after”. It asks for an administrator's password "
+     "and then shows a code\n"
+     "2. Here in FamilyTux, click + (Ctrl+N), choose the PC and type the code\n"
+     "3. Click its card: details, updates, software and services\n\n"
+     "Both PCs have to be on the same network. The code is valid for ten minutes and only once. FamilyTux turns on SSH on the other PC "
+     "and stores a key of this device there.\n\n"
+     "Servers and PCs with their own SSH access go in through “Add without a code …”."),
     ("Reading the overview",
      "• Green dot: the PC answers\n"
      "• Yellow dot: it is there, but signing in fails\n"
@@ -150,6 +154,8 @@ EN = [
      "FamilyTux does not see Flatpak apps that a user installed only for themselves."),
     ("Several PCs at once",
      "The “Groups” button in the toolbar on the left creates groups, for example Family, and lets you tick the PCs in them. You can then filter the overview by it.\n\n"
+     "“Update all” in the toolbar installs the open updates on all PCs, PCs that are off catch up later. "
+     "No PC jumps to a new version of its distribution.\n\n"
      "Ctrl+M opens the action for several PCs: check for or install updates, install a program, restart. At most four PCs "
      "run at the same time. With “One first, then the rest”, the others only start once the first PC has succeeded. "
      "Restarting skips PCs with someone at the screen."),
@@ -208,7 +214,8 @@ EN = [
      "~/.config/familytux/sicherung.json – backup folders and destination\n"
      "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"
      "~/.local/state/familytux/verlauf.db – history of readings, 90 days at most\n"
-     "~/.ssh/ – your keys, FamilyTux leaves them entirely to the ssh program"),
+     "~/.ssh/familytux – the key for PCs paired by code, keep it secret\n"
+     "~/.ssh/ – your other keys, FamilyTux leaves them entirely to the ssh program"),
 ]
 
 
