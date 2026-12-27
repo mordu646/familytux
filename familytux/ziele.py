@@ -129,7 +129,7 @@ def _rclone(*a):
 def _rclone_fehler(text):
     t = text.lower()
     if any(x in t for x in ("invalid_grant", "token expired", "couldn't fetch token", "unauthenticated", "invalid_client", "empty token")):
-        return Fehler(tr("Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte im Menü unter „Sicherungen“ neu verbinden."), "anmeldung")
+        return Fehler(tr("Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte links in der Leiste unter „Sicherungen“ neu verbinden."), "anmeldung")
     if any(x in t for x in ("quota", "insufficient storage", "storagequotaexceeded")) and "rate" not in t:
         return Fehler(tr("Der Cloud-Speicher ist voll."))
     if any(x in t for x in ("no such host", "network is unreachable", "i/o timeout", "connection refused", "server misbehaving")):

@@ -119,9 +119,9 @@ def passwort_fragen(fenster, namen, ja, nein, fehler=""):
     d.present(fenster)
 
 
-class Katalog(Adw.Dialog):
+class Paketsuche(Adw.Dialog):
     """Software im Katalog eines PCs suchen. waehlen(fund) startet die Installation."""
-    def __init__(self, b, installiert, waehlen):
+    def __init__(self, b, installiert, waehlen, begriff=""):
         super().__init__(title=tr("Software hinzufügen: {}").format(b.server.name), content_width=640, content_height=600)
         self.b, self.installiert, self.waehlen, self._nr = b, installiert, waehlen, 0
         feld = Gtk.SearchEntry(placeholder_text=tr("Name oder Stichwort, dann Eingabetaste"), hexpand=True)
@@ -141,6 +141,9 @@ class Katalog(Adw.Dialog):
         ansicht.add_top_bar(kopf)
         self.set_child(ansicht)
         self.set_focus(feld)
+        if begriff:
+            feld.set_text(begriff)
+            self._suchen(begriff)
 
     def _melden(self, titel, inhalt=""):
         self.hinweis.set_title(titel)

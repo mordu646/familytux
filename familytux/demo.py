@@ -5,7 +5,8 @@ import re
 import time
 
 from . import sicherung, skripte
-from .i18n import tr
+from .appkatalog import App, Katalog, Quelle
+from .i18n import sprache, tr
 from .verbindung import Fehler, Server
 from .ziele import Archivdatei
 
@@ -49,6 +50,26 @@ FLATPAK = [("org.kde.krita", "Krita", "5.3.1", "612,4 MB")]
 KATALOG = [("childsplay", "Suite of educational games for young children"), ("extremetuxracer", "High speed arctic racing game featuring Tux"),
            ("frozen-bubble", "Frozen Bubble arcade game"), ("gnome-chess", "GNOME Chess game"), ("supertux", "Jump'n run like game"),
            ("supertuxkart", "Kids 3D go-kart racing game featuring Tux")]
+
+
+APPS = [        # Kennung, Name, Bereich, Alter, für Kinder, Pakete, Flatpak, Beschreibung deutsch und englisch
+    ("net.supertuxkart.SuperTuxKart", "SuperTuxKart", "spielen", 13, False, "supertuxkart", True, "Kartrennen mit Tux und seinen Freunden", "Kart racing with Tux and friends"),
+    ("org.kde.gcompris", "GCompris", "lernen", 0, True, "gcompris-qt", True, "Lernspiele für Kinder von 2 bis 10 Jahren", "Educational games for children aged 2 to 10"),
+    ("org.tuxpaint.Tuxpaint", "Tux Paint", "erstellen", 0, True, "tuxpaint", True, "Malprogramm für Kinder", "Drawing program for children"),
+    ("org.supertuxproject.SuperTux", "SuperTux", "spielen", 4, False, "supertux", True, "Hüpfspiel mit Tux im Antarktisland", "Jump and run with Tux in Antarctica"),
+    ("org.gnome.Chess", "Schach", "spielen", 0, False, "gnome-chess", True, "Schach gegen den Computer oder zu zweit", "Play chess against the computer or a friend"),
+    ("org.frozen_bubble.frozen-bubble", "Frozen Bubble", "spielen", 0, False, "frozen-bubble", False, "Bunte Blasen abschießen", "Shoot colourful bubbles"),
+    ("org.kde.ktuberling", "KTuberling", "spielen", 0, True, "ktuberling", True, "Dem Kartoffelmännchen ein Gesicht geben", "Give the potato guy a face"),
+    ("org.kde.kanagram", "Kanagram", "lernen", 0, True, "kanagram", True, "Buchstaben zu Wörtern ordnen", "Put letters in order to form words"),
+    ("org.stellarium.Stellarium", "Stellarium", "lernen", 0, False, "stellarium", True, "Der Sternenhimmel auf dem Bildschirm", "The night sky on your screen"),
+    ("org.kde.krita", "Krita", "erstellen", 0, False, "krita", True, "Digitales Malen und Zeichnen", "Digital painting and drawing"),
+    ("org.inkscape.Inkscape", "Inkscape", "erstellen", 0, False, "inkscape", True, "Vektorgrafiken zeichnen", "Draw vector graphics"),
+    ("org.videolan.VLC", "VLC", "erstellen", 0, False, "", True, "Spielt fast jedes Video und jede Musik", "Plays almost any video and music"),
+    ("org.libreoffice.LibreOffice.writer", "LibreOffice Writer", "arbeiten", 0, False, "libreoffice-writer", False, "Briefe und Texte schreiben", "Write letters and documents"),
+    ("org.mozilla.firefox", "Firefox", "kontakte", None, False, "firefox", True, "Im Internet surfen", "Browse the web"),
+    ("org.gnome.Builder", "Builder", "entwickeln", 0, False, "gnome-builder", True, "Programme für GNOME schreiben", "Write apps for GNOME"),
+    ("org.gnome.Calculator", "Taschenrechner", "werkzeuge", 0, False, "gnome-calculator", True, "Rechnen und Einheiten umwandeln", "Calculate and convert units"),
+]
 
 
 def ablauf():
@@ -125,7 +146,8 @@ class Demo:
                                    "@@listenalter", "5400", "@@internet", f"{11 + n}.3", "@@fertig"])
 
     def _software(self, name, apt):
-        dazu = [p for p in self.dazu[name].items() if p[0] not in self.weg[name]]
+        alles = [p for p in self.dazu[name].items() if p[0] not in self.weg[name]]
+        flatpak, dazu = [p for p in alles if "." in p[0]], [p for p in alles if "." not in p[0]]
         if apt:
             pakete = [p for p in APT_PAKETE if p[0] not in self.weg[name]] + [(a, "1.0-1", 9000, b) for a, b in dazu]
             zeilen = ["@@pakete", *(f"ii \t{a}\t{b}\t{c}\t{d}\t{'required' if a in ('bash', 'openssl') else 'optional'}\t\t"
@@ -134,7 +156,7 @@ class Demo:
         else:
             pakete = [p for p in DNF_PAKETE if p[0] not in self.weg[name]] + [(a, "1.0-1.fc45", 9_000_000, "User", b) for a, b in dazu]
             zeilen = ["@@dnf", *(f"{a}\t0:{b}\t{c}\t{d}\t{e}" for a, b, c, d, e in pakete),
-                      "@@flatpak", *("\t".join(f) for f in FLATPAK if f[0] not in self.weg[name])]
+                      "@@flatpak", *("\t".join(f) for f in FLATPAK if f[0] not in self.weg[name]), *(f"{a}\t{a.split('.')[-1]}\t1.5\t90 MB" for a, _b in flatpak)]
         return "\n".join([*zeilen, "@@fertig"])
 
     def _suche(self, skript):
@@ -216,6 +238,18 @@ class Demo:
         self._da(server)
         self.neustart.discard(server.name)
         self.starts[server.name] += 1
+
+    def katalog(self):
+        time.sleep(.8)
+        apps = []
+        for i, (kennung, name, bereich, alter, kinder, paket, flatpak, de, en) in enumerate(APPS):
+            quellen = [Quelle("dnf", paket, "Fedora Linux", "1.5")] if paket else []
+            quellen += [Quelle("flatpak", kennung, "Flathub", "1.5", "flathub")] if flatpak else []
+            kurz = de if sprache() == "de" else en
+            apps.append(App(kennung, name, kurz, tr("Das ist die Demo. Auf einem echten PC stehen hier Beschreibung, Symbol und Bilder aus dessen Katalog."),
+                            [bereich], f"{name} {de} {en} {paket}".lower(), "GPL-3.0-or-later", "", "", alter, kinder, int(time.time()) - i * 86400,
+                            [("/demo", "demo.png")], [], quellen))
+        return Katalog(sorted(apps, key=lambda a: a.name.lower()), "GNOME Software")
 
     def erreichbar(self, server):
         self._da(server)

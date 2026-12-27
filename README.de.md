@@ -14,12 +14,14 @@
 
 - **Übersicht:** CPU, RAM, Speicher und Netz aller PCs, filterbar nach Gruppen
 - **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert
-- **Software:** im Katalog des PCs suchen, installieren und entfernen
+- **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
 - **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt.
+
+![Der Store eines PCs](docs/screenshots/de/software.png)
 
 ## Geplant
 

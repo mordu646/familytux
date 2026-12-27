@@ -8,16 +8,17 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, __version__, auswertung, i18n, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
+from . import APP_ID, __version__, appkatalog, auswertung, i18n, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
 from .demo import SERVER, Demo, DemoZiel, demo_sichern  # noqa: E402
-from .dialoge import Katalog, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
+from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
+from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
@@ -30,7 +31,7 @@ UNENTBEHRLICH = {"openssh-server", "openssh", "sudo"}
 class Fenster(Adw.ApplicationWindow):
     def __init__(self, app, demo):
         super().__init__(application=app, title="FamilyTux", default_width=1060, default_height=760)
-        self.set_size_request(380, 420)
+        self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
@@ -51,36 +52,37 @@ class Fenster(Adw.ApplicationWindow):
             self.merkzettel.gesichert(SERVER[0], self.demoziele["onedrive"].liste()[0].zeit)
         else:
             im_hintergrund(sicherung.aufraeumen, lambda *_: None)
+            im_hintergrund(appkatalog.aufraeumen, lambda *_: None)
         self.nav = Adw.NavigationView()
         self.hinweise = Adw.ToastOverlay(child=self.nav)
         self.hinweise.set_vexpand(True)
         self.leisten = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        alles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        alles.append(self.hinweise)
-        alles.append(self.leisten)
+        rechts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        rechts.append(self.hinweise)
+        rechts.append(self.leisten)
+        self.werkzeuge = Werkzeugleiste()
+        alles = Gtk.Box()
+        alles.append(self.werkzeuge)
+        alles.append(rechts)
         self.set_content(alles)
 
         kopf = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="FamilyTux", subtitle=tr("Demo, keine echten PCs") if demo else ""))
-        neu = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=tr("PC hinzufügen"))
-        neu.connect("clicked", lambda _b: self.bearbeiten(None))
-        frisch = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=tr("Alle neu abfragen"))
-        frisch.connect("clicked", lambda _b: [b.auffrischen() for b in self.beobachter])
-        kopf.pack_start(neu)
-        self.sammelknopf = Gtk.Button(icon_name="view-grid-symbolic", tooltip_text=tr("Mehrere PCs auf einmal"), action_name="win.sammeln")
-        kopf.pack_start(self.sammelknopf)
-        kopf.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menue.hauptmenue(), tooltip_text=tr("Menü"),
-                                     primary=True))
-        kopf.pack_end(Gtk.Button(icon_name="help-about-symbolic", tooltip_text=tr("Anleitung") + " (F1)", action_name="win.hilfe"))
-        kopf.pack_end(frisch)
+        self.sammelknopf = knopf("view-grid-symbolic", tr("Mehrere PCs auf einmal"), aktion="win.sammeln")
+        self.startknoepfe = [
+            [knopf("list-add-symbolic", tr("PC hinzufügen"), aktion="win.neu"), self.sammelknopf],
+            [knopf("software-update-available-symbolic", tr("Überall nach Updates suchen"), aktion="win.suchen"),
+             knopf("view-refresh-symbolic", tr("Alle neu abfragen"), aktion="win.auffrischen")],
+            [knopf("document-open-symbolic", tr("Geräteliste importieren …"), aktion="win.importieren"),
+             knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren")]]
 
         self.karten = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=6, row_spacing=6,
                                   max_children_per_line=4, valign=Gtk.Align.START, margin_top=12, margin_bottom=18,
                                   margin_start=12, margin_end=12)
         leer = Adw.StatusPage(icon_name="network-server-symbolic", title=tr("Noch keine PCs"),
                               description=tr("Trag deinen ersten PC ein. FamilyTux meldet sich mit dem SSH-Schlüssel dieses Geräts an."))
-        knopf = Gtk.Button(label=tr("PC hinzufügen"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
-        knopf.connect("clicked", lambda _b: self.bearbeiten(None))
-        leer.set_child(knopf)
+        dazu = Gtk.Button(label=tr("PC hinzufügen"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
+        dazu.connect("clicked", lambda _b: self.bearbeiten(None))
+        leer.set_child(dazu)
         self.stapel = Gtk.Stack()
         self.stapel.add_named(leer, "leer")
         self.gruppenleiste = Gtk.Box(halign=Gtk.Align.CENTER, margin_top=12)
@@ -95,6 +97,12 @@ class Fenster(Adw.ApplicationWindow):
         self.beobachter = [self._beobachten(s) for s in (SERVER if demo else verbindung.laden())]
         self._karten_bauen()
         self._aktionen()
+        self.nav.connect("notify::visible-page", lambda *_: self._werkzeuge_zeigen())
+        self._werkzeuge_zeigen()
+
+    def _werkzeuge_zeigen(self):
+        seite = self.nav.get_visible_page()
+        self.werkzeuge.setzen(seite.werkzeuge if isinstance(seite, ServerSeite) else self.startknoepfe)
 
     def _beobachten(self, server):
         b = Beobachter(server, self.ssh, self.archiv)
@@ -473,7 +481,7 @@ class Fenster(Adw.ApplicationWindow):
         art = art or b.system.paket
         titel = tr("{} auf „{}“?").format(tr(TITEL[name]), b.server.name)
         if was:
-            titel = (tr("„{}“ von „{}“ entfernen?") if name == "entfernen" else tr("„{}“ auf „{}“ installieren?")).format(", ".join(was), b.server.name)
+            titel = (tr("„{}“ von „{}“ entfernen?") if name == "entfernen" else tr("„{}“ auf „{}“ installieren?")).format(was[-1], b.server.name)
         if name == "listen" or art == "flatpak":
             if name == "listen":
                 self._paket_start(b, name, art, was)
@@ -561,10 +569,11 @@ class Fenster(Adw.ApplicationWindow):
             self.melden(f"{b.server.name}: {t}")
         im_hintergrund(lambda: sammeln.paketaktion(self.ssh, b, name, was, art, lambda z: GLib.idle_add(lambda: p.zeile(z) and False)), fertig)
 
-    def katalog(self, b, installiert):
+    def paketsuche(self, b, installiert, begriff=""):
         if b.vorgang or not b.system:
             return
-        Katalog(b, installiert, lambda f: self.paket(b, "installieren", (f.name,), "flatpak" if f.art == "flatpak" else "")).present(self)
+        Paketsuche(b, installiert, lambda f: self.paket(b, "installieren", (f.quelle, f.name) if f.art == "flatpak" else (f.name,),
+                                                        "flatpak" if f.art == "flatpak" else ""), begriff).present(self)
 
     def neustart_fragen(self, b):
         if b.vorgang:

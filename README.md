@@ -14,12 +14,14 @@
 
 - **Overview:** CPU, RAM, storage and network of every PC, with groups to filter by
 - **Updates:** dnf, apt and Flatpak, with a preview of what changes
-- **Software:** search the PC's catalogue, install and remove
+- **Software:** the PC's store with icons, categories, age ratings and search, from package sources and Flatpak
 - **Clean up and restart:** says who is at the screen, and warns if a new kernel lacks the Wi-Fi driver
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now.
+
+![The store of a PC](docs/screenshots/software.png)
 
 ## Planned
 

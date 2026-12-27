@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -26,6 +26,8 @@ Requires:       hicolor-icon-theme
 # Encrypted backups, and uploading them to a cloud
 Recommends:     gnupg2
 Recommends:     libsecret
+# App catalogues of Debian and Ubuntu PCs
+Recommends:     python3-pyyaml
 Suggests:       rclone
 
 %description
@@ -67,5 +69,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.2.0-1
+- Store view with icons, categories and search
+- Toolbar on the left instead of menus
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.1.0-1
 - First version

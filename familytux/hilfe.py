@@ -37,8 +37,10 @@ DE = [
      "Manche WLAN-Karten, zum Beispiel in älteren MacBooks, brauchen einen Treiber, der für jeden neuen Kernel erst gebaut wird. "
      "Fehlt er noch, warnt FamilyTux, denn ohne WLAN wäre der PC nach dem Neustart nicht mehr zu erreichen."),
     ("Software",
-     "Unter „Software“ siehst du, was installiert ist. „Hinzufügen …“ durchsucht den Katalog des PCs, bei Fedora also dessen Paketquellen "
-     "und Flatpak. Der Papierkorb entfernt, was jemand selbst installiert hat. Vorher siehst du immer, was noch mitkommt oder mitgeht.\n\n"
+     "„Entdecken“ zeigt den Store des PCs mit Symbolen, Bereichen und Suche. Die Daten kommen aus demselben Katalog, den auch das "
+     "Softwarecenter auf dem PC benutzt, bei Fedora also aus dessen Paketquellen und Flatpak. Gibt es eine App in beiden, wählst du "
+     "die Quelle unter dem Knopf. Bildschirmfotos lädt FamilyTux von den Seiten der Projekte.\n\n"
+     "„Installiert“ listet alles auf, was schon da ist, und findet über „Paket hinzufügen …“ auch Pakete ohne eigenes Fenster. Der Papierkorb entfernt, was jemand selbst installiert hat. Vorher siehst du immer, was noch mitkommt oder mitgeht.\n\n"
      "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, sieht FamilyTux nicht."),
     ("Mehrere PCs auf einmal",
      "Trag bei den PCs eine Gruppe ein, zum Beispiel Familie. In der Übersicht kannst du dann danach filtern.\n\n"
@@ -53,7 +55,7 @@ DE = [
     ("Verlauf und Benachrichtigungen",
      "Die Kurven reichen bis zu 30 Tage zurück. Aufgezeichnet wird auf diesem Gerät und nur, solange FamilyTux läuft.\n\n"
      "FamilyTux meldet sich, wenn ein PC verschwindet, ein Dienst ausfällt, der Speicher zu 90 % voll ist oder ein "
-     "Zertifikat abläuft. Was beim Start schon so war, steht nur auf der Karte. Abschalten kannst du das im Menü."),
+     "Zertifikat abläuft. Was beim Start schon so war, steht nur auf der Karte. Abschalten kannst du das links unten in den Einstellungen."),
     ("Woher kommt ein Paket?",
      "• Selbst installiert: von dir oder einem Installationsskript ausdrücklich gewünscht\n"
      "• Dazu nötig: kam als Abhängigkeit davon mit\n"
@@ -61,7 +63,7 @@ DE = [
      "Fedora merkt sich das selbst. Bei Debian und Ubuntu schließt FamilyTux es aus mehreren Hinweisen, einzelne Pakete können falsch einsortiert sein, "
      "vor allem auf PCs, die älter als ein Jahr sind."),
     ("Sicherung und Wiederherstellung",
-     "Im Menü unter „Sicherungen“ legst du Ziele an: Ordner auf diesem Gerät, OneDrive oder Google Drive. Beim PC wählst du unter „Sicherung“ eins davon und die Ordner. "
+     "Links in der Leiste unter „Sicherungen“ legst du Ziele an: Ordner auf diesem Gerät, OneDrive oder Google Drive. Beim PC wählst du unter „Sicherung“ eins davon und die Ordner. "
      "FamilyTux packt die Ordner auf dem PC, verschlüsselt sie auf diesem Gerät (AES-256), prüft das Archiv und lädt es hoch. "
      "Der PC bekommt keine Zugangsdaten zur Cloud.\n\n"
      "Dafür muss auf diesem Gerät kurz so viel Platz frei sein, wie das Archiv groß ist. Reicht er hier oder am Ziel vielleicht nicht, fragt FamilyTux vorher. Sicherungen laufen im Hintergrund, den Fortschritt siehst du unten im Fenster. Der betroffene PC ist so lange für Updates und Neustart gesperrt, die anderen kannst du weiter bedienen. FamilyTux muss dabei offen bleiben. Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft. Zuklappen solltest du es trotzdem nicht. Für die Cloud brauchst du außerdem rclone.\n\n"
@@ -84,7 +86,7 @@ DE = [
      "Wer diese Programme als root starten darf, kann damit praktisch alles auf dem PC. "
      "Pass auf den SSH-Schlüssel also gut auf."),
     ("Mehrere Geräte",
-     "Im Menü kannst du die Geräteliste exportieren und auf einem anderen Gerät importieren. "
+     "In der Übersicht kannst du links in der Leiste die Geräteliste exportieren und auf einem anderen Gerät importieren. "
      "Sie enthält Adressen und Benutzer, aber keine Schlüssel. Jedes Gerät braucht seinen eigenen Schlüssel auf den PCs."),
     ("Tipps und Fehlerbehebung",
      "• Schlüssel abgelehnt: Stimmt der Benutzer? Auf Oracle-VMs heißt er oft ubuntu\n"
@@ -134,8 +136,10 @@ EN = [
      "Some Wi-Fi cards, for example in older MacBooks, need a driver that has to be built for every new kernel. "
      "If it is still missing, FamilyTux warns you, because without Wi-Fi the PC would be unreachable after the restart."),
     ("Software",
-     "“Software” shows what is installed. “Add …” searches the PC's catalogue, on Fedora that is its package sources and Flatpak. "
-     "The bin removes what someone installed on purpose. You always see beforehand what else comes or goes.\n\n"
+     "“Explore” shows the PC's store with icons, categories and search. The data comes from the same catalogue that the software centre "
+     "on the PC uses, on Fedora that is its package sources and Flatpak. If an app is in both, you choose the source below the button. "
+     "FamilyTux loads screenshots from the projects' websites.\n\n"
+     "“Installed” lists what is already there, and “Add package …” also finds packages without a window. The bin removes what someone installed on purpose. You always see beforehand what else comes or goes.\n\n"
      "FamilyTux does not see Flatpak apps that a user installed only for themselves."),
     ("Several PCs at once",
      "Give your PCs a group, for example Family. You can then filter the overview by it.\n\n"
@@ -150,7 +154,7 @@ EN = [
     ("History and notifications",
      "The charts go back up to 30 days. Values are recorded on this device and only while FamilyTux is running.\n\n"
      "FamilyTux notifies you when a PC disappears, a service fails, storage is 90 % full or a certificate is expiring. "
-     "Anything that was already the case at startup is only shown on the card. You can turn this off in the menu."),
+     "Anything that was already the case at startup is only shown on the card. You can turn this off in the settings at the bottom left."),
     ("Where does a package come from?",
      "• Installed by you: explicitly requested by you or an install script\n"
      "• Dependencies: came along with those\n"
@@ -158,7 +162,7 @@ EN = [
      "Fedora keeps track of this itself. On Debian and Ubuntu, FamilyTux infers it from several hints, so single packages can be sorted wrongly, "
      "especially on PCs older than a year."),
     ("Backup and restore",
-     "In the menu under “Backups” you add destinations: folders on this device, OneDrive or Google Drive. On the PC's page under “Backup” you pick one of them and the folders. "
+     "Under “Backups” in the toolbar on the left you add destinations: folders on this device, OneDrive or Google Drive. On the PC's page under “Backup” you pick one of them and the folders. "
      "FamilyTux packs the folders on the PC, encrypts them on this device (AES-256), verifies the archive and uploads it. "
      "The PC never gets your cloud credentials.\n\n"
      "This device briefly needs as much free space as the archive takes. If space may run out here or at the destination, FamilyTux asks first. Backups run in the background, with progress shown at the bottom of the window. Updates and restarts are locked for that PC meanwhile, the others stay usable. FamilyTux has to stay open. While a backup is running, the device does not go to sleep on its own. Still, do not close the lid. The cloud also needs rclone.\n\n"
@@ -182,7 +186,7 @@ EN = [
      "Anyone who may run these programs as root can do practically anything on the PC. "
      "So take good care of the SSH key."),
     ("Several devices",
-     "The menu lets you export the PC list and import it on another device. "
+     "The toolbar on the left of the overview lets you export the PC list and import it on another device. "
      "It contains addresses and users, but no keys. Each device needs its own key on the PCs."),
     ("Tips and troubleshooting",
      "• Key rejected: is the user correct? On Oracle VMs it is often ubuntu\n"

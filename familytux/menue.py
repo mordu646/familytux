@@ -1,4 +1,4 @@
-"""Das Menü oben rechts und seine Dialoge: Anleitung, Tastenkürzel, Über."""
+"""Einstellungen und die Dialoge Anleitung, Tastenkürzel und Über."""
 import platform
 
 from gi.repository import Adw, Gio, GLib, Gtk
@@ -38,28 +38,11 @@ def _wahl(aktion, *paare):
     return m
 
 
-def _hilfe_teil(m):
-    _abschnitt(m, (tr("Tastenkürzel"), "win.kuerzel"), (tr("Anleitung"), "win.hilfe"), (tr("Über FamilyTux"), "win.ueber"))
-    return m
-
-
-def hauptmenue():
+def einstellungen():
     m = Gio.Menu()
-    _abschnitt(m, (tr("PC hinzufügen …"), "win.neu"), (tr("Überall nach Updates suchen"), "win.suchen"),
-               (tr("Mehrere PCs auf einmal …"), "win.sammeln"), (tr("Alle neu abfragen"), "win.auffrischen"))
-    _abschnitt(m, (tr("Sicherungen …"), "win.sicherungen"))
-    _abschnitt(m, (tr("Geräteliste exportieren …"), "win.exportieren"), (tr("Geräteliste importieren …"), "win.importieren"))
     _abschnitt(m, (tr("Darstellung"), _wahl("win.farbe", (tr("Automatisch"), "auto"), (tr("Hell"), "hell"), (tr("Dunkel"), "dunkel"))),
                (tr("Sprache"), _wahl("win.sprache", ("Deutsch", "de"), ("English", "en"))), (tr("Benachrichtigungen"), "win.benachrichtigen"))
-    return _hilfe_teil(m)
-
-
-def servermenue():
-    m = Gio.Menu()
-    _abschnitt(m, (tr("Terminal öffnen"), "server.terminal"), (tr("Bearbeiten …"), "server.bearbeiten"),
-               (tr("Entfernen …"), "server.entfernen"))
-    _abschnitt(m, (tr("Sicherungen …"), "win.sicherungen"))
-    return _hilfe_teil(m)
+    return m
 
 
 def _aufklappbar(titel, inhalt, offen=False):

@@ -17,6 +17,22 @@ CSS = """
 progressbar.voll > trough > progress { background: var(--warning-bg-color); }
 progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
 .leiste { padding: 8px 12px; border-top: 1px solid alpha(currentColor, .15); }
+.werkzeugleiste { padding: 8px 6px; border-right: 1px solid alpha(currentColor, .12); background: var(--headerbar-bg-color); }
+.werkzeugleiste button { min-width: 36px; min-height: 36px; padding: 0; }
+.appkachel { padding: 14px; }
+.appknopf { padding: 0; font-weight: normal; }
+.appgitter { background: none; padding: 6px 12px 18px 12px; }
+.appgitter > child { padding: 5px; border-radius: 14px; }
+.installiert { color: var(--success-color); }
+.platzhalter { border-radius: 14px; color: white; }
+.bereich { padding: 18px 8px; border-radius: 14px; color: white; }
+.spielen { background-image: linear-gradient(135deg, #e01b24, #ff7800); }
+.lernen { background-image: linear-gradient(135deg, #1c71d8, #62a0ea); }
+.erstellen { background-image: linear-gradient(135deg, #813d9c, #dc8add); }
+.arbeiten { background-image: linear-gradient(135deg, #26a269, #57c785); }
+.kontakte { background-image: linear-gradient(135deg, #0a7d8c, #33b5c4); }
+.entwickeln { background-image: linear-gradient(135deg, #3d3846, #77767b); }
+.werkzeuge { background-image: linear-gradient(135deg, #865e3c, #c08f5f); }
 .protokoll { padding: 12px; font-size: .9em; }
 """
 

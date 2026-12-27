@@ -5,6 +5,7 @@ import os
 import re
 import socket
 import subprocess
+import threading
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -173,6 +174,27 @@ class SSH:
         if p.returncode:
             raise deuten(p.stderr)
         return p.stdout
+
+    def holen(self, server, skript, grenze, zeit=300):
+        """Wie ausfuehren(), aber für Dateien: liefert Bytes, höchstens so viele wie erlaubt."""
+        with subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as p:
+            wecker = threading.Timer(zeit, p.kill)
+            wecker.start()
+            try:
+                p.stdin.write(skript.encode())
+                p.stdin.close()
+                roh = p.stdout.read(grenze + 1)
+                if len(roh) > grenze:
+                    p.kill()
+                    raise Fehler(tr("Die Datei ist größer als erwartet."))
+                fehler = p.stderr.read().decode(errors="replace")
+            except BrokenPipeError:
+                fehler = p.stderr.read().decode(errors="replace")
+            finally:
+                wecker.cancel()
+        if p.returncode:
+            raise deuten(fehler)
+        return roh
 
     def neustarten(self, server, skript):
         try:

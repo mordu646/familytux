@@ -1,18 +1,19 @@
 """Die Karte in der Übersicht und die Seite eines einzelnen PCs."""
 import time
 
-from gi.repository import Adw, Gio, GObject, Gtk, Pango
+from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 from . import auswertung, skripte
 from .auswertung import dauer, groesse
 from .bausteine import Messbalken, Verlauf, leeren, marke, text
 from .herkunft import SELBST
 from .i18n import tr, zahl
-from .menue import servermenue
 from .sicherung import ALT_NACH
 from .sicherungsseite import Sicherungsseite
+from .storeseite import Storeseite
 from .verbindung import Fehler
 from .waechter import TAKT_FERN, im_hintergrund
+from .werkzeuge import knopf
 
 STATUS = {"verbinde": "Verbinde …", "online": "Online", "offline": "Nicht erreichbar", "fehler": "Problem"}
 
@@ -211,29 +212,33 @@ class ServerSeite(Adw.NavigationPage):
                                                                "software-update-available-symbolic")
         self.software, self.dienste = Suchliste(tr("Paket suchen"), (
             ("", tr("Alle")), ("selbst", tr("Selbst installiert")), ("dazu", tr("Dazu nötig")), ("system", tr("Vom System"))), self._entfernen), Suchliste(tr("Dienst suchen"))
-        self.dazu = Gtk.Button(label=tr("Hinzufügen …"), css_classes=["suggested-action"])
-        self.dazu.connect("clicked", lambda _k: fenster.katalog(b, self._installiert))
+        self.dazu = Gtk.Button(label=tr("Paket hinzufügen …"))
+        self.dazu.connect("clicked", lambda _k: fenster.paketsuche(b, self._installiert))
         self.software.kopf.append(self.dazu)
-        self.reiter.add_titled_with_icon(self.software, "software", tr("Software"), "view-list-symbolic")
+        self.store = Storeseite(b, fenster, lambda begriff="": fenster.paketsuche(b, self._installiert, begriff))
+        self.softwarestapel = Gtk.Stack(vexpand=True)
+        self.softwarestapel.add_named(self.store, "store")
+        self.softwarestapel.add_named(self.software, "installiert")
+        schalter = Adw.ToggleGroup(halign=Gtk.Align.CENTER, margin_top=12)
+        schalter.add(Adw.Toggle(name="store", label=tr("Entdecken")))
+        schalter.add(Adw.Toggle(name="installiert", label=tr("Installiert")))
+        schalter.connect("notify::active-name", lambda s, _p: self.softwarestapel.set_visible_child_name(s.get_active_name()))
+        beides = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        beides.append(schalter)
+        beides.append(self.softwarestapel)
+        self.reiter.add_titled_with_icon(beides, "software", tr("Software"), "system-software-install-symbolic")
         self.reiter.add_titled_with_icon(self.dienste, "dienste", tr("Dienste"), "emblem-system-symbolic")
         self.sicherung = Sicherungsseite(b, fenster)
         self.reiter.add_titled_with_icon(self.sicherung, "sicherung", tr("Sicherung"), "drive-harddisk-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
 
         kopf = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.reiter, policy=Adw.ViewSwitcherPolicy.WIDE))
-        self.aus = Gtk.Button(icon_name="system-reboot-symbolic", tooltip_text=tr("PC neu starten"))
-        self.aus.connect("clicked", lambda _b: fenster.neustart_fragen(b))
-        frisch = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=tr("Neu abfragen"))
-        frisch.connect("clicked", lambda _b: self.auffrischen())
-        kopf.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=servermenue(), tooltip_text=tr("Menü")))
-        kopf.pack_end(self.aus)
-        kopf.pack_end(frisch)
-        gruppe = Gio.SimpleActionGroup()
-        for name, tun in (("terminal", fenster.terminal), ("bearbeiten", fenster.bearbeiten), ("entfernen", fenster.entfernen)):
-            a = Gio.SimpleAction(name=name)
-            a.connect("activate", lambda _a, _p, tun=tun: tun(b))
-            gruppe.add_action(a)
-        self.insert_action_group("server", gruppe)
+        self.aus = knopf("system-reboot-symbolic", tr("PC neu starten"), lambda: fenster.neustart_fragen(b))
+        self.werkzeuge = [
+            [knopf("utilities-terminal-symbolic", tr("Terminal öffnen"), lambda: fenster.terminal(b)),
+             knopf("view-refresh-symbolic", tr("Neu abfragen"), aktion="win.auffrischen"), self.aus],
+            [knopf("document-edit-symbolic", tr("Bearbeiten …"), lambda: fenster.bearbeiten(b)),
+             knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
 
         self.banner = Adw.Banner(button_label=tr("Terminal öffnen"))
         self.banner.connect("button-clicked", lambda _b: fenster.terminal(b))
@@ -355,7 +360,11 @@ class ServerSeite(Adw.NavigationPage):
             return
         if name not in ("software", "dienste") or name in self._geladen:
             return
+        if name == "software" and not self.b.system:
+            return              # zeigen() holt es nach, sobald bekannt ist, welche Distribution das ist
         self._geladen.add(name)
+        if name == "software" and not self.store.katalog and self.b.system.paket in skripte.SOFTWARE:
+            self.store.laden(lambda ok: None if ok else self._geladen.discard(name))
         ssh, server = self.b.ssh, self.b.server
         neu = {u.name for u in self.b.system.updates} if self.b.system else set()
 
@@ -377,6 +386,7 @@ class ServerSeite(Adw.NavigationPage):
                 self._geladen.discard(name)
             elif name == "software":
                 self._installiert = {e.paket.name.split(":")[0] for e in liste}
+                self.store.installiert_setzen(self._installiert)
             getattr(self, name).setzen(liste, fehler)
         im_hintergrund(software if name == "software" else dienste, fertig)
 
@@ -423,6 +433,7 @@ class ServerSeite(Adw.NavigationPage):
             z["Neustart"].set_subtitle(s.neustart or tr("Nicht nötig"))
             z["Fehlgeschlagene Dienste"].set_subtitle(", ".join(s.fehler) or tr("Keine"))
             if s is not self._updates_stand:
+                GLib.idle_add(lambda: self._listen_laden() and False)
                 self._updates_stand = s
                 self._updates_zeigen(s)
 

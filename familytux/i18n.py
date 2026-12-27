@@ -193,8 +193,8 @@ EN = {
     "Der Zielordner ist nicht da: {}": "The destination folder is not there: {}", "Speichere am Ziel …": "Saving to the destination …",
     "Speichern am Ziel fehlgeschlagen: {}": "Saving to the destination failed: {}", "Hole das Archiv …": "Fetching the archive …",
     "Das Archiv lässt sich nicht holen: {}": "Could not fetch the archive: {}", "Löschen fehlgeschlagen: {}": "Deleting failed: {}",
-    "Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte im Menü unter „Sicherungen“ neu verbinden.":
-        "The cloud storage sign-in is no longer valid. Please reconnect in the menu under “Backups”.",
+    "Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte links in der Leiste unter „Sicherungen“ neu verbinden.":
+        "The cloud storage sign-in is no longer valid. Please reconnect under “Backups” in the toolbar on the left.",
     "Der Cloud-Speicher ist voll.": "The cloud storage is full.",
     "Der Cloud-Speicher ist nicht erreichbar. Besteht eine Internetverbindung?": "The cloud storage is unreachable. Is there an internet connection?",
     "rclone meldet: {}": "rclone reports: {}", "Der Cloud-Speicher antwortet nicht rechtzeitig.": "The cloud storage did not answer in time.",
@@ -277,6 +277,29 @@ EN = {
     "Passwort für Verwaltungsaufgaben": "Password for administrative tasks",
     "Das Anmeldepasswort deines Benutzers auf: {}. FamilyTux merkt es sich nur, bis du die App schließt.":
         "Your user's login password on: {}. FamilyTux only remembers it until you close the app.",
+    # Werkzeugleiste
+    "Einstellungen": "Settings", "Aus FamilyTux entfernen …": "Remove from FamilyTux …",
+    # Store
+    "Spielen": "Play", "Lernen": "Learn", "Erstellen": "Create", "Arbeiten": "Work", "Kontakte und Internet": "Social and internet",
+    "Entwickeln": "Develop", "Werkzeuge": "Tools", "Entdecken": "Explore", "Store": "Store", "Apps suchen": "Search apps",
+    "Paket hinzufügen …": "Add package …", "In allen Paketen suchen …": "Search all packages …",
+    "Hole den App-Katalog dieses PCs. Beim ersten Mal kann das eine Minute dauern.":
+        "Fetching this PC's app catalogue. The first time this can take a minute.",
+    "Kein App-Katalog": "No app catalogue",
+    "Auf diesem PC liegen keine Daten für einen Store. Das ist auf Servern normal. Pakete lassen sich trotzdem suchen.":
+        "This PC has no data for a store. That is normal on servers. You can still search for packages.",
+    "Spielen und lernen, für jedes Alter": "Play and learn, for all ages", "Neu und aktualisiert": "New and updated",
+    "Alle {} Apps zeigen": "Show all {} apps", "Alle Apps": "All apps", "„{}“: {} Treffer": "“{}”: {} results", "Quelle": "Source",
+    "Entfernen …": "Remove …", "Für jedes Alter": "All ages", "Ab {} Jahren": "Ages {} and up", "Keine Altersangabe": "No age rating",
+    "Version {}": "Version {}", "Webseite": "Website", "Bildschirmfoto von {}": "Screenshot of {}",
+    "Die Altersangabe stammt vom Projekt selbst. Auch Chat oder Käufe in der App heben sie an.":
+        "The age rating comes from the project itself. Chat or purchases in the app raise it too.",
+    "Für den App-Katalog von Debian und Ubuntu fehlt auf diesem Gerät das Paket python3-pyyaml.":
+        "The app catalogue of Debian and Ubuntu needs the package python3-pyyaml on this device.",
+    "Der App-Katalog hat sich beim Laden geändert. Bitte noch einmal versuchen.": "The app catalogue changed while loading. Please try again.",
+    "Der App-Katalog lässt sich nicht lesen: {}": "Cannot read the app catalogue: {}", "Die Datei ist größer als erwartet.": "The file is larger than expected.",
+    "Das ist die Demo. Auf einem echten PC stehen hier Beschreibung, Symbol und Bilder aus dessen Katalog.":
+        "This is the demo. On a real PC you see the description, icon and pictures from its catalogue here.",
     # Software
     "Software hinzufügen: {}": "Add software: {}", "Hinzufügen …": "Add …",
     "Name oder Stichwort, dann Eingabetaste": "Name or keyword, then press Enter", "Software suchen": "Search software",

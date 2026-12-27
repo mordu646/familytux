@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.0" date="2026-12-27">
+      <description>
+        <p>The software page now shows the PC's store with icons, categories and search. The menus became a toolbar on the left.</p>
+        <p xml:lang="de">Die Software-Seite zeigt jetzt den Store des PCs mit Symbolen, Bereichen und Suche. Aus den Menüs wurde eine Leiste am linken Rand.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-27">
       <description>
         <p>First version: overview with groups, updates, software, restart and backups for Fedora, Debian and Ubuntu, one by one or on several PCs at once.</p>

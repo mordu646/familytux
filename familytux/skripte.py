@@ -239,6 +239,30 @@ echo @@fertig
 """
 
 
+# --- App-Katalog ---
+# Dieselben Dateien, aus denen das Softwarecenter des PCs liest. Nur lesen, ohne root.
+KATALOG_LISTE = r"""
+for p in gnome-software plasma-discover mintinstall io.elementary.appcenter snap-store; do
+    command -v "$p" >/dev/null && printf 'laden\t%s\n' "$p"
+done
+for f in /usr/share/swcatalog/xml/*.xml.gz /var/lib/swcatalog/xml/*.xml.gz /var/lib/swcatalog/yaml/*.yml.gz \
+         /usr/share/app-info/xmls/*.xml.gz /var/lib/app-info/yaml/*.yml.gz \
+         /var/lib/flatpak/appstream/*/"$(uname -m)"/active/appstream.xml.gz; do
+    [ -r "$f" ] && printf 'datei\t%s\t%s\t%s\n' "$(sha256sum <"$f" | cut -d ' ' -f 1)" "$(stat -L -c %s "$f")" "$f"
+done
+true
+"""
+
+
+def datei_ausgeben(pfad):
+    return f"cat -- {shlex.quote(pfad)}\n"
+
+
+def dateien_packen(pfade):
+    """Pfade relativ zu /. Was fehlt, wird übergangen."""
+    return "cd / && tar -chf - -- " + " ".join(shlex.quote(p) for p in pfade) + " 2>/dev/null; true\n"
+
+
 NEUSTART_PRUEFEN = "LC_ALL=C; export LC_ALL; PATH=$PATH:/usr/sbin:/sbin\n" + _HINDERNIS + "echo @@fertig\n"
 NEUSTART = _ROOT + "als_root systemctl reboot\n"
 # Ändert sich bei jedem Start. Daran erkennt FamilyTux, dass ein PC wirklich neu gestartet ist.
