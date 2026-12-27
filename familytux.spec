@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.5.0
+Version:        0.5.1
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -97,6 +97,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.5.1-1
+- Children ask for 15 instead of 30 more minutes
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.5.0-1
 - Show children the time left and let them ask for 30 more minutes
 

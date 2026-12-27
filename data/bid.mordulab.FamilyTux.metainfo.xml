@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.1" date="2026-12-27">
+      <description>
+        <p>Children now ask for 15 instead of 30 more minutes.</p>
+        <p xml:lang="de">Kinder bitten jetzt um 15 statt 30 Minuten mehr.</p>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-27">
       <description>
         <p>Children see how much time is left on their PC and can ask for 30 more minutes with a button. The answer is one click, right from the notification.</p>

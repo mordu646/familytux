@@ -1,4 +1,4 @@
-"""Kleines Fenster für das Kind: wie viel Zeit noch da ist und ein Knopf für "noch 30 Minuten"."""
+"""Kleines Fenster für das Kind: wie viel Zeit noch da ist und ein Knopf für "noch 15 Minuten"."""
 import math
 from datetime import datetime, timedelta, timezone
 
@@ -10,7 +10,7 @@ from .i18n import tr
 from .waechter import im_hintergrund
 
 TAKT = 15
-MEHR = 30
+MEHR = 15
 FARBEN = ((300, (.88, .11, .14)), (900, (.90, .60, .0)), (float("inf"), (.15, .64, .41)))     # rot, gelb, grün
 
 

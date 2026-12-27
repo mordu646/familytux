@@ -302,7 +302,7 @@ class DemoZeiten(Zeiten):
                                                      spiele={tag(jetzt): {"1127400": 1700, "105600": 900}})
         self.namen = {"1127400": "Mindustry", "105600": "Terraria"}
         self.aus = False
-        self.frage = {"at": jetzt.isoformat(), "minutes": 30}
+        self.frage = {"at": jetzt.isoformat(), "minutes": 15}
 
     def _rufen(self, server, nachricht):
         time.sleep(.4)

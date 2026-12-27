@@ -62,11 +62,11 @@ For updates, software and restarts, FamilyTux asks for that user's password once
 
 ## Screen time
 
-![The Time tab with a request for 30 minutes](docs/screenshots/time.png)
+![The Time tab with a request for 15 minutes](docs/screenshots/time.png)
 
 On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
-If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 30 more minutes with a button. You answer yes or no, right from the notification. Have a look: `python3 -m familytux --demo --kind`.
+If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. Have a look: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/child.png" width="300" alt="The window on the child's PC with the time left">
 
