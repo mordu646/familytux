@@ -81,6 +81,15 @@ DE = [
      "4. Dienste starten\n\n"
      "Gesichert sind nur die Ordner, keine Programme und kein ganzes System.\n\n"
      "Ohne FamilyTux geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
+    ("Bildschirmzeit",
+     "Auf der Seite eines PCs gibt es den Reiter „Zeit“. Dort richtest du für das Konto des Kindes ein, wie viele Minuten am Tag "
+     "und zu welchen Uhrzeiten es an den PC darf. Fünf Minuten und eine Minute vor dem Ende kommt dort ein Hinweis, danach wird das Kind abgemeldet.\n\n"
+     "• Bonuszeit gilt nur für heute und hebt „Jetzt sperren“ auf\n"
+     "• Administratoren werden nie gesperrt, und ohne ein zweites Konto mit Administratorrechten richtet sich nichts ein\n"
+     "• Der Not-Aus hebt alle Sperren auf, auch am PC selbst, falls dein Gerät einmal nicht da ist\n"
+     "• Ist der PC aus, merkt sich FamilyTux die Änderung und schickt sie, sobald er erreichbar ist und FamilyTux läuft\n\n"
+     "Das Zählen und Sperren übernimmt der Dienst von Hearthguard, den Woitzi geschrieben hat. Er läuft auf dem PC des Kindes auch ohne dein Gerät weiter. "
+     "Die Namen der Spiele fragt FamilyTux beim Steam-Shop ab und schickt dafür nur die Nummer des Spiels."),
     ("Rechte auf den PCs",
      "Anzeigen geht mit einem normalen Benutzer. Für Updates, Software und Neustart braucht er Administratorrechte. "
      "FamilyTux fragt dann nach seinem Passwort und merkt es sich nur, bis du die App schließt.\n\n"
@@ -102,6 +111,7 @@ DE = [
     ("Dateien und Pfade",
      "~/.config/familytux/server.json – Geräteliste\n"
      "~/.config/familytux/nachholen.json – PCs mit vorgemerkten Updates\n"
+     "~/.config/familytux/zeiten.json – Regeln und gezählte Bildschirmzeit\n"
      "~/.config/familytux/einstellungen.json – Sprache, Darstellung und Größe der Leiste\n"
      "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
      "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
@@ -188,6 +198,15 @@ EN = [
      "4. Start the services\n\n"
      "Only the folders are backed up, not programs or a whole system.\n\n"
      "It also works without FamilyTux, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
+    ("Screen time",
+     "The page of a PC has a “Time” tab. There you decide for the child's account how many minutes per day "
+     "and at what times it may use the PC. Five minutes and one minute before the end a notice appears there, then the child is logged out.\n\n"
+     "• Bonus time only counts for today and lifts “Lock now”\n"
+     "• Administrators are never locked, and nothing is set up without a second account that has administrator rights\n"
+     "• The emergency off lifts all locks, also on the PC itself in case your device is not around\n"
+     "• If the PC is off, FamilyTux remembers the change and sends it once the PC is reachable and FamilyTux is running\n\n"
+     "Counting and locking is done by the Hearthguard service, written by Woitzi. It keeps running on the child's PC without your device. "
+     "FamilyTux looks up the names of games in the Steam store and only sends the number of the game."),
     ("Permissions on the PCs",
      "Viewing works with a normal user. Updates, software and restarts need administrator rights. "
      "FamilyTux then asks for that user's password and only remembers it until you close the app.\n\n"
@@ -210,6 +229,7 @@ EN = [
     ("Files and paths",
      "~/.config/familytux/server.json – PC list\n"
      "~/.config/familytux/nachholen.json – PCs with scheduled updates\n"
+     "~/.config/familytux/zeiten.json – rules and counted screen time\n"
      "~/.config/familytux/einstellungen.json – language, appearance and toolbar size\n"
      "~/.config/familytux/sicherung.json – backup folders and destination\n"
      "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"

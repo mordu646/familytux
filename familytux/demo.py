@@ -4,11 +4,13 @@ import random
 import re
 import time
 from collections import Counter
+from datetime import datetime, timedelta
 
 from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
 from .verbindung import Fehler, Server
+from .zeiten import Zeiten, Zeitplan, rest, tag
 from .ziele import Archivdatei
 
 SERVER = [
@@ -288,3 +290,33 @@ def demo_sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
     a = Archivdatei(sicherung.archivname(server), 415_800_000, time.time())
     ziel.archive.append(a)
     return sicherung.Ergebnis(a.name, a.groesse, sicherung.Inhalt([o.lstrip("/") for o in ordner], {}, 3184, 936_000_000), False)
+
+
+class DemoZeiten(Zeiten):
+    """Ein erfundener Dienst auf dem Kinder-PC. Er zählt nicht weiter, reagiert aber auf jede Änderung."""
+    def __init__(self, ssh):
+        super().__init__(ssh, None)
+        jetzt = datetime.now()
+        werte = [2900, 5400, 3300, 4100, 5400, 1800, 4700]
+        self.plaene[self._wer(SERVER[1])] = Zeitplan("demo", "kind", 90, zeiten={tag(jetzt - timedelta(days=i)): w for i, w in enumerate(werte)},
+                                                     spiele={tag(jetzt): {"1127400": 1700, "105600": 900}})
+        self.namen = {"1127400": "Mindustry", "105600": "Terraria"}
+        self.aus = False
+
+    def _rufen(self, server, nachricht):
+        time.sleep(.4)
+        self.ssh._da(server)
+        self.aus = nachricht.get("emergency_off", self.aus)
+        z = self.plan(server)
+        return {"device_id": z.geraet if z else "demo-" + server.name, "version": "0.9.0", "emergency_off": self.aus, "active": True, "uninstalling": True,
+                "locked": bool(z) and not self.aus and rest(z, datetime.now()) == 0, "game_app_id": "1127400" if server == SERVER[1] else ""}
+
+    def konten(self, server):
+        time.sleep(.5)
+        return "x86_64", [("familie", "Familie", True), ("kind", "Kind", False)]
+
+    def einrichten(self, server, arch, konto, abriegeln, admin_weg=False):
+        time.sleep(1.5)
+        z = self.plaene.setdefault(self._wer(server), Zeitplan("demo-" + server.name, konto))
+        z.abgeriegelt = abriegeln
+        self.abgleichen(server)

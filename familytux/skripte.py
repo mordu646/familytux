@@ -157,6 +157,32 @@ def mit_passwort(skript, passwort):
     return f"KL_PW={shlex.quote(passwort)}\n{skript}" if passwort and "als_root" in skript else skript
 
 
+# --- Bildschirmzeit ---
+KONTEN = r"""
+LC_ALL=C; export LC_ALL
+echo @@arch; uname -m
+echo @@konten
+getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }' | while read -r k; do
+    name=$(getent passwd "$k" | cut -d: -f5 | cut -d, -f1 | tr '\t' ' ')
+    id -nG "$k" | tr ' ' '\n' | grep -qxE 'wheel|sudo|admin' && admin=ja || admin=nein
+    printf '%s\t%s\t%s\n' "$k" "$name" "$admin"
+done
+echo @@fertig
+"""
+
+# Nimmt eine Datei über die Standardeingabe an, in einem Ordner, den nur der Benutzer lesen kann. {} ist ihre Prüfsumme.
+ABLEGEN = """sh -c 'd=$(mktemp -d) && cat > "$d/agent" && echo "{}  $d/agent" | sha256sum -c --status && chmod 700 "$d/agent" && echo "$d"'"""
+
+
+def zeit_einrichten(ort, konto, schluessel, abriegeln, admin_weg):
+    """Startet den eben abgelegten Dienst einmal mit setup. Er richtet sich dann selbst ein."""
+    o, wahl = shlex.quote(ort), ("-lock" if abriegeln else "-unlock") + (" -remove-admin" if admin_weg else "")
+    return _ROOT + f"""
+als_root {o}/agent setup -user {shlex.quote(konto)} -key {shlex.quote(schluessel)} {wahl} >{o}/aus 2>&1 || {{ rc=$?; tail -n 1 {o}/aus | sed 's|^[0-9/]* [0-9:]* ||' >&2; rm -rf {o}; exit $rc; }}
+cat {o}/aus; rm -rf {o}
+"""
+
+
 # --- Pakete ---
 # Bestehende Konfigurationsdateien bleiben erhalten; auf eine fremde apt-Sperre wird bis zu 60 s gewartet.
 _APT = ("apt-get -y -o DPkg::Lock::Timeout=60 "

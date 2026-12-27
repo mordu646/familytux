@@ -1,0 +1,272 @@
+"""Bildschirmzeit: spricht mit dem Hearthguard-Dienst auf dem Kinder-PC und merkt sich hier, was dort gelten soll.
+
+Der Dienst zählt und sperrt selbst, auch wenn dieses Gerät aus ist. Geschickt wird immer der ganze gewünschte Zustand mit
+einer steigenden Nummer. Kommt er nicht an, geht er beim nächsten Kontakt noch einmal hinaus.
+Kein GTK, damit es sich testen lässt.
+"""
+import hashlib
+import json
+import os
+import threading
+import time
+import urllib.request
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from . import skripte
+from .auswertung import abschnitte
+from .i18n import tr
+from .pfade import ORDNER
+from .verbindung import Fehler
+
+DATEI = ORDNER / "zeiten.json"
+BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
+MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
+PROGRAMME = (Path("/usr/libexec/familytux"), Path(__file__).resolve().parent.parent / "bau")
+ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
+
+
+@dataclass
+class Zeitplan:
+    """Was für das Kind auf einem PC gilt und was der Dienst zuletzt gemeldet hat"""
+    geraet: str                     # Kennung des Dienstes
+    konto: str
+    limit: int = 90                 # Minuten am Tag
+    von: str = ""                   # "HH:MM", beide leer = den ganzen Tag
+    bis: str = ""
+    bonus: dict = field(default_factory=dict)       # Tag: Sekunden
+    gesperrt: str = ""              # Tag, an dem "Jetzt sperren" gilt
+    aus_um: str = ""                # geplantes Ausschalten als Zeitstempel
+    abgeriegelt: bool = False
+    zeiten: dict = field(default_factory=dict)      # Tag: Sekunden
+    spiele: dict = field(default_factory=dict)      # Tag: {Steam-Nummer: Sekunden}
+    nummer: int = 0
+    offen: bool = False             # eine Änderung ist noch nicht angekommen
+
+
+def tag(jetzt):
+    return jetzt.strftime("%Y-%m-%d")
+
+
+def _minute(t):
+    h, m = t.split(":")
+    return int(h) * 60 + int(m)
+
+
+def fenster_rest(von, bis, jetzt):
+    """Sekunden bis zum Ende der erlaubten Zeit, 0 = gerade nicht erlaubt, None = keine Grenze. Über Mitternacht geht auch."""
+    if not von or not bis or von == bis:
+        return None
+    s, v, b = jetzt.hour * 3600 + jetzt.minute * 60 + jetzt.second, _minute(von) * 60, _minute(bis) * 60
+    if v < b:
+        return b - s if v <= s < b else 0
+    return 86400 - s + b if s >= v else b - s if s < b else 0
+
+
+def rest(z, jetzt):
+    """Sekunden, die heute noch übrig sind. Dieselbe Regel wie im Dienst."""
+    if z.gesperrt == tag(jetzt):
+        return 0
+    r = max(z.limit * 60 + z.bonus.get(tag(jetzt), 0) - z.zeiten.get(tag(jetzt), 0), 0)
+    f = fenster_rest(z.von, z.bis, jetzt)
+    return r if f is None else min(r, f)
+
+
+def zeitzone():
+    try:
+        return os.path.realpath("/etc/localtime").split("/zoneinfo/", 1)[1]
+    except IndexError:
+        return "UTC"
+
+
+def _kuerzen(d, jetzt):
+    grenze = tag(jetzt - timedelta(days=BEHALTEN))
+    for t in [t for t in d if t < grenze]:
+        del d[t]
+
+
+def auftrag(z, jetzt):
+    """Der gewünschte Zustand als Nachricht an den Dienst. jetzt mit Zeitzone"""
+    heute = tag(jetzt)
+    return {"seq": z.nummer, "device_id": z.geraet, "desired": {
+        "parent_time": jetzt.isoformat(), "time_zone": zeitzone(),
+        "rules": {"limit_seconds": z.limit * 60, "from": z.von, "until": z.bis},
+        "bonus": z.bonus, "blocked_day": z.gesperrt, "shutdown_at": z.aus_um or None, "peers": {},
+        "own": {heute: z.zeiten.get(heute, 0)}}}
+
+
+def uebernehmen(z, stand, jetzt):
+    """Trägt ein, was der Dienst meldet. Gezählte Zeit wird nie weniger."""
+    for t, s in (stand.get("totals") or {}).items():
+        z.zeiten[t] = max(z.zeiten.get(t, 0), int(s))
+    if stand.get("games_today"):
+        z.spiele[tag(jetzt)] = {str(k): int(s) for k, s in stand["games_today"].items()}
+    for d in (z.zeiten, z.spiele, z.bonus):
+        _kuerzen(d, jetzt)
+    if z.aus_um:
+        um, fertig = datetime.fromisoformat(z.aus_um), stand.get("shutdown_done")
+        if fertig and datetime.fromisoformat(fertig) == um or jetzt - um > timedelta(minutes=10):
+            z.aus_um = ""
+
+
+def programm(arch):
+    """Der Dienst für diese Prozessorart. Er kommt mit dem Paket von FamilyTux."""
+    for ordner in PROGRAMME:
+        p = ordner / f"hearthguard-agent-{ARCH.get(arch, arch)}"
+        if p.is_file():
+            return p
+    raise Fehler(tr("Für diesen PC ({}) fehlt der Dienst für die Bildschirmzeit in deinem FamilyTux.").format(arch))
+
+
+class Zeiten:
+    """Alle Zeitpläne dieses Geräts. ssh braucht agent(server, text), ausfuehren() und ablegen()."""
+    def __init__(self, ssh, datei=DATEI, schluessel=None):
+        self.ssh, self.datei, self.schluessel = ssh, datei, schluessel
+        self.stand = {}         # Kennung: letzte Antwort des Dienstes, nur im Arbeitsspeicher
+        self._schloss = threading.RLock()
+        self.plaene, self.namen = {}, {}
+        try:
+            d = json.loads(datei.read_text()) if datei else {}
+            self.plaene = {k: Zeitplan(**p) for k, p in d.get("plaene", {}).items()}
+            self.namen = d.get("spielnamen", {})
+        except FileNotFoundError:
+            pass
+
+    @staticmethod
+    def _wer(server):
+        return f"{server.adresse}:{server.port}"
+
+    def plan(self, server):
+        return self.plaene.get(self._wer(server))
+
+    def lage(self, server):
+        z = self.plan(server)
+        return self.stand.get(z.geraet) if z else None
+
+    def _sichern(self):
+        if self.datei:
+            self.datei.parent.mkdir(parents=True, exist_ok=True)
+            neu = self.datei.with_suffix(".neu")
+            with open(os.open(neu, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+                json.dump({"plaene": {k: asdict(p) for k, p in self.plaene.items()}, "spielnamen": self.namen}, f, indent=2, ensure_ascii=False)
+            neu.replace(self.datei)
+
+    # --- Gespräch mit dem Dienst ---
+    def _rufen(self, server, nachricht):
+        try:
+            a = json.loads(self.ssh.agent(server, json.dumps(nachricht)))
+        except ValueError:
+            raise Fehler(tr("Der Dienst für die Bildschirmzeit antwortet nicht richtig.")) from None
+        if a.get("error"):
+            raise Fehler(a["error"])
+        return a
+
+    def aendern(self, server, **werte):
+        """Neue Regeln. Gespeichert sind sie sofort, kommen sie nicht an, steigt ein Fehler auf und abgleichen() holt es nach."""
+        with self._schloss:
+            z = self.plan(server)
+            for k, v in werte.items():
+                setattr(z, k, v)
+            z.offen = True
+            self._sichern()
+        return self.abgleichen(server)
+
+    def bonus(self, server, minuten):
+        z, heute = self.plan(server), tag(datetime.now())
+        neu = z.bonus | {heute: z.bonus.get(heute, 0) + minuten * 60}
+        return self.aendern(server, bonus=neu, **({"gesperrt": ""} if minuten > 0 else {}))
+
+    def sperren(self, server, ja):
+        return self.aendern(server, gesperrt=tag(datetime.now()) if ja else "")
+
+    def ausschalten(self, server, minuten):
+        """None = doch nicht"""
+        um = "" if minuten is None else (datetime.now().astimezone() + timedelta(minutes=minuten)).replace(microsecond=0).isoformat()
+        return self.aendern(server, aus_um=um)
+
+    def abgleichen(self, server):
+        with self._schloss:         # einer nach dem anderen, sonst überholen sich zwei Nummern
+            z, jetzt = self.plan(server), datetime.now().astimezone()
+            if not z:
+                return None
+            z.nummer = max(z.nummer + 1, int(time.time() * 1000))
+            if z.aus_um and jetzt - datetime.fromisoformat(z.aus_um) > timedelta(minutes=10):
+                z.aus_um = ""       # der PC war aus, dann soll er nicht beim nächsten Start ausgehen
+            a = self._rufen(server, auftrag(z, jetzt))
+            if a.get("device_id") != z.geraet:
+                raise Fehler(tr("Unter dieser Adresse meldet sich ein anderer PC. Richte die Bildschirmzeit dort neu ein."))
+            uebernehmen(z, a, jetzt)
+            z.offen = False
+            self.stand[z.geraet] = a
+            self._sichern()
+            return a
+
+    def not_aus(self, server, an):
+        z = self.plan(server)
+        a = self._rufen(server, {"device_id": z.geraet, "emergency_off": an})
+        if bool(a.get("emergency_off")) != an:
+            raise Fehler(tr("Der Not-Aus ist nicht angekommen."))
+        self.stand[z.geraet] = a
+        return a
+
+    # --- Einrichten ---
+    def konten(self, server):
+        """(Prozessorart, [(Konto, Anzeigename, hat Administratorrechte)])"""
+        a = abschnitte(self.ssh.ausfuehren(server, skripte.KONTEN))
+        return a["arch"][0], [(k, name or k, admin == "ja") for k, name, admin in (z.split("\t") for z in a["konten"])]
+
+    def einrichten(self, server, arch, konto, abriegeln, admin_weg=False):
+        """Bringt den Dienst auf den PC. Ein zweites Mal schadet nicht, dann wird er erneuert."""
+        if server.benutzer == "root":       # der Dienst lässt root nur noch für seinen eigenen Befehl herein
+            raise Fehler(tr("FamilyTux meldet sich auf diesem PC direkt als root an, das geht danach nicht mehr. Stell zuerst unter „Bearbeiten“ ein Konto mit Administratorrechten ein."))
+        roh = programm(arch).read_bytes()
+        ort = self.ssh.ablegen(server, roh, hashlib.sha256(roh).hexdigest())
+        ausgabe = self.ssh.ausfuehren(server, skripte.zeit_einrichten(ort, konto, self.schluessel(), abriegeln, admin_weg), 90)
+        a = self._rufen(server, {})
+        version = tuple(int(t) for t in a["version"].split(".")[:2])
+        if version < MINDESTENS:
+            raise Fehler(tr("Auf dem PC läuft eine zu alte Version des Dienstes ({}).").format(a["version"]))
+        with self._schloss:
+            alt = self.plan(server)
+            if alt and alt.geraet == a["device_id"]:
+                alt.abgeriegelt = abriegeln
+            else:
+                self.plaene[self._wer(server)] = Zeitplan(a["device_id"], konto, abgeriegelt=abriegeln)
+        self.abgleichen(server)
+        return ausgabe
+
+    def entfernen(self, server):
+        """Der Dienst hebt alle Sperren auf und löscht sich."""
+        z = self.plan(server)
+        a = self._rufen(server, {"seq": max(z.nummer + 1, int(time.time() * 1000)), "device_id": z.geraet, "uninstall": True})
+        if not a.get("uninstalling"):
+            raise Fehler(tr("Der Dienst hat das Entfernen nicht bestätigt."))
+        self.vergessen(server)
+
+    def vergessen(self, server):
+        with self._schloss:
+            z = self.plaene.pop(self._wer(server), None)
+            if z:
+                self.stand.pop(z.geraet, None)
+                self._sichern()
+
+    def umziehen(self, alt, neu):
+        """Der PC hat eine neue Adresse. Ob es wirklich derselbe ist, prüft der nächste Abgleich."""
+        with self._schloss:
+            if self._wer(alt) != self._wer(neu) and self._wer(neu) not in self.plaene and self.plan(alt):
+                self.plaene[self._wer(neu)] = self.plaene.pop(self._wer(alt))
+                self._sichern()
+
+    # --- Spiele ---
+    def spielname(self, nummer):
+        """Fragt einmal beim Steam-Shop nach. Gesendet wird nur die Nummer des Spiels."""
+        if nummer not in self.namen and nummer.isdecimal():
+            try:
+                with urllib.request.urlopen(f"https://store.steampowered.com/api/appdetails?filters=basic&appids={nummer}", timeout=8) as r:
+                    e = json.loads(r.read(1 << 20))[nummer]
+                self.namen[nummer] = str(e["data"]["name"])[:60] if e.get("success") else tr("Spiel {}").format(nummer)
+                self._sichern()
+            except (OSError, ValueError, KeyError, TypeError):
+                return tr("Spiel {}").format(nummer)        # beim nächsten Mal wieder versuchen
+        return self.namen.get(nummer, nummer)

@@ -8,11 +8,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, __version__, appkatalog, auswertung, i18n, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
+from . import APP_ID, __version__, appkatalog, auswertung, i18n, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
-from .demo import SERVER, Demo, DemoZiel, demo_sichern  # noqa: E402
+from .demo import SERVER, Demo, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
 from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
@@ -24,6 +24,7 @@ from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
+from .zeiten import Zeiten  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
 TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
@@ -39,6 +40,8 @@ class Fenster(Adw.ApplicationWindow):
         super().__init__(application=app, title="FamilyTux", default_width=1060, default_height=760)
         self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
+        self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=koppeln.eigener_schluessel)
+        self._reicht_nach = set()
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
         self.connect("destroy", lambda _f: self.archiv.sichern())
@@ -143,6 +146,7 @@ class Fenster(Adw.ApplicationWindow):
         # Erst melden, wenn das Fenster steht: beobachter wird im Aufbau noch gefüllt.
         b.vorgemerkt = server in self.nachholliste
         b.connect("neu", self._nachholen_pruefen)
+        b.connect("neu", self._zeiten_nachreichen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
 
@@ -500,6 +504,7 @@ class Fenster(Adw.ApplicationWindow):
             if b:
                 b.beenden()
                 self.melder.vergessen(b)
+                self.zeiten.umziehen(b.server, s)
                 self.beobachter[self.beobachter.index(b)] = neu
                 self.nav.pop_to_tag("start")
             else:
@@ -618,6 +623,13 @@ class Fenster(Adw.ApplicationWindow):
             self._paket_los(b, name, art, was)
         else:
             self.mit_rechten([b], lambda gut: self._paket_los(b, name, art, was))
+
+    def _zeiten_nachreichen(self, b):
+        """Regeln, die ein ausgeschalteter PC noch nicht bekommen hat. Kommt bei jeder Messung vorbei."""
+        z = self.zeiten.plan(b.server)
+        if z and z.offen and b.status == "online" and b not in self._reicht_nach:
+            self._reicht_nach.add(b)
+            im_hintergrund(lambda: self.zeiten.abgleichen(b.server), lambda _r, _f: self._reicht_nach.discard(b))
 
     # --- Updates nachholen ---
     def vormerken(self, b, an):

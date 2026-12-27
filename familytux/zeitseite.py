@@ -1,0 +1,329 @@
+"""Der Reiter "Zeit" auf der Seite eines PCs: Restzeit, Bonus, Regeln und die Einrichtung des Dienstes."""
+import time
+from datetime import datetime, timedelta
+
+from gi.repository import Adw, GLib, Gtk
+
+from . import zeiten
+from .bausteine import leeren, text
+from .i18n import tr
+from .waechter import im_hintergrund
+
+TAKT = 60       # Sekunden zwischen zwei Abgleichen, solange die Seite offen ist
+WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
+
+def spanne(sekunden):
+    m = max(0, int(sekunden) + 59) // 60 if sekunden else 0
+    return tr("{} Min.").format(m) if m < 60 else tr("{} Std. {} Min.").format(m // 60, m % 60) if m % 60 else tr("{} Std.").format(m // 60)
+
+
+class Zeitseite(Gtk.Stack):
+    def __init__(self, b, fenster):
+        super().__init__(vexpand=True)
+        self.b, self.fenster, self.zeiten = b, fenster, fenster.zeiten
+        self.fuellt, self.faellig, self.laeuft, self.fehler, self._spaeter = False, 0, False, "", 0
+
+        neu = Gtk.Button(label=tr("Bildschirmzeit einrichten …"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
+        neu.connect("clicked", lambda _k: self.einrichten())
+        self.neu = neu
+        self.add_named(Adw.StatusPage(icon_name="alarm-symbolic", title=tr("Bildschirmzeit"), child=neu, description=tr(
+            "Lege fest, wie lange und wann ein Kind an diesem PC sein darf. Dafür kommt der kleine Dienst von Hearthguard auf den PC. "
+            "Er zählt auch weiter, wenn dieses Gerät aus ist.")), "leer")
+
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24, margin_start=18, margin_end=18)
+        self.meldung = text("", "warning", wrap=True, ellipsize=0)
+        box.append(self.meldung)
+        karte = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "karte"])
+        self.rest = text("", "title-1", xalign=.5)
+        self.lage = text("", "dim-label", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER)
+        self.balken = Gtk.ProgressBar()
+        karte.append(self.rest)
+        karte.append(self.lage)
+        karte.append(self.balken)
+        reihe = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, halign=Gtk.Align.CENTER, max_children_per_line=6, column_spacing=6, row_spacing=6, margin_top=8)
+        for m in (15, 30, 60):
+            reihe.append(self._knopf(tr("+{} Min.").format(m), lambda m=m: self._tun(lambda: self.zeiten.bonus(b.server, m))))
+        self.weniger = self._knopf(tr("−15 Min."), lambda: self._tun(lambda: self.zeiten.bonus(b.server, -15)))
+        reihe.append(self.weniger)
+        self.sperre = self._knopf("", self._sperren)
+        reihe.append(self.sperre)
+        karte.append(reihe)
+        box.append(karte)
+
+        g = Adw.PreferencesGroup(title=tr("Regeln für jeden Tag"))
+        self.limit = Adw.SpinRow.new_with_range(0, 1440, 5)
+        self.limit.set_title(tr("Minuten am Tag"))
+        self.grenze = Adw.SwitchRow(title=tr("Nur zu bestimmten Uhrzeiten"))
+        self.von, self.bis = (Adw.ComboRow(title=t, model=Gtk.StringList.new([f"{i // 2:02d}:{i % 2 * 30:02d}" for i in range(48)])) for t in (tr("Ab"), tr("Bis")))
+        for z in (self.limit, self.grenze, self.von, self.bis):
+            g.add(z)
+        self.limit.connect("notify::value", self._geaendert)
+        self.grenze.connect("notify::active", self._geaendert)
+        self.von.connect("notify::selected", self._geaendert)
+        self.bis.connect("notify::selected", self._geaendert)
+        box.append(g)
+
+        self.heute = Adw.PreferencesGroup(title=tr("Heute gespielt"), description=tr("Erkannt werden Spiele, die über Steam laufen."))
+        self.spiele = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.heute.add(self.spiele)
+        box.append(self.heute)
+        g = Adw.PreferencesGroup(title=tr("Die letzten sieben Tage in Minuten"))
+        self.woche = Gtk.Box(spacing=12, homogeneous=True, css_classes=["card", "karte"])
+        g.add(self.woche)
+        box.append(g)
+
+        g = Adw.PreferencesGroup(title=tr("Dieser PC"))
+        self.aus = Adw.ActionRow(title=tr("Ausschalten"))
+        self.aus_knoepfe = Gtk.Box(spacing=6, valign=Gtk.Align.CENTER)
+        for titel, m in ((tr("Jetzt"), 0), (tr("In {} Min.").format(15), 15), (tr("In {} Min.").format(30), 30)):
+            k = self._knopf(titel, lambda m=m: self._ausschalten(m))
+            k.set_valign(Gtk.Align.CENTER)
+            self.aus_knoepfe.append(k)
+        self.aus_doch_nicht = self._knopf(tr("Doch nicht"), lambda: self._tun(lambda: self.zeiten.ausschalten(b.server, None)))
+        self.aus_doch_nicht.set_valign(Gtk.Align.CENTER)
+        self.aus.add_suffix(self.aus_knoepfe)
+        self.aus.add_suffix(self.aus_doch_nicht)
+        self.riegel = Adw.SwitchRow(title=tr("Abriegeln"), subtitle=tr("Software installieren und Systemeinstellungen ändern geht nur noch mit dem Passwort eines Administrators."))
+        self.riegel.connect("notify::active", self._riegeln)
+        self.not_aus = Adw.SwitchRow(title=tr("Not-Aus"), subtitle=tr("Hebt alle Sperren auf, bis du ihn wieder ausschaltest. Am PC selbst geht das auch: im App-Menü unter „Hearthguard“."))
+        self.not_aus.connect("notify::active", self._not_aus)
+        weg = Adw.ButtonRow(title=tr("Bildschirmzeit von diesem PC entfernen …"))
+        weg.add_css_class("destructive-action")
+        weg.connect("activated", lambda _z: self._entfernen())
+        for z in (self.aus, self.riegel, self.not_aus, weg):
+            g.add(z)
+        box.append(g)
+        self.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=700), hscrollbar_policy=Gtk.PolicyType.NEVER), "da")
+        self.zeigen()
+
+    def _knopf(self, titel, tun):
+        k = Gtk.Button(label=titel)
+        k.connect("clicked", lambda _k: tun())
+        return k
+
+    # --- Anzeige ---
+    def zeigen(self):
+        """Kommt bei jeder Messung vorbei, darum nur aus dem, was schon da ist."""
+        z, a = self.zeiten.plan(self.b.server), self.zeiten.lage(self.b.server) or {}
+        self.set_visible_child_name("da" if z else "leer")
+        self.neu.set_sensitive(self.b.status == "online" and not self.b.vorgang)
+        if not z:
+            return
+        if self.b.status == "online" and time.monotonic() >= self.faellig and not self.laeuft and not self._spaeter:
+            self._tun(lambda: self.zeiten.abgleichen(self.b.server), still=True)
+        jetzt = datetime.now()
+        heute, rest = zeiten.tag(jetzt), zeiten.rest(z, jetzt)
+        gebraucht, darf = z.zeiten.get(heute, 0), z.limit * 60 + z.bonus.get(heute, 0)
+        gesperrt, aus = z.gesperrt == heute, bool(a.get("emergency_off"))
+        self.rest.set_label(tr("Not-Aus ist an") if aus else tr("Gesperrt") if gesperrt else tr("Noch {}").format(spanne(rest)) if rest else
+                            tr("Jetzt keine Zeit") if zeiten.fenster_rest(z.von, z.bis, jetzt) == 0 else tr("Zeit ist um"))
+        t = [tr("{} von {} verbraucht").format(spanne(gebraucht), spanne(darf))]
+        if z.bonus.get(heute):
+            t.append(tr("Bonus heute: {} Min.").format(f"{z.bonus[heute] // 60:+d}"))
+        if zeiten.fenster_rest(z.von, z.bis, jetzt) == 0:
+            t.append(tr("Erlaubt von {} bis {}").format(z.von, z.bis))
+        if a.get("active"):
+            t.append(tr("{} ist gerade angemeldet").format(z.konto))
+        self.lage.set_label(" · ".join(t))
+        self.balken.set_fraction(min(1, gebraucht / darf) if darf > 0 else 1)
+        self.sperre.set_label(tr("Sperre aufheben") if gesperrt else tr("Jetzt sperren"))
+        self.sperre.set_css_classes([] if gesperrt else ["destructive-action"])
+        self.weniger.set_sensitive(darf > 0)
+        m = tr("Das Konto {} hat Administratorrechte. Für Administratoren gilt keine Regel.").format(z.konto) if a.get("child_is_admin") else \
+            tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler
+        self.meldung.set_label(m)
+        self.meldung.set_visible(bool(m))
+
+        self.fuellt = True
+        if not self._spaeter:       # sonst tippt gerade jemand
+            self.limit.set_value(z.limit)
+            self.grenze.set_active(bool(z.von))
+            for zeile, wert, sonst in ((self.von, z.von, "08:00"), (self.bis, z.bis, "20:00")):
+                h, m = (wert or sonst).split(":")
+                zeile.set_selected(int(h) * 2 + (int(m) >= 30))
+        self.riegel.set_active(z.abgeriegelt)
+        self.not_aus.set_active(aus)
+        self.fuellt = False
+        self.von.set_visible(self.grenze.get_active())
+        self.bis.set_visible(self.grenze.get_active())
+        self.aus_knoepfe.set_visible(not z.aus_um)
+        self.aus_doch_nicht.set_visible(bool(z.aus_um))
+        self.aus.set_subtitle(tr("Geplant um {}").format(datetime.fromisoformat(z.aus_um).strftime("%H:%M")) if z.aus_um else "")
+        self._listen(z, a, jetzt)
+
+    def _listen(self, z, a, jetzt):
+        neu = (dict(z.spiele.get(zeiten.tag(jetzt), {})), a.get("game_app_id"), dict(z.zeiten), z.limit, dict(self.zeiten.namen))
+        if neu == getattr(self, "_gezeigt", None):
+            return
+        self._gezeigt = neu
+        leeren(self.spiele)
+        for n, s in sorted(neu[0].items(), key=lambda x: -x[1]):
+            zeile = Adw.ActionRow(title=GLib.markup_escape_text(self.zeiten.namen.get(n) or tr("Spiel {}").format(n)), subtitle=tr("Läuft gerade") if n == neu[1] else "")
+            zeile.add_suffix(text(spanne(s), "dim-label"))
+            self.spiele.append(zeile)
+        self.heute.set_visible(bool(neu[0]))
+        leeren(self.woche)
+        tage = [jetzt - timedelta(days=i) for i in range(6, -1, -1)]
+        werte = [z.zeiten.get(zeiten.tag(t), 0) for t in tage]
+        spitze = max([*werte, 1])
+        for t, w in zip(tage, werte):
+            s = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            s.append(text(f"{w // 60}", "caption", "numeric", xalign=.5))
+            saeule = Gtk.Box(css_classes=["saeule"], halign=Gtk.Align.CENTER, valign=Gtk.Align.END, vexpand=True, height_request=max(2, round(60 * w / spitze)), width_request=22)
+            halter = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, height_request=62)
+            halter.append(saeule)
+            s.append(halter)
+            s.append(text(tr(WOCHENTAGE[t.weekday()]), "caption", "dim-label", xalign=.5))
+            s.set_tooltip_text(spanne(w))
+            self.woche.append(s)
+
+    # --- Ändern ---
+    def _tun(self, arbeit, still=False, danach=None):
+        self.laeuft = True
+
+        def alles():
+            r = arbeit()
+            z = self.zeiten.plan(self.b.server)
+            for n in z.spiele.get(zeiten.tag(datetime.now()), {}) if z else ():
+                self.zeiten.spielname(n)
+            return r
+
+        def fertig(_r, fehler):
+            self.laeuft, self.faellig = False, time.monotonic() + TAKT
+            self.fehler = str(fehler) if fehler else ""
+            if fehler and not still:
+                self.fenster.melden(str(fehler))
+            elif danach and not fehler:
+                danach()
+            self.zeigen()
+        im_hintergrund(alles, fertig)
+
+    def _sperren(self):
+        z = self.zeiten.plan(self.b.server)
+        if z.gesperrt == zeiten.tag(datetime.now()):
+            self._tun(lambda: self.zeiten.sperren(self.b.server, False))
+        else:
+            self.fenster._fragen(tr("Jetzt sperren?"), tr("Das Kind wird sofort abgemeldet, nicht gespeicherte Arbeit geht verloren. Die Sperre gilt bis Mitternacht."),
+                                 tr("Sperren"), lambda: self._tun(lambda: self.zeiten.sperren(self.b.server, True)), True)
+
+    def _geaendert(self, *_):
+        """Regeln erst schicken, wenn zwei Sekunden nichts mehr verstellt wurde."""
+        if self.fuellt:
+            return
+        self.von.set_visible(self.grenze.get_active())
+        self.bis.set_visible(self.grenze.get_active())
+        if self._spaeter:
+            GLib.source_remove(self._spaeter)
+        self._spaeter = GLib.timeout_add(2000, self._regeln_schicken)
+
+    def _regeln_schicken(self):
+        self._spaeter = 0
+        von, bis = ((z.get_selected_item().get_string() if self.grenze.get_active() else "") for z in (self.von, self.bis))
+        limit = int(self.limit.get_value())
+        self._tun(lambda: self.zeiten.aendern(self.b.server, limit=limit, von=von, bis=bis))
+        return False
+
+    def _ausschalten(self, minuten):
+        def los():
+            self._tun(lambda: self.zeiten.ausschalten(self.b.server, minuten))
+        if minuten:
+            los()
+        else:
+            self.fenster._fragen(tr("{} jetzt ausschalten?").format(self.b.server.name), tr("Nicht gespeicherte Arbeit geht verloren."), tr("Ausschalten"), los, True)
+
+    def _not_aus(self, *_):
+        if not self.fuellt:
+            an = self.not_aus.get_active()
+            self._tun(lambda: self.zeiten.not_aus(self.b.server, an))
+
+    def _riegeln(self, *_):
+        if self.fuellt:
+            return
+        an, z = self.riegel.get_active(), self.zeiten.plan(self.b.server)
+
+        def los(gut):
+            def arbeit():
+                arch, _konten = self.zeiten.konten(self.b.server)
+                self.zeiten.einrichten(self.b.server, arch, z.konto, an)
+            self._tun(arbeit)
+        self.fenster.mit_rechten([self.b], los, self.zeigen)
+
+    def _entfernen(self):
+        def ja():
+            self._tun(lambda: self.zeiten.entfernen(self.b.server), danach=lambda: self.fenster.melden(tr("Die Bildschirmzeit ist von diesem PC entfernt.")))
+        self.fenster._fragen(tr("Bildschirmzeit entfernen?"), tr("Alle Sperren werden aufgehoben, und der Dienst löscht sich vom PC. Die gezählten Zeiten sind dann weg."),
+                             tr("Entfernen"), ja, True)
+
+    def einrichten(self):
+        Einrichten(self).present(self.fenster)
+
+
+class Einrichten(Adw.Dialog):
+    def __init__(self, seite):
+        super().__init__(title=tr("Bildschirmzeit einrichten"), content_width=480, content_height=520)
+        self.seite, self.b, self.arch, self.konten = seite, seite.b, "", []
+        self.fehler = Adw.Banner()
+        self.ok = Gtk.Button(label=tr("Einrichten"), css_classes=["suggested-action"], sensitive=False)
+        self.ok.connect("clicked", lambda _k: self._los())
+        ab = Gtk.Button(label=tr("Abbrechen"))
+        ab.connect("clicked", lambda _k: self.close())
+        kopf = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
+        kopf.pack_start(ab)
+        kopf.pack_end(self.ok)
+        self.ansicht = Adw.ToolbarView(content=Adw.Spinner(height_request=32, valign=Gtk.Align.CENTER))
+        self.ansicht.add_top_bar(kopf)
+        self.ansicht.add_top_bar(self.fehler)
+        self.set_child(self.ansicht)
+        im_hintergrund(lambda: seite.zeiten.konten(self.b.server), self._konten_da)
+
+    def _melden(self, t):
+        self.fehler.set_title(t)
+        self.fehler.set_revealed(bool(t))
+
+    def _konten_da(self, ergebnis, fehler):
+        if fehler:
+            self.ansicht.set_content(Gtk.Box())
+            self._melden(str(fehler))
+            return
+        self.arch, konten = ergebnis
+        self.konten = sorted(konten, key=lambda k: k[2])        # Konten ohne Administratorrechte zuerst
+        if len(self.konten) < 2:
+            self.ansicht.set_content(Adw.StatusPage(icon_name="system-users-symbolic", title=tr("Das Kind braucht ein eigenes Konto"), description=tr(
+                "Auf diesem PC gibt es nur ein Konto. Leg dort in den Einstellungen unter „System“ und „Benutzer“ ein zweites ohne Administratorrechte an, dann geht es hier weiter.")))
+            return
+        seite = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(description=tr("Die Regeln gelten nur für dieses Konto. Ein Administrator wird nie gesperrt, du kommst also immer an den PC."))
+        self.wahl = Adw.ComboRow(title=tr("Konto des Kindes"), model=Gtk.StringList.new([n if n == k else f"{n} ({k})" for k, n, _a in self.konten]))
+        self.wahl.connect("notify::selected", lambda *_: self._gewaehlt())
+        self.weg = Adw.SwitchRow(title=tr("Administratorrechte entziehen"), subtitle=tr("Dieses Konto hat welche. Mit ihnen gilt keine Regel, und das Kind könnte alles abschalten."), active=True)
+        self.riegel = Adw.SwitchRow(title=tr("Abriegeln"), active=True, subtitle=tr("Software installieren und Systemeinstellungen ändern geht nur noch mit dem Passwort eines Administrators."))
+        for z in (self.wahl, self.weg, self.riegel):
+            g.add(z)
+        seite.add(g)
+        self.ansicht.set_content(seite)
+        self._gewaehlt()
+
+    def _gewaehlt(self):
+        self.weg.set_visible(self.konten[self.wahl.get_selected()][2])
+        self.ok.set_sensitive(True)
+
+    def _los(self):
+        konto, _name, admin = self.konten[self.wahl.get_selected()]
+        weg, riegel = admin and self.weg.get_active(), self.riegel.get_active()
+        self.ok.set_sensitive(False)
+        self._melden("")
+
+        def fertig(_r, fehler):
+            if fehler:
+                self.ok.set_sensitive(True)
+                self._melden(str(fehler))
+                return
+            self.close()
+            self.seite.zeigen()
+            self.seite.fenster.melden(tr("Die Bildschirmzeit ist eingerichtet. Erlaubt sind erst einmal 90 Minuten am Tag."))
+
+        def los(_gut):
+            self.ansicht.set_content(Adw.StatusPage(title=tr("Einen Moment …"), child=Adw.Spinner(height_request=32), description=tr("Der Dienst wird auf den PC gebracht.")))
+            im_hintergrund(lambda: self.seite.zeiten.einrichten(self.b.server, self.arch, konto, riegel, weg), fertig)
+        self.seite.fenster.mit_rechten([self.b], los, lambda: self.ok.set_sensitive(True))

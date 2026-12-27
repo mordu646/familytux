@@ -18,6 +18,7 @@
 - **Software:** the PC's store with icons, categories, age ratings and search, from package sources and Flatpak
 - **Clean up and restart:** says who is at the screen, and warns if a new kernel lacks the Wi-Fi driver
 - **Several PCs at once:** first one PC, then the rest if it went well
+- **Screen time for children:** a daily limit, allowed times, bonus time, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
 - **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now.
@@ -26,7 +27,7 @@ It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblu
 
 ## Planned
 
-- Screen time for children through [Hearthguard](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi)
+- The time left on the child's PC, with a button to ask for 30 more minutes
 - A look at the screen at the press of a button, always with a visible sign on the other PC
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
 
@@ -55,6 +56,10 @@ Servers and PCs with their own SSH access also work without a code:
 3. In FamilyTux, click **+**, choose **Add without a code …** and enter name, address and a user with administrator rights
 
 For updates, software and restarts, FamilyTux asks for that user's password once. It stays in memory until you close the app and never appears on a command line. Everything that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
+
+## Screen time
+
+On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account. Only this puts a service on the PC: the Hearthguard agent, built unchanged from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
 ## Dedication
 

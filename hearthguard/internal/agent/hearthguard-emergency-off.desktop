@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Hearthguard Emergency Off
+Name[de]=Hearthguard Not-Aus
+Comment=Lift all restrictions on this PC (admin password required)
+Comment[de]=Alle Sperren auf diesem PC aufheben (Admin-Passwort nötig)
+Exec=pkexec /usr/local/bin/hearthguard-agent emergency-off
+Icon=system-shutdown
+Categories=System;
+Actions=on;
+
+[Desktop Action on]
+Name=Switch Hearthguard on again
+Name[de]=Hearthguard wieder einschalten
+Exec=pkexec /usr/local/bin/hearthguard-agent emergency-on

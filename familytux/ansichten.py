@@ -14,6 +14,7 @@ from .storeseite import Storeseite
 from .verbindung import Fehler
 from .waechter import TAKT_FERN, im_hintergrund
 from .werkzeuge import knopf
+from .zeitseite import Zeitseite
 
 STATUS = {"verbinde": "Verbinde …", "online": "Online", "offline": "Nicht erreichbar", "fehler": "Problem"}
 
@@ -230,6 +231,8 @@ class ServerSeite(Adw.NavigationPage):
         beides.append(self.softwarestapel)
         self.reiter.add_titled_with_icon(beides, "software", tr("Software"), "system-software-install-symbolic")
         self.reiter.add_titled_with_icon(self.dienste, "dienste", tr("Dienste"), "emblem-system-symbolic")
+        self.zeit = Zeitseite(b, fenster)
+        self.reiter.add_titled_with_icon(self.zeit, "zeit", tr("Zeit"), "alarm-symbolic")
         self.sicherung = Sicherungsseite(b, fenster)
         self.reiter.add_titled_with_icon(self.sicherung, "sicherung", tr("Sicherung"), "drive-harddisk-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
@@ -424,6 +427,7 @@ class ServerSeite(Adw.NavigationPage):
             k.set_sensitive(geht and (name in ("listen", "aufraeumen") or bool(s and s.updates)))
         self._kurven_zeigen()
         self.sicherung.zeigen()
+        self.zeit.zeigen()
         z = self.zeilen
         if m:
             leeren(self.platten)

@@ -18,6 +18,7 @@
 - **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
 - **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
+- **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
 - **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt.
@@ -26,7 +27,7 @@ Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silve
 
 ## Geplant
 
-- Bildschirmzeit für Kinder über [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
+- Restzeit auf dem PC des Kindes, mit einem Knopf für „noch 30 Minuten“
 - Blick auf den Bildschirm auf Knopfdruck, immer mit sichtbarem Zeichen auf dem anderen PC
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
 
@@ -55,6 +56,10 @@ Server und PCs mit eigenem SSH-Zugang gehen auch ohne Code:
 3. In FamilyTux auf **+** klicken, **Ohne Code eintragen …** wählen und Name, Adresse und einen Benutzer mit Administratorrechten eintragen
 
 Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort dieses Benutzers. Es bleibt im Arbeitsspeicher, bis du die App schließt, und steht nie in einer Befehlszeile. Alles, was auf den PCs ausgeführt wird, steht in [`skripte.py`](familytux/skripte.py).
+
+## Bildschirmzeit
+
+Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, unverändert aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
 ## Widmung
 

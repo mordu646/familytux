@@ -7,7 +7,7 @@ import socket
 import subprocess
 import threading
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from . import skripte
@@ -185,6 +185,27 @@ class SSH:
         if p.returncode:
             raise deuten(p.stderr)
         return p.stdout
+
+    def agent(self, server, text, zeit=20):
+        """Eine Nachricht an den Hearthguard-Dienst. Er hat einen eigenen Zugang, der nur diesen einen Befehl erlaubt, darum ohne Passwort."""
+        als_root = replace(server, benutzer="root", schluessel=str(Path.home() / ".ssh" / "familytux"))
+        try:
+            p = subprocess.run(self.befehl(als_root, "hearthguard"), input=text, capture_output=True, text=True, errors="replace", timeout=zeit)
+        except subprocess.TimeoutExpired:
+            raise Fehler(tr("Der PC antwortet nicht rechtzeitig."), "offline") from None
+        if p.returncode:
+            raise deuten(p.stderr)
+        return p.stdout
+
+    def ablegen(self, server, roh, summe):
+        """Legt eine Datei in einem neuen Ordner auf dem PC ab und liefert dessen Pfad."""
+        try:
+            p = subprocess.run(self.befehl(server, skripte.ABLEGEN.format(summe)), input=roh, capture_output=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            raise Fehler(tr("Der PC antwortet nicht rechtzeitig."), "offline") from None
+        if p.returncode:
+            raise deuten(p.stderr.decode(errors="replace"))
+        return p.stdout.decode().strip()
 
     def holen(self, server, skript, grenze, zeit=300):
         """Wie ausfuehren(), aber für Dateien: liefert Bytes, höchstens so viele wie erlaubt."""

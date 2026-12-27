@@ -1,14 +1,19 @@
 Name:           familytux
-Version:        0.3.0
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
-# FamilyTux itself is GPL-3.0-only, it contains code from Kleeblatt (MIT)
+# Two programs that already come stripped, one for each kind of PC to look after
+%global debug_package %{nil}
+%global __brp_strip %{nil}
+
+# FamilyTux and the Hearthguard service are GPL-3.0-only, FamilyTux contains code from Kleeblatt (MIT)
 License:        GPL-3.0-only AND MIT
 URL:            https://github.com/mordu646/familytux
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-BuildArch:      noarch
+ExclusiveArch:  x86_64 aarch64
+BuildRequires:  golang >= 1.27
 BuildRequires:  python3
 BuildRequires:  python3-gobject
 BuildRequires:  desktop-file-utils
@@ -40,19 +45,27 @@ Suggests:       rclone
 FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place:
 health, updates, software, clean-up, restarts and backups, on one PC or on many
 at once. It works over plain SSH, no extra service runs on the other PCs.
+Only screen time for children puts the small Hearthguard service on their PC.
 A short code pairs two PCs without a terminal.
 
 %prep
 %autosetup
 
 %build
-# Pure Python, nothing to build.
+# The app is pure Python. The screen time service (hearthguard/HERKUNFT.md) has no dependencies outside of Go.
+cd hearthguard
+export CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOCACHE=%{_builddir}/go-cache
+for arch in amd64 arm64; do
+    GOARCH=$arch go build -trimpath -ldflags "-s -w" -o ../bau/hearthguard-agent-$arch ./cmd/hearthguard-agent
+done
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}/%{name}
 install -p -m 0644 %{name}/*.py %{buildroot}%{_datadir}/%{name}/%{name}/
 install -p -m 0755 %{name}/einrichten.sh %{buildroot}%{_datadir}/%{name}/%{name}/
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.policy %{buildroot}%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
+install -d %{buildroot}%{_libexecdir}/%{name}
+install -p -m 0755 bau/hearthguard-agent-* %{buildroot}%{_libexecdir}/%{name}/
 install -d %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/%{name} <<'EOF'
 #!/bin/sh
@@ -64,6 +77,7 @@ install -D -p -m 0644 data/bid.mordulab.FamilyTux.metainfo.xml %{buildroot}%{_me
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %check
+(cd hearthguard && CGO_ENABLED=0 GOTOOLCHAIN=local GOCACHE=%{_builddir}/go-cache go test ./internal/agent ./internal/protocol)
 LANG=de_DE.UTF-8 /usr/bin/python3 -B -m unittest discover -s tests
 desktop-file-validate %{buildroot}%{_datadir}/applications/bid.mordulab.FamilyTux.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
@@ -73,12 +87,16 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %doc README.md README.de.md
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
+%{_libexecdir}/%{name}/
 %{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 %{_datadir}/applications/bid.mordulab.FamilyTux.desktop
 %{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.4.0-1
+- Screen time for children through the Hearthguard service by Woitzi
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.3.0-1
 - Pair a PC with a short code, no terminal needed
 - Update all PCs with one button

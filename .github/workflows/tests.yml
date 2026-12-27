@@ -18,6 +18,13 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -yq appstream desktop-file-utils gnupg python3-gi
       - name: Run tests
         run: /usr/bin/python3 -m unittest discover -s tests
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: hearthguard/go.mod
+          cache: false
+      - name: Test and build the screen time service
+        working-directory: hearthguard
+        run: go test ./... && CGO_ENABLED=0 go build -o /dev/null ./cmd/hearthguard-agent
       - name: Check menu entry and software center data
         run: |
           desktop-file-validate data/bid.mordulab.FamilyTux.desktop
