@@ -419,6 +419,25 @@ EN = {
     "Ein installiertes Update verlangt einen Neustart.": "An installed update requires a restart.",
     "Neuer Kernel {} ist installiert, aktiv ist noch {}.": "New kernel {} is installed, {} is still running.",
     "{} Tag, {} Std.": "{} day, {} h", "{} Tage, {} Std.": "{} days, {} h", "{} Std., {} Min.": "{} h, {} min", "{} Min.": "{} min",
+    # Blick auf den Bildschirm
+    "Gerade ist an diesem PC niemand angemeldet.": "Nobody is logged in to this PC right now.",
+    "Auf diesem PC geht der Blick nicht. Er braucht GNOME, wie in Fedora Workstation.": "Viewing does not work on this PC. It needs GNOME, as in Fedora Workstation.",
+    "Auf dem PC fehlen Pakete. Fedora: pipewire-gstreamer und gstreamer1-plugins-good. Debian und Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good und gir1.2-gstreamer-1.0.": "The PC lacks packages. Fedora: pipewire-gstreamer and gstreamer1-plugins-good. Debian and Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good and gir1.2-gstreamer-1.0.",
+    "Der Blick hat nicht geklappt.": "Viewing did not work.",
+    "Der Blick wurde am PC beendet.": "Viewing was stopped on the PC.",
+    "Auf den Bildschirm schauen?": "View the screen?",
+    "Auf den Bildschirm schauen": "View the screen",
+    "Du siehst den Bildschirm von „{}“, solange das Fenster offen ist. Am PC dort leuchtet dann oben rechts ein oranges Zeichen, und ein Klick darauf beendet den Blick.\n\nErklär deinem Kind vorher einmal, was das Zeichen bedeutet. FamilyTux zeigt es ihm auf seinem PC auch selbst.": "You see the screen of “{}” as long as the window is open. An orange sign then lights up at the top right of that PC, and a click on it stops the viewing.\n\nTell your child once beforehand what the sign means. FamilyTux also shows them on their own PC.",
+    "Blick auf {}": "View of {}",
+    "Noch einmal": "Try again",
+    "Kein Bild": "No picture",
+    "Nächster Bildschirm": "Next screen",
+    "Vollbild (F11)": "Full screen (F11)",
+    "Nur ansehen": "View only",
+    "Am anderen PC leuchtet gerade das orange Zeichen.": "The orange sign is lit on the other PC right now.",
+    "Gut zu wissen": "Good to know",
+    "Manchmal schauen deine Eltern kurz auf deinen Bildschirm, zum Beispiel um dir zu helfen. Dann siehst du oben rechts dieses orange Zeichen. Ohne das Zeichen schaut niemand zu. Wenn du darauf klickst, ist der Blick vorbei.": "Sometimes your parents take a quick look at your screen, for example to help you. Then you see this orange sign at the top right. Without the sign nobody is watching. If you click it, the viewing is over.",
+    "Verstanden": "Got it",
     # Bildschirmzeit
     "Deine Frage ist unterwegs. Deine Eltern sehen sie, sobald sie FamilyTux offen haben.": "Your question is on its way. Your parents see it once they have FamilyTux open.",
     "Ja! Du hast {} Minuten mehr bekommen.": "Yes! You got {} more minutes.",
@@ -546,6 +565,10 @@ def farbe():
 
 def melden():
     return _werte.get("melden") is not False
+
+
+def wert(name):
+    return _werte.get(name)
 
 
 def merken(**neu):

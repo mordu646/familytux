@@ -21,6 +21,7 @@ FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmze
 - **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
+- **Blick auf den Bildschirm:** auf Knopfdruck, über SSH und ohne Zusatzdienst. GNOME zeigt am anderen PC immer ein oranges Zeichen
 - **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt.
@@ -29,7 +30,6 @@ Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silve
 
 ## Geplant
 
-- Blick auf den Bildschirm auf Knopfdruck, immer mit sichtbarem Zeichen auf dem anderen PC
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
 
 ## Ausprobieren
@@ -69,6 +69,12 @@ Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …**
 Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Anschauen: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/de/child.png" width="300" alt="Das Fenster auf dem PC des Kindes mit der Restzeit">
+
+## Blick auf den Bildschirm
+
+![Der Bildschirm des Kinder-PCs in der Demo](docs/screenshots/de/view.png)
+
+Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, solange das Fenster offen ist, steuern kannst du ihn nicht. FamilyTux benutzt dafür die Bildschirmfreigabe von GNOME: Oben rechts leuchtet am anderen PC das orange Zeichen, und ein Klick darauf beendet den Blick. Was dort läuft, steht in [`blick_helfer.py`](familytux/blick_helfer.py). Der andere PC braucht GNOME, Fedora Workstation bringt alles Nötige mit.
 
 ## Widmung
 

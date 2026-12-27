@@ -6,7 +6,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from . import kind
 from .bausteine import text
-from .i18n import tr
+from .i18n import merken, tr, wert
 from .waechter import im_hintergrund
 
 TAKT = 15
@@ -55,9 +55,25 @@ class Kindfenster(Adw.ApplicationWindow):
         ansicht = Adw.ToolbarView(content=box)
         ansicht.add_top_bar(Adw.HeaderBar())
         self.set_content(ansicht)
+        self.demo = demo
+        self.connect("map", lambda _f: GLib.idle_add(self._erklaeren))
         self.holen()
         uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.holen() or True)
         self.connect("destroy", lambda _f: GLib.source_remove(uhr))
+
+    def _erklaeren(self):
+        """Einmal: was das orange Zeichen von GNOME bedeutet."""
+        if wert("zeichen_erklaert"):
+            return
+        zeichen = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER, css_classes=["blickzeichen"])
+        for bild in ("screen-shared-symbolic", "media-playback-stop-symbolic"):
+            zeichen.append(Gtk.Image(icon_name=bild))
+        d = Adw.AlertDialog(heading=tr("Gut zu wissen"), extra_child=zeichen, body=tr(
+            "Manchmal schauen deine Eltern kurz auf deinen Bildschirm, zum Beispiel um dir zu helfen. Dann siehst du oben rechts dieses orange Zeichen. "
+            "Ohne das Zeichen schaut niemand zu. Wenn du darauf klickst, ist der Blick vorbei."))
+        d.add_response("ok", tr("Verstanden"))
+        d.connect("response", lambda *_: None if self.demo else merken(zeichen_erklaert=True))
+        d.present(self)
 
     def holen(self, minuten=0):
         if self.laeuft and not minuten:

@@ -93,6 +93,13 @@ DE = [
      "Fragen geht, solange das Kind angemeldet ist, und höchstens alle zehn Minuten.\n\n"
      "Das Zählen und Sperren übernimmt der Dienst von Hearthguard, den Woitzi geschrieben hat. Er läuft auf dem PC des Kindes auch ohne dein Gerät weiter. "
      "Die Namen der Spiele fragt FamilyTux beim Steam-Shop ab und schickt dafür nur die Nummer des Spiels."),
+    ("Blick auf den Bildschirm",
+     "Das Auge links auf der Seite eines PCs zeigt dir seinen Bildschirm, nur zum Ansehen und nur, solange das Fenster offen ist. "
+     "Am anderen PC leuchtet dabei immer das orange Zeichen von GNOME, das lässt sich nicht abschalten. Ein Klick darauf beendet den Blick.\n\n"
+     "• Es muss jemand angemeldet sein, und der PC braucht GNOME\n"
+     "• Hat er mehrere Bildschirme, wechselst du mit dem Knopf oben rechts\n"
+     "• Vollbild mit F11, zurück und schließen mit Esc\n\n"
+     "Die Bilder kommen über die SSH-Verbindung, gespeichert wird nichts."),
     ("Rechte auf den PCs",
      "Anzeigen geht mit einem normalen Benutzer. Für Updates, Software und Neustart braucht er Administratorrechte. "
      "FamilyTux fragt dann nach seinem Passwort und merkt es sich nur, bis du die App schließt.\n\n"
@@ -213,6 +220,13 @@ EN = [
      "Asking works while the child is logged in, and at most every ten minutes.\n\n"
      "Counting and locking is done by the Hearthguard service, written by Woitzi. It keeps running on the child's PC without your device. "
      "FamilyTux looks up the names of games in the Steam store and only sends the number of the game."),
+    ("View the screen",
+     "The eye on the left of a PC's page shows you its screen, only for viewing and only as long as the window is open. "
+     "GNOME's orange sign is always lit on the other PC while you do, it cannot be turned off. A click on it stops the viewing.\n\n"
+     "• Somebody has to be logged in, and the PC needs GNOME\n"
+     "• If it has several screens, switch with the button at the top right\n"
+     "• Full screen with F11, back and close with Esc\n\n"
+     "The pictures come over the SSH connection, nothing is stored."),
     ("Permissions on the PCs",
      "Viewing works with a normal user. Updates, software and restarts need administrator rights. "
      "FamilyTux then asks for that user's password and only remembers it until you close the app.\n\n"

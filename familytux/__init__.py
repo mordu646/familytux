@@ -1,3 +1,3 @@
 """FamilyTux: die Linux-PCs der Familie über SSH pflegen, ohne Agenten."""
-__version__ = "0.5.1"
+__version__ = "0.6.0"
 APP_ID = "bid.mordulab.FamilyTux"

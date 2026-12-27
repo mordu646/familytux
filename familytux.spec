@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.5.1
+Version:        0.6.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -32,6 +32,9 @@ Requires:       openssh-clients
 Requires:       polkit
 Recommends:     openssh-server
 Recommends:     avahi
+# Viewing the screen of this PC (already part of Fedora Workstation)
+Recommends:     pipewire-gstreamer
+Recommends:     gstreamer1-plugins-good
 Recommends:     nss-mdns
 Requires:       hicolor-icon-theme
 # Encrypted backups, and uploading them to a cloud
@@ -97,6 +100,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.6.0-1
+- View the screen of another PC, always with a visible sign there
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.5.1-1
 - Children ask for 15 instead of 30 more minutes
 

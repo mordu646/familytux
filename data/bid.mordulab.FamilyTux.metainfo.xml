@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.6.0" date="2026-12-27">
+      <description>
+        <p>View the screen of another PC at the press of a button. GNOME shows an orange sign there as long as you watch, and a click on it stops the viewing.</p>
+        <p xml:lang="de">Auf Knopfdruck auf den Bildschirm eines anderen PCs schauen. GNOME zeigt dort ein oranges Zeichen, solange du zusiehst, und ein Klick darauf beendet den Blick.</p>
+      </description>
+    </release>
     <release version="0.5.1" date="2026-12-27">
       <description>
         <p>Children now ask for 15 instead of 30 more minutes.</p>

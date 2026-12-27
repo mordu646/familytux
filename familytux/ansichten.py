@@ -13,6 +13,7 @@ from .sicherungsseite import Sicherungsseite
 from .storeseite import Storeseite
 from .verbindung import Fehler
 from .waechter import TAKT_FERN, im_hintergrund
+from . import blickfenster
 from .werkzeuge import knopf
 from .zeitseite import Zeitseite
 
@@ -242,8 +243,9 @@ class ServerSeite(Adw.NavigationPage):
         kopf.pack_start(name)
         unten = Adw.ViewSwitcherBar(stack=self.reiter)
         self.aus = knopf("system-reboot-symbolic", tr("PC neu starten"), lambda: fenster.neustart_fragen(b))
+        self.blick = knopf("view-reveal-symbolic", tr("Auf den Bildschirm schauen"), lambda: blickfenster.oeffnen(fenster, b))
         self.werkzeuge = [
-            [knopf("utilities-terminal-symbolic", tr("Terminal öffnen"), lambda: fenster.terminal(b)),
+            [self.blick, knopf("utilities-terminal-symbolic", tr("Terminal öffnen"), lambda: fenster.terminal(b)),
              knopf("view-refresh-symbolic", tr("Neu abfragen"), aktion="win.auffrischen"), self.aus],
             [knopf("document-edit-symbolic", tr("Bearbeiten …"), lambda: fenster.bearbeiten(b)),
              knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
@@ -428,6 +430,7 @@ class ServerSeite(Adw.NavigationPage):
         self._kurven_zeigen()
         self.sicherung.zeigen()
         self.zeit.zeigen()
+        self.blick.set_sensitive(b.status == "online")
         z = self.zeilen
         if m:
             leeren(self.platten)

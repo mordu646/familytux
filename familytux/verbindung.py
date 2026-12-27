@@ -197,6 +197,16 @@ class SSH:
             raise deuten(p.stderr)
         return p.stdout
 
+    def blick(self, server, nummer):
+        """Startet die Übertragung des Bildschirms. Wer sie liest und beendet, steht in blick.py."""
+        p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            p.stdin.write(self._eingabe(server, skripte.blick(nummer)).encode())
+            p.stdin.close()
+        except BrokenPipeError:     # ssh kam nicht durch, die Meldung steht in stderr
+            pass
+        return p
+
     def ablegen(self, server, roh, summe):
         """Legt eine Datei in einem neuen Ordner auf dem PC ab und liefert dessen Pfad."""
         try:

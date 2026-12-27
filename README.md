@@ -21,6 +21,7 @@ FamilyTux itself needs no service on the other PCs. Only if you set up screen ti
 - **Clean up and restart:** says who is at the screen, and warns if a new kernel lacks the Wi-Fi driver
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Screen time for children:** a daily limit, allowed times, bonus time, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
+- **View the screen:** at the press of a button, over SSH and without an extra service. GNOME always shows an orange sign on the other PC
 - **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now.
@@ -29,7 +30,6 @@ It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblu
 
 ## Planned
 
-- A look at the screen at the press of a button, always with a visible sign on the other PC
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
 
 ## Try it
@@ -69,6 +69,12 @@ On the page of a PC, open the **Time** tab, click **Set up screen time …** and
 If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. Have a look: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/child.png" width="300" alt="The window on the child's PC with the time left">
+
+## View the screen
+
+![The screen of the child's PC in the demo](docs/screenshots/view.png)
+
+On the page of a PC, click the eye on the left. You see the screen as long as the window is open, but you cannot control it. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
 
 ## Dedication
 

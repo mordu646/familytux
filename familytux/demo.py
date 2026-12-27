@@ -1,6 +1,8 @@
 """Vier erfundene PCs für `familytux --demo`. Hier wird nichts verbunden und nichts ausgeführt."""
 import math
 import random
+import subprocess
+import sys
 import re
 import time
 from collections import Counter
@@ -78,6 +80,32 @@ APPS = [        # Kennung, Name, Bereich, Alter, für Kinder, Pakete, Flatpak, B
 def ablauf():
     """Ablaufdatum wie von openssl, demnächst"""
     return time.strftime("%b %d %H:%M:%S %Y", time.gmtime(time.time() + 86400 * 48.5))
+
+
+BLICK = """
+import cairo, io, json, math, sys, time
+from gi.repository import GdkPixbuf
+print(json.dumps({"monitore": 2, "nummer": int(sys.argv[1])}), flush=True)
+b, h, t, zweiter = 1280, 720, 0, sys.argv[1] == "1"
+while True:
+    f = cairo.ImageSurface(cairo.FORMAT_RGB24, b, h)
+    c = cairo.Context(f)
+    c.set_source_rgb(*((.36, .27, .55) if zweiter else (.12, .36, .62))); c.paint()
+    c.set_source_rgb(0, 0, 0); c.rectangle(0, 0, b, 32); c.fill()
+    c.set_source_rgb(1, .47, 0); c.arc(b - 120, 16, 11, math.pi / 2, 3 * math.pi / 2); c.arc(b - 90, 16, 11, -math.pi / 2, math.pi / 2); c.fill()
+    c.set_source_rgb(1, 1, 1); c.select_font_face("sans-serif", 0, 1); c.set_font_size(15); c.move_to(b / 2 - 20, 21); c.show_text(time.strftime("%H:%M"))
+    c.set_source_rgb(.98, .98, .98); c.rectangle(200, 110, 880, 500); c.fill()
+    c.set_source_rgb(.45, .8, .95); c.rectangle(220, 160, 840, 430); c.fill()
+    c.set_source_rgb(.35, .7, .3); c.rectangle(220, 500, 840, 90); c.fill()
+    x, y = 260 + t * 9 % 740, 470 - abs(math.sin(t / 5)) * 150
+    c.set_source_rgb(.1, .1, .12); c.save(); c.translate(x, y); c.scale(28, 36); c.arc(0, 0, 1, 0, 7); c.restore(); c.fill()
+    c.set_source_rgb(1, 1, 1); c.save(); c.translate(x, y + 8); c.scale(17, 24); c.arc(0, 0, 1, 0, 7); c.restore(); c.fill()
+    c.set_source_rgb(1, .7, .1); c.move_to(x - 6, y - 12); c.line_to(x + 6, y - 12); c.line_to(x, y - 2); c.fill()
+    f.flush(); p = io.BytesIO(); f.write_to_png(p)
+    l = GdkPixbuf.PixbufLoader(); l.write(p.getvalue()); l.close()
+    sys.stdout.buffer.write(l.get_pixbuf().save_to_bufferv("jpeg", ["quality"], ["80"])[1]); sys.stdout.buffer.flush()
+    t += 1; time.sleep(.125)
+"""
 
 
 class Demo:
@@ -257,6 +285,11 @@ class Demo:
     def erreichbar(self, server):
         self._da(server)
         return random.uniform(.6, 3), "LAN"
+
+    def blick(self, server, nummer):
+        """Ein gemalter Bildschirm, auf dem sich etwas bewegt."""
+        self._da(server)
+        return subprocess.Popen([sys.executable, "-c", BLICK, str(nummer)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def terminal(self, server):
         raise Fehler(tr("In der Demo gibt es kein Terminal."))

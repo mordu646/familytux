@@ -16,6 +16,8 @@ CSS = """
 .marke.schlecht { background: alpha(var(--error-bg-color), .22); }
 progressbar.voll > trough > progress { background: var(--warning-bg-color); }
 progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
+.blickvoll { background: black; }
+.blickzeichen { background: #ff7800; color: white; border-radius: 99px; padding: 8px 16px; }
 .restzahl { font-size: 56px; font-weight: 800; }
 .saeule { background: var(--accent-bg-color); border-radius: 4px 4px 0 0; }
 .koppelcode { font-family: monospace; font-size: 40px; font-weight: 800; letter-spacing: 3px; }

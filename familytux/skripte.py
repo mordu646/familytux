@@ -8,6 +8,7 @@ Programme aus Flatpak kommen bei beiden dazu, aber nur die systemweit installier
 """
 import re
 import shlex
+from pathlib import Path
 
 # Alle paar Sekunden: nur /proc und df, ohne sudo.
 METRIKEN = r"""
@@ -180,6 +181,23 @@ def zeit_einrichten(ort, konto, schluessel, abriegeln, admin_weg):
     return _ROOT + f"""
 als_root {o}/agent setup -user {shlex.quote(konto)} -key {shlex.quote(schluessel)} {wahl} >{o}/aus 2>&1 || {{ rc=$?; tail -n 1 {o}/aus | sed 's|^[0-9/]* [0-9:]* ||' >&2; rm -rf {o}; exit $rc; }}
 cat {o}/aus; rm -rf {o}
+"""
+
+
+# --- Blick auf den Bildschirm ---
+def blick(nummer):
+    """Sucht die Sitzung, die gerade zu sehen ist, und startet darin blick_helfer.py als ihr Benutzer."""
+    helfer = Path(__file__).with_name("blick_helfer.py").read_text()
+    return _ROOT + f"""
+helfer={shlex.quote(helfer)}
+for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{{ print $1 }}'); do
+    s=$(loginctl show-session "$i" -p Name -p User -p Class -p Type -p Active 2>/dev/null)
+    echo "$s" | grep -qx Class=user && echo "$s" | grep -qx Active=yes && echo "$s" | grep -qxE 'Type=(wayland|x11)' || continue
+    wer=$(echo "$s" | sed -n 's/^Name=//p'); nr=$(echo "$s" | sed -n 's/^User=//p')
+    als_root runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus /usr/bin/python3 -I -c "$helfer" {int(nummer)}
+    exit $?
+done
+echo '{{"fehler": "niemand"}}'
 """
 
 
