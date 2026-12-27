@@ -15,6 +15,7 @@ KUERZEL = {
     "win.auffrischen": ("F5", "Neu abfragen"),
     "win.suchen": ("<Control>u", "Überall nach Updates suchen"),
     "win.sammeln": ("<Control>m", "Mehrere PCs auf einmal"),
+    "win.gruppen": ("<Control>g", "Gruppen"),
     "win.zurueck": ("<Alt>Left", "Zurück"),
     "win.hilfe": ("F1", "Anleitung"),
     "win.kuerzel": ("<Control>question", "Tastenkürzel"),
@@ -41,6 +42,7 @@ def _wahl(aktion, *paare):
 def einstellungen():
     m = Gio.Menu()
     _abschnitt(m, (tr("Darstellung"), _wahl("win.farbe", (tr("Automatisch"), "auto"), (tr("Hell"), "hell"), (tr("Dunkel"), "dunkel"))),
+               (tr("Größe der Leiste"), _wahl("win.leiste", (tr("Klein"), "klein"), (tr("Mittel"), "mittel"), (tr("Groß"), "gross"))),
                (tr("Sprache"), _wahl("win.sprache", ("Deutsch", "de"), ("English", "en"))), (tr("Benachrichtigungen"), "win.benachrichtigen"))
     return m
 
@@ -97,7 +99,7 @@ def ueber():
     for titel, inhalt in (
             (tr("Wofür ist das?"), tr("Die Linux-PCs der Familie von einem Platz aus pflegen: Zustand, Updates, Software und Sicherungen. "
                                       "Ohne Agenten, nur mit SSH und den Schlüsseln dieses Geräts.")),
-            (tr("Widmung"), tr("Gewidmet Pac für Tuxync, das den Funken gezündet hat, und Woitzi für Hearthguard, das zeigt, wie "
+            (tr("Widmung"), tr("Gewidmet pacmanics für Tuxync, das den Funken gezündet hat, und Woitzi für Hearthguard, das zeigt, wie "
                                "Kinderschutz unter Linux geht. Danke, dass ihr euren Code teilt.")),
             (tr("Gebaut mit"), "Python 3\nGTK 4 / Libadwaita (PyGObject)\nOpenSSH"),
             (tr("Lizenz"), "GNU GPL 3.0\n(c) 2026 mordu\n\n" + tr("Enthält Kleeblatt (MIT License, (c) 2026 mordu).")),
@@ -108,6 +110,14 @@ def ueber():
             k = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text=tr("Kopieren"), valign=Gtk.Align.CENTER, css_classes=["flat"])
             k.connect("clicked", lambda b: (b.get_clipboard().set(info), b.activate_action("win.melden", GLib.Variant("s", tr("Kopiert.")))))
             z.add_suffix(k)
+        if titel == tr("Widmung"):
+            z.set_expanded(True)
+            for wer, was in (("pacmanics", "tuxync"), ("Woitzi", "hearthguard")):
+                adresse = f"https://github.com/{wer}/{was}"
+                v = Adw.ActionRow(title=wer, subtitle=adresse.removeprefix("https://"), activatable=True)
+                v.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
+                v.connect("activated", lambda r, a=adresse: Gtk.UriLauncher(uri=a).launch(r.get_root(), None, None))
+                z.add_row(v)
         liste.append(z)
     box.append(liste)
     return _dialog(tr("Über FamilyTux"), box, 420, 600)

@@ -26,7 +26,8 @@ DE = [
      "• Nach Updates suchen: lädt die Paketlisten neu\n"
      "• Updates installieren: der Normalfall, auch für Flatpak-Programme\n"
      "• Updates mit Paket-Entfernung (nur Debian und Ubuntu): nur nötig, wenn danach noch etwas offen bleibt\n\n"
-     "Vor dem Installieren siehst du, was neu dazukommt oder entfernt wird. Bricht die Verbindung ab, "
+     "Vor dem Installieren siehst du, was neu dazukommt oder entfernt wird. „Im Hintergrund weiter“ schließt das Fenster, "
+     "der Vorgang steht dann unten und du kannst weiterarbeiten. Bricht die Verbindung ab, "
      "läuft der Vorgang auf dem PC weiter. Deine geänderten Konfigurationsdateien bleiben erhalten.\n\n"
      "Aufräumen entfernt Pakete, die nichts mehr braucht, zum Beispiel alte Kernel, und löscht heruntergeladene "
      "Paketdateien. Auch hier siehst du vorher, was wegfällt.\n\n"
@@ -43,7 +44,7 @@ DE = [
      "„Installiert“ listet alles auf, was schon da ist, und findet über „Paket hinzufügen …“ auch Pakete ohne eigenes Fenster. Der Papierkorb entfernt, was jemand selbst installiert hat. Vorher siehst du immer, was noch mitkommt oder mitgeht.\n\n"
      "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, sieht FamilyTux nicht."),
     ("Mehrere PCs auf einmal",
-     "Trag bei den PCs eine Gruppe ein, zum Beispiel Familie. In der Übersicht kannst du dann danach filtern.\n\n"
+     "Über den Knopf „Gruppen“ links in der Leiste legst du Gruppen an, zum Beispiel Familie, und hakst an, welche PCs dazugehören. In der Übersicht kannst du dann danach filtern.\n\n"
      "Strg+M öffnet die Sammelaktion: Updates suchen oder installieren, ein Programm installieren, neu starten. Höchstens vier PCs "
      "sind gleichzeitig dran. Mit „Erst einer, dann der Rest“ geht es erst weiter, wenn der erste PC es geschafft hat. "
      "Beim Neustart werden PCs ausgelassen, an denen gerade jemand sitzt."),
@@ -96,7 +97,7 @@ DE = [
      "• Grafikfehler: mit GSK_RENDERER=cairo starten"),
     ("Dateien und Pfade",
      "~/.config/familytux/server.json – Geräteliste\n"
-     "~/.config/familytux/einstellungen.json – Sprache und Darstellung\n"
+     "~/.config/familytux/einstellungen.json – Sprache, Darstellung und Größe der Leiste\n"
      "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
      "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
      "~/.local/state/familytux/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
@@ -125,7 +126,8 @@ EN = [
      "• Check for updates: reloads the package lists\n"
      "• Install updates: the normal case, also for Flatpak apps\n"
      "• Updates with package removal (Debian and Ubuntu only): only needed if something is still open afterwards\n\n"
-     "Before installing you see what gets added or removed. If the connection drops, "
+     "Before installing you see what gets added or removed. “Continue in background” closes the window, "
+     "the task then sits at the bottom and you can carry on. If the connection drops, "
      "the task keeps running on the PC. Your changed configuration files are kept.\n\n"
      "Clean up removes packages nothing needs any more, such as old kernels, and deletes downloaded package files. "
      "Here too you see beforehand what goes.\n\n"
@@ -142,7 +144,7 @@ EN = [
      "“Installed” lists what is already there, and “Add package …” also finds packages without a window. The bin removes what someone installed on purpose. You always see beforehand what else comes or goes.\n\n"
      "FamilyTux does not see Flatpak apps that a user installed only for themselves."),
     ("Several PCs at once",
-     "Give your PCs a group, for example Family. You can then filter the overview by it.\n\n"
+     "The “Groups” button in the toolbar on the left creates groups, for example Family, and lets you tick the PCs in them. You can then filter the overview by it.\n\n"
      "Ctrl+M opens the action for several PCs: check for or install updates, install a program, restart. At most four PCs "
      "run at the same time. With “One first, then the rest”, the others only start once the first PC has succeeded. "
      "Restarting skips PCs with someone at the screen."),
@@ -196,7 +198,7 @@ EN = [
      "• Rendering glitches: start with GSK_RENDERER=cairo"),
     ("Files and paths",
      "~/.config/familytux/server.json – PC list\n"
-     "~/.config/familytux/einstellungen.json – language and appearance\n"
+     "~/.config/familytux/einstellungen.json – language, appearance and toolbar size\n"
      "~/.config/familytux/sicherung.json – backup folders and destination\n"
      "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"
      "~/.local/state/familytux/verlauf.db – history of readings, 90 days at most\n"

@@ -25,9 +25,9 @@ It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblu
 
 ## Planned
 
-- Screen time for children through [Hearthguard](https://github.com/Woitzi/hearthguard)
+- Screen time for children through [Hearthguard](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi)
 - A look at the screen at the press of a button, always with a visible sign on the other PC
-- Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync)
+- Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
 
 ## Try it
 
@@ -50,7 +50,7 @@ For updates, software and restarts, FamilyTux asks for that user's password once
 
 ## Dedication
 
-To **Pac** for Tuxync, which lit the spark, and to **Woitzi** for Hearthguard, which shows how parental controls work on Linux. Thank you for sharing your code.
+To **[pacmanics](https://github.com/pacmanics)** for [Tuxync](https://github.com/pacmanics/tuxync), which lit the spark, and to **[Woitzi](https://github.com/Woitzi)** for [Hearthguard](https://github.com/Woitzi/hearthguard), which shows how parental controls work on Linux. Thank you for sharing your code.
 
 ## License
 

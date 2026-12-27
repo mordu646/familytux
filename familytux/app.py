@@ -17,6 +17,8 @@ from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noq
 from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
+from .hintergrund import Hintergrundleiste  # noqa: E402
+from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
@@ -57,8 +59,10 @@ class Fenster(Adw.ApplicationWindow):
         self.hinweise = Adw.ToastOverlay(child=self.nav)
         self.hinweise.set_vexpand(True)
         self.leisten = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.hintergrund = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         rechts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         rechts.append(self.hinweise)
+        rechts.append(self.hintergrund)
         rechts.append(self.leisten)
         self.werkzeuge = Werkzeugleiste()
         alles = Gtk.Box()
@@ -68,8 +72,9 @@ class Fenster(Adw.ApplicationWindow):
 
         kopf = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="FamilyTux", subtitle=tr("Demo, keine echten PCs") if demo else ""))
         self.sammelknopf = knopf("view-grid-symbolic", tr("Mehrere PCs auf einmal"), aktion="win.sammeln")
+        self.gruppenknopf = knopf("system-users-symbolic", tr("Gruppen"), aktion="win.gruppen")
         self.startknoepfe = [
-            [knopf("list-add-symbolic", tr("PC hinzufügen"), aktion="win.neu"), self.sammelknopf],
+            [knopf("list-add-symbolic", tr("PC hinzufügen"), aktion="win.neu"), self.gruppenknopf, self.sammelknopf],
             [knopf("software-update-available-symbolic", tr("Überall nach Updates suchen"), aktion="win.suchen"),
              knopf("view-refresh-symbolic", tr("Alle neu abfragen"), aktion="win.auffrischen")],
             [knopf("document-open-symbolic", tr("Geräteliste importieren …"), aktion="win.importieren"),
@@ -195,6 +200,10 @@ class Fenster(Adw.ApplicationWindow):
         if not self.is_active() and not self._schluss:
             self._benachrichtigen("sicherung-" + sicherung.schluessel(server), titel, inhalt)
 
+    def aktion_zu_ende(self, titel, inhalt):
+        if not self.is_active() and not self._schluss:
+            self._benachrichtigen("aktion-" + titel, titel, inhalt)
+
     def _benachrichtigen(self, kennung, titel, inhalt):
         if self.ssh.demo or not i18n.melden():
             return
@@ -210,7 +219,7 @@ class Fenster(Adw.ApplicationWindow):
                 ("neu", lambda: self.bearbeiten(None)), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln),
                 ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
-                ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen)):
+                ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten)):
             a = Gio.SimpleAction(name=name)
             a.connect("activate", lambda _a, _p, tun=tun: tun())
             self.add_action(a)
@@ -220,10 +229,15 @@ class Fenster(Adw.ApplicationWindow):
         a = Gio.SimpleAction.new_stateful("benachrichtigen", None, GLib.Variant("b", i18n.melden()))
         a.connect("change-state", lambda a, w: (a.set_state(w), i18n.merken(melden=w.get_boolean())))
         self.add_action(a)
-        for name, wert, tun in (("farbe", i18n.farbe(), self._farbe), ("sprache", i18n.sprache(), self._sprache)):
+        for name, wert, tun in (("farbe", i18n.farbe(), self._farbe), ("leiste", i18n.leiste(), self._leiste), ("sprache", i18n.sprache(), self._sprache)):
             a = Gio.SimpleAction.new_stateful(name, GLib.VariantType("s"), GLib.Variant("s", wert))
             a.connect("activate", tun)
             self.add_action(a)
+
+    def _leiste(self, aktion, wert):
+        aktion.set_state(wert)
+        i18n.merken(leiste=wert.get_string())
+        self.werkzeuge.groesse(wert.get_string())
 
     def _farbe(self, aktion, wert):
         aktion.set_state(wert)
@@ -379,22 +393,29 @@ class Fenster(Adw.ApplicationWindow):
         self.melden(tr("{} PCs übernommen, {} schon vorhanden.").format(len(neu), len(liste) - len(neu)))
 
     def _karten_bauen(self):
-        gruppen = sorted({b.server.gruppe for b in self.beobachter if b.server.gruppe}, key=str.lower)
-        if self.gruppe not in gruppen:
+        namen = list(verbindung.gruppen([b.server for b in self.beobachter]))
+        if self.gruppe not in namen:
             self.gruppe = ""
         leeren(self.gruppenleiste)
-        if gruppen:
+        if namen:
             schalter = Adw.ToggleGroup()
             schalter.add(Adw.Toggle(name="alle", label=tr("Alle")))
-            for i, g in enumerate(gruppen):
+            for i, g in enumerate(namen):
                 schalter.add(Adw.Toggle(name=str(i), label=g))
-            schalter.set_active_name(str(gruppen.index(self.gruppe)) if self.gruppe else "alle")
+            schalter.set_active_name(str(namen.index(self.gruppe)) if self.gruppe else "alle")
             schalter.connect("notify::active-name", lambda s, _p: self._gruppe_waehlen(
-                "" if s.get_active_name() == "alle" else gruppen[int(s.get_active_name())]))
+                "" if s.get_active_name() == "alle" else namen[int(s.get_active_name())]))
             self.gruppenleiste.append(schalter)
-        self.gruppenleiste.set_visible(bool(gruppen))
+        self.gruppenleiste.set_visible(bool(namen))
         self.sammelknopf.set_visible(len(self.beobachter) > 1)
         self._karten_fuellen()
+
+    def gruppen_verwalten(self):
+        def setzen(neu):
+            for b, g in zip(self.beobachter, neu):
+                b.server.gruppe = g         # nur ein Etikett, die Verbindung läuft weiter
+            self._sichern()
+        Gruppendialog(lambda: [b.server for b in self.beobachter], setzen).present(self)
 
     def _gruppe_waehlen(self, gruppe):
         self.gruppe = gruppe
@@ -553,8 +574,14 @@ class Fenster(Adw.ApplicationWindow):
             return
         self.vorgang(b, {"listen": tr("Sucht Updates …"), "aufraeumen": tr("Räumt auf …"), "installieren": tr("Installiert …"),
                          "entfernen": tr("Entfernt …")}.get(name, tr("Installiert Updates …")))
-        p = Protokoll(f"{tr(TITEL[name])}: {b.server.name}")
+        titel = f"{tr(TITEL[name])}: {b.server.name}"
+        p = Protokoll(titel)
+        leiste = Hintergrundleiste(self, p, titel)
         p.present(self)
+
+        def zeile(z):
+            p.zeile(z)
+            leiste.stand(z)
 
         def fertig(t, fehler):
             self.vorgang(b, "")
@@ -566,8 +593,10 @@ class Fenster(Adw.ApplicationWindow):
                 seite.software_veraltet()
             t = str(fehler) if fehler else t
             p.fertig(t)
+            leiste.fertig(t, not fehler)
             self.melden(f"{b.server.name}: {t}")
-        im_hintergrund(lambda: sammeln.paketaktion(self.ssh, b, name, was, art, lambda z: GLib.idle_add(lambda: p.zeile(z) and False)), fertig)
+            self.aktion_zu_ende(titel, t)
+        im_hintergrund(lambda: sammeln.paketaktion(self.ssh, b, name, was, art, lambda z: GLib.idle_add(lambda: zeile(z) and False)), fertig)
 
     def paketsuche(self, b, installiert, begriff=""):
         if b.vorgang or not b.system:

@@ -25,9 +25,9 @@ Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silve
 
 ## Geplant
 
-- Bildschirmzeit für Kinder über [Hearthguard](https://github.com/Woitzi/hearthguard)
+- Bildschirmzeit für Kinder über [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
 - Blick auf den Bildschirm auf Knopfdruck, immer mit sichtbarem Zeichen auf dem anderen PC
-- Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync)
+- Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
 
 ## Ausprobieren
 
@@ -50,7 +50,7 @@ Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort die
 
 ## Widmung
 
-Für **Pac** und Tuxync, das den Funken gezündet hat, und für **Woitzi** und Hearthguard, das zeigt, wie Kinderschutz unter Linux geht. Danke, dass ihr euren Code teilt.
+Für **[pacmanics](https://github.com/pacmanics)** und [Tuxync](https://github.com/pacmanics/tuxync), das den Funken gezündet hat, und für **[Woitzi](https://github.com/Woitzi)** und [Hearthguard](https://github.com/Woitzi/hearthguard), das zeigt, wie Kinderschutz unter Linux geht. Danke, dass ihr euren Code teilt.
 
 ## Lizenz
 

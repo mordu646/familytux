@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.2" date="2026-12-27">
+      <description>
+        <p>The toolbar is larger, and its size can be set to small, medium or large. A new button creates groups and assigns PCs to them. Running tasks can continue in the background.</p>
+        <p xml:lang="de">Die Leiste ist größer, und ihre Größe lässt sich auf klein, mittel oder groß stellen. Ein neuer Knopf legt Gruppen an und ordnet PCs zu. Laufende Aktionen lassen sich in den Hintergrund schicken.</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-27">
       <description>
         <p>The RPM now brings everything the app needs to start. The store says why it is empty when a PC is offline.</p>

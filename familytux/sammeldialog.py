@@ -5,6 +5,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from . import sammeln
 from .bausteine import leeren, text
+from .hintergrund import Hintergrundleiste, knopf
 from .i18n import tr
 
 AKTIONEN = (("listen", "Nach Updates suchen"), ("upgrade", "Updates installieren"), ("installieren", "Programm installieren"),
@@ -57,11 +58,17 @@ class Sammeldialog(Adw.Dialog):
         self.hinweisgruppe = h
         seite.add(h)
         seite.add(self.pcs)
-        self.knopf = Gtk.Button(css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER, margin_top=10, margin_bottom=14)
+        self.knopf = Gtk.Button(css_classes=["pill", "suggested-action"], valign=Gtk.Align.CENTER)
         self.knopf.connect("clicked", lambda _k: self._klick())
         ansicht = Adw.ToolbarView(content=seite)
         ansicht.add_top_bar(Adw.HeaderBar())
-        ansicht.add_bottom_bar(self.knopf)
+        self.weiter = knopf(self)
+        self.weiter.add_css_class("pill")
+        self.weiter.set_visible(False)
+        unten = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER, margin_top=10, margin_bottom=14)
+        unten.append(self.knopf)
+        unten.append(self.weiter)
+        ansicht.add_bottom_bar(unten)
         self.set_child(ansicht)
         self._pruefen()
 
@@ -130,6 +137,8 @@ class Sammeldialog(Adw.Dialog):
         for b in liste:
             self.fenster.vorgang(b, titel + " …")
         self.fenster.sammellaeufe.add(self.lauf)
+        self.leiste = Hintergrundleiste(self.fenster, self, titel)
+        self.weiter.set_visible(True)
         self.knopf.set_label(tr("Nach den laufenden anhalten"))
         self.knopf.remove_css_class("suggested-action")
         self.knopf.set_sensitive(True)
@@ -143,12 +152,17 @@ class Sammeldialog(Adw.Dialog):
         if stand != sammeln.LAEUFT:
             self.fenster.vorgang(b, "")
             b.auffrischen()
+        alle = list(self.lauf.stand.values())
+        self.leiste.stand(tr("{} von {} PCs fertig").format(sum(s not in (sammeln.WARTET, sammeln.LAEUFT) for s in alle), len(alle)))
 
     def _fertig(self, titel):
         self.fenster.sammellaeufe.discard(self.lauf)
         stand = list(self.lauf.stand.values())
         t = tr("{}: {} von {} geklappt.").format(titel, stand.count(sammeln.FERTIG), len(stand))
         self.fenster.melden(t)
+        self.leiste.fertig(t, stand.count(sammeln.FERTIG) == len(stand))
+        self.fenster.aktion_zu_ende(titel, t)
+        self.weiter.set_visible(False)
         self.hinweis.set_label(t)
         self.hinweisgruppe.set_visible(True)
         self.knopf.set_visible(False)

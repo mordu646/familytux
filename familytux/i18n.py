@@ -223,13 +223,18 @@ EN = {
     "„{}“ neu starten?": "Restart “{}”?", "Neu starten": "Restart", "Startet neu …": "Restarting …",
     "{} startet neu.": "{} is restarting.", "Der PC ist für kurze Zeit nicht erreichbar.":
         "The PC will be unreachable for a short time.",
-    "Läuft … Du kannst das Fenster schließen, der Vorgang geht weiter.": "Running … You can close this window, the task continues.",
+    "Im Hintergrund weiter": "Continue in background", "Anzeigen": "Show", "{} von {} PCs fertig": "{} of {} PCs done",
     "Gerade ist kein PC bereit.": "No PC is ready right now.",
     "Suche nach Updates abgeschlossen.": "Finished checking for updates.",
     "Suche nach Updates fehlgeschlagen bei: {}": "Checking for updates failed on: {}",
     # Menü
     "PC hinzufügen …": "Add PC …", "Überall nach Updates suchen": "Check all for updates",
     "Geräteliste exportieren …": "Export PC list …", "Geräteliste importieren …": "Import PC list …",
+    "Gruppen": "Groups", "Neue Gruppe …": "New group …", "Neue Gruppe": "New group", "Name, zum Beispiel Familie": "Name, for example Family",
+    "Nach Gruppen kannst du die Übersicht filtern und Sammelaktionen starten.": "You can filter the overview by group and start actions for a whole group.",
+    "Trag zuerst einen PC ein.": "Add a PC first.", "Bisher in „{}“": "Currently in “{}”",
+    "Gruppe auflösen, die PCs bleiben": "Dissolve the group, the PCs stay",
+    "Größe der Leiste": "Toolbar size", "Klein": "Small", "Mittel": "Medium", "Groß": "Large",
     "Darstellung": "Appearance", "Automatisch": "Automatic", "Hell": "Light", "Dunkel": "Dark", "Sprache": "Language",
     "Tastenkürzel": "Keyboard shortcuts", "Anleitung": "Guide", "Über FamilyTux": "About FamilyTux",
     "Geräteliste exportiert. Sie enthält Adressen, aber keine Schlüssel.": "PC list exported. It contains addresses, but no keys.",
@@ -246,9 +251,9 @@ EN = {
         "Look after the family's Linux PCs from one place: health, updates, software and backups. "
         "No agents, just SSH and this device's keys.",
     "Widmung": "Dedication",
-    "Gewidmet Pac für Tuxync, das den Funken gezündet hat, und Woitzi für Hearthguard, das zeigt, wie "
+    "Gewidmet pacmanics für Tuxync, das den Funken gezündet hat, und Woitzi für Hearthguard, das zeigt, wie "
     "Kinderschutz unter Linux geht. Danke, dass ihr euren Code teilt.":
-        "Dedicated to Pac for Tuxync, which lit the spark, and to Woitzi for Hearthguard, which shows how "
+        "Dedicated to pacmanics for Tuxync, which lit the spark, and to Woitzi for Hearthguard, which shows how "
         "parental controls work on Linux. Thank you for sharing your code.",
     "Enthält Kleeblatt (MIT License, (c) 2026 mordu).": "Contains Kleeblatt (MIT License, (c) 2026 mordu).",
     # PC-Dialog
@@ -376,6 +381,11 @@ def sprache():
         return s
     umgebung = next((os.environ[k] for k in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(k)), "")
     return "de" if umgebung.lower().startswith("de") else "en"
+
+
+def leiste():
+    g = _werte.get("leiste")
+    return g if g in ("klein", "mittel", "gross") else "mittel"
 
 
 def farbe():

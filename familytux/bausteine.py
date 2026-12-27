@@ -18,7 +18,10 @@ progressbar.voll > trough > progress { background: var(--warning-bg-color); }
 progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
 .leiste { padding: 8px 12px; border-top: 1px solid alpha(currentColor, .15); }
 .werkzeugleiste { padding: 8px 6px; border-right: 1px solid alpha(currentColor, .12); background: var(--headerbar-bg-color); }
-.werkzeugleiste button { min-width: 36px; min-height: 36px; padding: 0; }
+.werkzeugleiste button { padding: 0; }
+.werkzeugleiste.klein button { min-width: 36px; min-height: 36px; -gtk-icon-size: 16px; }
+.werkzeugleiste.mittel button { min-width: 46px; min-height: 46px; -gtk-icon-size: 24px; }
+.werkzeugleiste.gross button { min-width: 58px; min-height: 58px; -gtk-icon-size: 32px; }
 .appkachel { padding: 14px; }
 .appknopf { padding: 0; font-weight: normal; }
 .appgitter { background: none; padding: 6px 12px 18px 12px; }

@@ -55,6 +55,17 @@ class Server:
         return a + ["--", self.adresse]
 
 
+def gruppen(server):
+    """{Name: [PCs]}, nach Namen sortiert"""
+    namen = sorted({s.gruppe for s in server if s.gruppe}, key=str.lower)
+    return {n: [s for s in server if s.gruppe == n] for n in namen}
+
+
+def zuordnen(server, alt, neu, drin):
+    """Neue Gruppe für jeden PC. alt: bisheriger Name der Gruppe oder leer, neu: ihr Name, drin: ein Haken je PC"""
+    return [neu if d else "" if alt and s.gruppe == alt else s.gruppe for s, d in zip(server, drin)]
+
+
 def laden():
     try:
         return [Server(**s) for s in json.loads(SERVERLISTE.read_text())]

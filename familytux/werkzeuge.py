@@ -1,7 +1,7 @@
 """Die Werkzeugleiste am linken Rand. Was ein Knopf tut, steht im Hinweis, der beim Darüberfahren erscheint."""
 from gi.repository import Gtk
 
-from . import menue
+from . import i18n, menue
 from .bausteine import leeren
 from .i18n import tr
 
@@ -21,7 +21,7 @@ def knopf(symbol, hinweis, tun=None, aktion=""):
 
 class Werkzeugleiste(Gtk.Box):
     def __init__(self):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, css_classes=["werkzeugleiste"])
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, css_classes=["werkzeugleiste", i18n.leiste()])
         self.oben = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         unten = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
         for k in (knopf("drive-harddisk-symbolic", tr("Sicherungen"), aktion="win.sicherungen"),
@@ -38,6 +38,9 @@ class Werkzeugleiste(Gtk.Box):
         innen.append(unten)
         self.append(Gtk.ScrolledWindow(child=innen, hscrollbar_policy=Gtk.PolicyType.NEVER, vscrollbar_policy=Gtk.PolicyType.EXTERNAL,
                                        vexpand=True))
+
+    def groesse(self, name):
+        self.set_css_classes(["werkzeugleiste", name])
 
     def setzen(self, gruppen):
         """gruppen: Listen von Knöpfen, dazwischen kommt ein Strich"""

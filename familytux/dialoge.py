@@ -1,7 +1,7 @@
 """PC eintragen, Passwort abfragen, Software suchen und Protokoll einer laufenden Aktion."""
 from gi.repository import Adw, GLib, Gtk
 
-from . import auswertung, skripte
+from . import auswertung, hintergrund, skripte
 from .bausteine import leeren, marke, text
 from .i18n import tr
 from .verbindung import Server, config_hosts
@@ -80,10 +80,12 @@ class Protokoll(Adw.Dialog):
                                  wrap_mode=Gtk.WrapMode.WORD_CHAR, css_classes=["protokoll"])
         self.roll = Gtk.ScrolledWindow(child=self.feld, vexpand=True)
         self.kreisel = Adw.Spinner()
-        self.status = text(tr("Läuft … Du kannst das Fenster schließen, der Vorgang geht weiter."), wrap=True, hexpand=True)
+        self.status = text(tr("Läuft …"), wrap=True, hexpand=True)
         fuss = Gtk.Box(spacing=10, margin_start=16, margin_end=16, margin_top=10, margin_bottom=10)
         fuss.append(self.kreisel)
         fuss.append(self.status)
+        self.weiter = hintergrund.knopf(self)
+        fuss.append(self.weiter)
         ansicht = Adw.ToolbarView(content=self.roll)
         ansicht.add_top_bar(Adw.HeaderBar())
         ansicht.add_bottom_bar(fuss)
@@ -96,6 +98,7 @@ class Protokoll(Adw.Dialog):
 
     def fertig(self, meldung):
         self.kreisel.set_visible(False)
+        self.weiter.set_visible(False)
         self.status.set_label(meldung)
 
 
