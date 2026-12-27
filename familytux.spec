@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.2.3
+Version:        0.2.4
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -70,6 +70,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.2.4-1
+- The window grows with the toolbar, arrows scroll it on small screens
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.2.3-1
 - Install updates later when a PC is switched off
 - Report unreachable Fedora repositories instead of "up to date"

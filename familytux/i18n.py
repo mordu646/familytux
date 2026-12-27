@@ -292,6 +292,7 @@ EN = {
         "Your user's login password on: {}. FamilyTux only remembers it until you close the app.",
     # Werkzeugleiste
     "Einstellungen": "Settings", "Aus FamilyTux entfernen …": "Remove from FamilyTux …",
+    "Weiter oben": "Scroll up", "Weiter unten": "Scroll down",
     # Store
     "Spielen": "Play", "Lernen": "Learn", "Erstellen": "Create", "Arbeiten": "Work", "Kontakte und Internet": "Social and internet",
     "Entwickeln": "Develop", "Werkzeuge": "Tools", "Entdecken": "Explore", "Store": "Store", "Apps suchen": "Search apps",

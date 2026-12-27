@@ -27,8 +27,9 @@ from .waechter import Beobachter, im_hintergrund  # noqa: E402
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
 TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
          "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
-# Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
+OBEN = 40           # Platz für die Leiste des Desktops
 NOCHMAL = 300       # Sekunden bis zum nächsten Versuch, Updates nachzuholen
+# Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
 UNENTBEHRLICH = {"openssh-server", "openssh", "sudo"}
 
 
@@ -108,6 +109,22 @@ class Fenster(Adw.ApplicationWindow):
         self._aktionen()
         self.nav.connect("notify::visible-page", lambda *_: self._werkzeuge_zeigen())
         self._werkzeuge_zeigen()
+        self.set_default_size(1060, self._hoechstens(max(760, self.werkzeuge.hoehe())))
+
+    def _hoechstens(self, hoehe):
+        """Nicht höher als der Bildschirm, auf dem das Fenster steht. Vor dem Öffnen zählt der kleinste."""
+        anzeige, flaeche = self.get_display(), self.get_surface()
+        schirm = anzeige.get_monitor_at_surface(flaeche) if flaeche else None
+        schirme = [schirm] if schirm else list(anzeige.get_monitors())
+        return min([hoehe] + [s.get_geometry().height - OBEN for s in schirme])
+
+    def _mitwachsen(self):
+        """Das Fenster so weit vergrößern, dass die ganze Leiste hineinpasst. Kleiner wird es nie."""
+        if self.is_maximized() or self.is_fullscreen():
+            return
+        hoehe = self._hoechstens(self.werkzeuge.hoehe())
+        if hoehe > self.get_height():
+            self.set_default_size(self.get_width(), hoehe)
 
     def _werkzeuge_zeigen(self):
         seite = self.nav.get_visible_page()
@@ -244,6 +261,8 @@ class Fenster(Adw.ApplicationWindow):
         aktion.set_state(wert)
         i18n.merken(leiste=wert.get_string())
         self.werkzeuge.groesse(wert.get_string())
+        # Die neue Größe der Knöpfe steht erst fest, wenn GTK sie einmal gezeichnet hat.
+        GLib.timeout_add(100, self._mitwachsen)
 
     def _farbe(self, aktion, wert):
         aktion.set_state(wert)

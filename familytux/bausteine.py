@@ -21,7 +21,9 @@ progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
 .werkzeugleiste button { padding: 0; }
 .werkzeugleiste.klein button { min-width: 36px; min-height: 36px; -gtk-icon-size: 16px; }
 .werkzeugleiste.mittel button { min-width: 46px; min-height: 46px; -gtk-icon-size: 24px; }
-.werkzeugleiste.gross button { min-width: 58px; min-height: 58px; -gtk-icon-size: 32px; }
+.werkzeugleiste.gross button { min-width: 56px; min-height: 56px; -gtk-icon-size: 32px; }
+.werkzeugleiste button.pfeil { min-height: 22px; -gtk-icon-size: 16px; border-radius: 6px; background: var(--headerbar-bg-color); }
+.werkzeugleiste button.pfeil:hover { background: color-mix(in srgb, currentColor 12%, var(--headerbar-bg-color)); }
 .appkachel { padding: 14px; }
 .appknopf { padding: 0; font-weight: normal; }
 .appgitter { background: none; padding: 6px 12px 18px 12px; }
