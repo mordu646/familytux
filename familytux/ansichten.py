@@ -396,6 +396,10 @@ class ServerSeite(Adw.NavigationPage):
         self.banner.set_revealed(b.status in ("offline", "fehler"))
         self.banner.set_title(b.meldung)
         self.banner.set_button_label(tr("Terminal öffnen") if b.fehlerart in ("hostkey", "schluessel") else None)
+        if b.status in ("offline", "fehler") and not s:
+            self.store.ruhen(b.meldung)
+        elif s and s.paket not in skripte.SOFTWARE:
+            self.store.ruhen(tr("Auf diesem System kann FamilyTux noch keine Software installieren."))
         frei = online and not b.vorgang
         self.aus.set_sensitive(frei)
         self.neustart_knopf.set_sensitive(frei)

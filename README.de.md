@@ -32,7 +32,7 @@ Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silve
 ## Ausprobieren
 
 ```sh
-sudo dnf install python3-gobject python3-cairo gtk4 libadwaita
+sudo dnf install python3-gobject python3-cairo gobject-introspection gtk4 libadwaita
 git clone https://github.com/mordu646/familytux && cd familytux
 python3 -m familytux --demo   # vier erfundene PCs, nichts wird verbunden
 ./install.sh                  # nur für deinen Benutzer, entfernen mit ./uninstall.sh

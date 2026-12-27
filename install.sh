@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 python3 -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); from gi.repository import Adw; import cairo' 2>/dev/null || {
-    echo "Es fehlt etwas. Bitte ausführen: sudo dnf install python3-gobject python3-cairo gtk4 libadwaita"; exit 1; }
+    echo "Es fehlt etwas. Bitte ausführen: sudo dnf install python3-gobject python3-cairo gobject-introspection gtk4 libadwaita"; exit 1; }
 daten="${XDG_DATA_HOME:-$HOME/.local/share}"
 install -d "$daten/familytux/familytux" "$HOME/.local/bin"
 install -m 644 familytux/*.py "$daten/familytux/familytux/"

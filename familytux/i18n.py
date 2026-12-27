@@ -286,6 +286,7 @@ EN = {
     "Hole den App-Katalog dieses PCs. Beim ersten Mal kann das eine Minute dauern.":
         "Fetching this PC's app catalogue. The first time this can take a minute.",
     "Kein App-Katalog": "No app catalogue",
+    "Auf diesem System kann FamilyTux noch keine Software installieren.": "FamilyTux cannot install software on this system yet.",
     "Auf diesem PC liegen keine Daten für einen Store. Das ist auf Servern normal. Pakete lassen sich trotzdem suchen.":
         "This PC has no data for a store. That is normal on servers. You can still search for packages.",
     "Spielen und lernen, für jedes Alter": "Play and learn, for all ages", "Neu und aktualisiert": "New and updated",

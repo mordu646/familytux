@@ -32,7 +32,7 @@ It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblu
 ## Try it
 
 ```sh
-sudo dnf install python3-gobject python3-cairo gtk4 libadwaita
+sudo dnf install python3-gobject python3-cairo gobject-introspection gtk4 libadwaita
 git clone https://github.com/mordu646/familytux && cd familytux
 python3 -m familytux --demo   # four made-up PCs, nothing is connected
 ./install.sh                  # for your user only, remove with ./uninstall.sh

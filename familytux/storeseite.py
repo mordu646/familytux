@@ -114,6 +114,7 @@ class Storeseite(Gtk.Box):
         """paketsuche() öffnet die Suche in allen Paketen, auch denen ohne Fenster und Symbol"""
         super().__init__(orientation=Gtk.Orientation.VERTICAL)
         self.b, self.fenster, self.paketsuche = b, fenster, paketsuche
+        self.laedt = False
         self.katalog, self.installiert, self.vorrat = None, set(), Symbolvorrat(b.ssh, b.server)
         self.offene_app = None          # (App, Funktion zum Auffrischen des Knopfs)
         self.feld = Gtk.SearchEntry(placeholder_text=tr("Apps suchen"), hexpand=True, search_delay=250)
@@ -128,21 +129,33 @@ class Storeseite(Gtk.Box):
         self.stapel.add_named(warten, "laden")
         self.stapel.add_named(self.nav, "da")
         self.leer = Adw.StatusPage(icon_name="system-software-install-symbolic")
-        knopf = Gtk.Button(label=tr("In allen Paketen suchen …"), css_classes=["pill"], halign=Gtk.Align.CENTER)
-        knopf.connect("clicked", lambda _k: paketsuche())
-        self.leer.set_child(knopf)
+        self.ersatz = Gtk.Button(label=tr("In allen Paketen suchen …"), css_classes=["pill"], halign=Gtk.Align.CENTER)
+        self.ersatz.connect("clicked", lambda _k: paketsuche())
+        self.leer.set_child(self.ersatz)
         self.stapel.add_named(self.leer, "leer")
         self.append(self.stapel)
         self.feld.set_sensitive(False)
 
     # --- Daten ---
+    def ruhen(self, grund):
+        """Solange es keinen Katalog geben kann, steht hier der Grund statt eines endlosen Wartekreises."""
+        if self.katalog or self.laedt:
+            return
+        self.leer.set_title(tr("Kein App-Katalog"))
+        self.leer.set_description(GLib.markup_escape_text(grund))
+        self.ersatz.set_visible(False)
+        self.stapel.set_visible_child_name("leer")
+
     def laden(self, danach):
         """danach(geklappt)"""
         ssh, server, s = self.b.ssh, self.b.server, self.b.system
         titel = " ".join(w for w in s.os.split("(")[0].split() if not w[0].isdigit())
         self.stapel.set_visible_child_name("laden")
+        self.laedt = True
 
         def fertig(katalog, fehler):
+            self.laedt = False
+            self.ersatz.set_visible(True)
             if fehler or not katalog.apps:
                 self.leer.set_title(tr("Nicht geladen") if fehler else tr("Kein App-Katalog"))
                 self.leer.set_description(GLib.markup_escape_text(str(fehler) if fehler else tr(

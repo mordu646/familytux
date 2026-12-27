@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.2.0
+Version:        0.2.1
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -19,6 +19,7 @@ BuildRequires:  tar
 Requires:       python3 >= 3.11
 Requires:       python3-gobject
 Requires:       python3-cairo
+Requires:       gobject-introspection
 Requires:       gtk4
 Requires:       libadwaita >= 1.8
 Requires:       openssh-clients
@@ -69,6 +70,10 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.2.1-1
+- Require gobject-introspection, without it the app may not start
+- Say why there is no store when a PC is offline
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.2.0-1
 - Store view with icons, categories and search
 - Toolbar on the left instead of menus

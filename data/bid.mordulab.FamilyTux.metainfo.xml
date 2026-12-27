@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.2.1" date="2026-12-27">
+      <description>
+        <p>The RPM now brings everything the app needs to start. The store says why it is empty when a PC is offline.</p>
+        <p xml:lang="de">Das RPM bringt jetzt alles mit, was die App zum Start braucht. Der Store sagt, warum er leer ist, wenn ein PC nicht erreichbar ist.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-27">
       <description>
         <p>The software page now shows the PC's store with icons, categories and search. The menus became a toolbar on the left.</p>
