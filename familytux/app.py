@@ -1,5 +1,6 @@
 """Fenster und Aktionen."""
 import sys
+import time
 from pathlib import Path
 
 import gi
@@ -8,7 +9,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, __version__, appkatalog, auswertung, i18n, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
+from . import APP_ID, __version__, appkatalog, auswertung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
@@ -24,12 +25,14 @@ from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
+from .kindfenster import Kindfenster  # noqa: E402
 from .zeiten import Zeiten  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
 TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
          "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
 OBEN = 40           # Platz für die Leiste des Desktops
+ZEIT_TAKT = 60      # Sekunden zwischen zwei Abgleichen der Bildschirmzeit
 NOCHMAL = 300       # Sekunden bis zum nächsten Versuch, Updates nachzuholen
 # Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
 UNENTBEHRLICH = {"openssh-server", "openssh", "sudo"}
@@ -41,7 +44,7 @@ class Fenster(Adw.ApplicationWindow):
         self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
         self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=koppeln.eigener_schluessel)
-        self._reicht_nach = set()
+        self._zeit_wann, self._fragen_da = {}, {}       # Beobachter: nächster Abgleich, (Zeitpunkt, Hinweis) einer offenen Frage
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
         self.connect("destroy", lambda _f: self.archiv.sichern())
@@ -146,7 +149,7 @@ class Fenster(Adw.ApplicationWindow):
         # Erst melden, wenn das Fenster steht: beobachter wird im Aufbau noch gefüllt.
         b.vorgemerkt = server in self.nachholliste
         b.connect("neu", self._nachholen_pruefen)
-        b.connect("neu", self._zeiten_nachreichen)
+        b.connect("neu", self._zeit_abgleichen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
 
@@ -238,13 +241,15 @@ class Fenster(Adw.ApplicationWindow):
         if not self.is_active() and not self._schluss:
             self._benachrichtigen("aktion-" + titel, titel, inhalt)
 
-    def _benachrichtigen(self, kennung, titel, inhalt):
+    def _benachrichtigen(self, kennung, titel, inhalt, knoepfe=()):
         if self.ssh.demo or not i18n.melden():
             return
         n = Gio.Notification.new(titel)
         if inhalt:
             n.set_body(inhalt)
         n.set_default_action("app.zeigen")
+        for beschriftung, aktion, ziel in knoepfe:
+            n.add_button_with_target(beschriftung, aktion, ziel)
         self.get_application().send_notification(kennung, n)
 
     # --- Menü ---
@@ -472,8 +477,12 @@ class Fenster(Adw.ApplicationWindow):
             self.karten.append(kind)
         self.stapel.set_visible_child_name("karten" if self.beobachter else "leer")
 
-    def oeffnen(self, b):
-        self.nav.push(ServerSeite(b, self))
+    def oeffnen(self, b, reiter="uebersicht"):
+        seite = self.nav.get_visible_page()
+        if getattr(seite, "b", None) is not b:
+            seite = ServerSeite(b, self)
+            self.nav.push(seite)
+        seite.reiter.set_visible_child_name(reiter)
 
     def melden(self, t):
         self.hinweise.add_toast(Adw.Toast(title=GLib.markup_escape_text(t), timeout=6))
@@ -504,6 +513,7 @@ class Fenster(Adw.ApplicationWindow):
             if b:
                 b.beenden()
                 self.melder.vergessen(b)
+                self._zeit_vergessen(b)
                 self.zeiten.umziehen(b.server, s)
                 self.beobachter[self.beobachter.index(b)] = neu
                 self.nav.pop_to_tag("start")
@@ -523,6 +533,7 @@ class Fenster(Adw.ApplicationWindow):
         def ja():
             b.beenden()
             self.melder.vergessen(b)
+            self._zeit_vergessen(b)
             self.beobachter.remove(b)
             self.nav.pop_to_tag("start")
             self._sichern()
@@ -624,12 +635,61 @@ class Fenster(Adw.ApplicationWindow):
         else:
             self.mit_rechten([b], lambda gut: self._paket_los(b, name, art, was))
 
-    def _zeiten_nachreichen(self, b):
-        """Regeln, die ein ausgeschalteter PC noch nicht bekommen hat. Kommt bei jeder Messung vorbei."""
+    # --- Bildschirmzeit ---
+    def _zeit_abgleichen(self, b):
+        """Einmal in der Minute: Regeln nachreichen, gezählte Zeit holen und sehen, ob das Kind etwas fragt. Kommt bei jeder Messung vorbei."""
+        if b.status != "online" or not self.zeiten.plan(b.server) or time.monotonic() < self._zeit_wann.get(b, 0):
+            return
+        self._zeit_wann[b] = time.monotonic() + ZEIT_TAKT
+
+        def fertig(_r, fehler):
+            b.zeitfehler = str(fehler) if fehler else ""
+            self._zeit_frage(b)
+            if b in self.beobachter:
+                b.emit("neu")
+        im_hintergrund(lambda: self.zeiten.abgleichen(b.server), fertig)
+
+    def _zeit_frage(self, b):
+        """Zeigt eine neue Frage des Kindes einmal an und räumt sie weg, wenn sie beantwortet ist."""
         z = self.zeiten.plan(b.server)
-        if z and z.offen and b.status == "online" and b not in self._reicht_nach:
-            self._reicht_nach.add(b)
-            im_hintergrund(lambda: self.zeiten.abgleichen(b.server), lambda _r, _f: self._reicht_nach.discard(b))
+        neu, alt = z.frage.get("at") if z else None, self._fragen_da.get(b)
+        if neu == (alt[0] if alt else None):
+            return
+        if alt:
+            self._fragen_da.pop(b)
+            alt[1].dismiss()
+            self.get_application().withdraw_notification("zeitfrage-" + b.server.name)
+        if neu:
+            titel = tr("{} möchte noch {} Minuten").format(z.konto, z.frage["minutes"])
+            hinweis = Adw.Toast(title=GLib.markup_escape_text(titel), button_label=tr("Ansehen"), timeout=0)
+            hinweis.connect("button-clicked", lambda _h: self.oeffnen(b, "zeit"))
+            self._fragen_da[b] = neu, hinweis
+            self.hinweise.add_toast(hinweis)
+            ziel = GLib.Variant("(ss)", (b.server.name, neu))
+            self._benachrichtigen("zeitfrage-" + b.server.name, titel, b.server.name, ((tr("Ja"), "app.zeit-ja", ziel), (tr("Nein"), "app.zeit-nein", ziel)))
+
+    def _zeit_vergessen(self, b):
+        self._zeit_wann.pop(b, None)
+        alt = self._fragen_da.pop(b, None)
+        if alt:
+            alt[1].dismiss()
+            self.get_application().withdraw_notification("zeitfrage-" + b.server.name)
+
+    def zeit_antworten(self, b, ja):
+        """Antwort aus der Seite oder aus der Benachrichtigung"""
+        def fertig(_r, fehler):
+            if fehler:
+                self.melden(str(fehler))
+            self._zeit_frage(b)
+            b.emit("neu")
+        im_hintergrund(lambda: self.zeiten.antworten(b.server, ja), fertig)
+
+    def zeit_antwort(self, ziel, ja):
+        name, wann = ziel.unpack()
+        for b in self.beobachter:
+            z = self.zeiten.plan(b.server)
+            if b.server.name == name and z and z.frage.get("at") == wann:
+                self.zeit_antworten(b, ja)
 
     # --- Updates nachholen ---
     def vormerken(self, b, an):
@@ -767,12 +827,16 @@ class Fenster(Adw.ApplicationWindow):
 
 
 class App(Adw.Application):
-    def __init__(self, demo=False):
+    def __init__(self, demo=False, fuer_kind=False):
         super().__init__(application_id=APP_ID + (".Demo" if demo else ""), flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-        self.demo = demo
+        self.demo, self.fuer_kind = demo, fuer_kind
         zeigen = Gio.SimpleAction(name="zeigen")
         zeigen.connect("activate", lambda *_: self.activate())
         self.add_action(zeigen)
+        for name, ja in (("zeit-ja", True), ("zeit-nein", False)):
+            a = Gio.SimpleAction(name=name, parameter_type=GLib.VariantType("(ss)"))
+            a.connect("activate", lambda _a, ziel, ja=ja: [f.zeit_antwort(ziel, ja) for f in self.get_windows() if isinstance(f, Fenster)])
+            self.add_action(a)
         for aktion, (taste, _titel) in menue.KUERZEL.items():
             self.set_accels_for_action(aktion, [taste])
 
@@ -787,7 +851,7 @@ class App(Adw.Application):
         Adw.StyleManager.get_default().set_color_scheme(FARBEN[i18n.farbe()])
 
     def do_activate(self):
-        (self.get_active_window() or Fenster(self, self.demo)).present()
+        (self.get_active_window() or (Kindfenster if self.fuer_kind else Fenster)(self, self.demo)).present()
 
 
 def main():
@@ -795,4 +859,6 @@ def main():
     if "--version" in sys.argv:
         print(__version__)
         return 0
-    return App(demo).run([a for a in sys.argv if a != "--demo"])
+    # Auf dem Konto des Kindes ist FamilyTux nur die Anzeige der Restzeit.
+    fuer_kind = "--kind" in sys.argv or not demo and kind.zugang()
+    return App(demo, fuer_kind).run([a for a in sys.argv if a not in ("--demo", "--kind", "--anmeldung")])

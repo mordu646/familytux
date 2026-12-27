@@ -10,7 +10,7 @@ from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
 from .verbindung import Fehler, Server
-from .zeiten import Zeiten, Zeitplan, rest, tag
+from .zeiten import DIENST, Zeiten, Zeitplan, rest, tag
 from .ziele import Archivdatei
 
 SERVER = [
@@ -302,13 +302,16 @@ class DemoZeiten(Zeiten):
                                                      spiele={tag(jetzt): {"1127400": 1700, "105600": 900}})
         self.namen = {"1127400": "Mindustry", "105600": "Terraria"}
         self.aus = False
+        self.frage = {"at": jetzt.isoformat(), "minutes": 30}
 
     def _rufen(self, server, nachricht):
         time.sleep(.4)
         self.ssh._da(server)
         self.aus = nachricht.get("emergency_off", self.aus)
         z = self.plan(server)
-        return {"device_id": z.geraet if z else "demo-" + server.name, "version": "0.9.0", "emergency_off": self.aus, "active": True, "uninstalling": True,
+        if "answer_ask" in nachricht:
+            self.frage = None
+        return {"ask": self.frage if server == SERVER[1] else None, "device_id": z.geraet if z else "demo-" + server.name, "version": DIENST, "emergency_off": self.aus, "active": True, "uninstalling": True,
                 "locked": bool(z) and not self.aus and rest(z, datetime.now()) == 0, "game_app_id": "1127400" if server == SERVER[1] else ""}
 
     def konten(self, server):

@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.4.0
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -73,6 +73,7 @@ PYTHONPATH=%{_datadir}/%{name} exec /usr/bin/python3 -B -m %{name} "$@"
 EOF
 chmod 0755 %{buildroot}%{_bindir}/%{name}
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.desktop %{buildroot}%{_datadir}/applications/bid.mordulab.FamilyTux.desktop
+install -D -p -m 0644 data/bid.mordulab.FamilyTux.Kind.desktop %{buildroot}%{_sysconfdir}/xdg/autostart/bid.mordulab.FamilyTux.Kind.desktop
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.metainfo.xml %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
@@ -80,6 +81,7 @@ install -D -p -m 0644 data/bid.mordulab.FamilyTux.svg %{buildroot}%{_datadir}/ic
 (cd hearthguard && CGO_ENABLED=0 GOTOOLCHAIN=local GOCACHE=%{_builddir}/go-cache go test ./internal/agent ./internal/protocol)
 LANG=de_DE.UTF-8 /usr/bin/python3 -B -m unittest discover -s tests
 desktop-file-validate %{buildroot}%{_datadir}/applications/bid.mordulab.FamilyTux.desktop
+desktop-file-validate %{buildroot}%{_sysconfdir}/xdg/autostart/bid.mordulab.FamilyTux.Kind.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
 
 %files
@@ -90,10 +92,14 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_libexecdir}/%{name}/
 %{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 %{_datadir}/applications/bid.mordulab.FamilyTux.desktop
+%config(noreplace) %{_sysconfdir}/xdg/autostart/bid.mordulab.FamilyTux.Kind.desktop
 %{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.5.0-1
+- Show children the time left and let them ask for 30 more minutes
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.4.0-1
 - Screen time for children through the Hearthguard service by Woitzi
 

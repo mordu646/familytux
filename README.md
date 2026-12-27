@@ -27,7 +27,6 @@ It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblu
 
 ## Planned
 
-- The time left on the child's PC, with a button to ask for 30 more minutes
 - A look at the screen at the press of a button, always with a visible sign on the other PC
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
 
@@ -59,7 +58,9 @@ For updates, software and restarts, FamilyTux asks for that user's password once
 
 ## Screen time
 
-On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account. Only this puts a service on the PC: the Hearthguard agent, built unchanged from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
+On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
+
+If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 30 more minutes with a button. You answer yes or no, right from the notification. Have a look: `python3 -m familytux --demo --kind`.
 
 ## Dedication
 

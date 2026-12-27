@@ -27,7 +27,6 @@ Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silve
 
 ## Geplant
 
-- Restzeit auf dem PC des Kindes, mit einem Knopf für „noch 30 Minuten“
 - Blick auf den Bildschirm auf Knopfdruck, immer mit sichtbarem Zeichen auf dem anderen PC
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
 
@@ -59,7 +58,9 @@ Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort die
 
 ## Bildschirmzeit
 
-Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, unverändert aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
+Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
+
+Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 30 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Anschauen: `python3 -m familytux --demo --kind`.
 
 ## Widmung
 

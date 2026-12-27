@@ -88,6 +88,9 @@ DE = [
      "• Administratoren werden nie gesperrt, und ohne ein zweites Konto mit Administratorrechten richtet sich nichts ein\n"
      "• Der Not-Aus hebt alle Sperren auf, auch am PC selbst, falls dein Gerät einmal nicht da ist\n"
      "• Ist der PC aus, merkt sich FamilyTux die Änderung und schickt sie, sobald er erreichbar ist und FamilyTux läuft\n\n"
+     "Ist FamilyTux auch auf dem PC des Kindes installiert, geht dort nach dem Anmelden ein kleines Fenster mit der Restzeit auf. "
+     "Mit einem Knopf kann das Kind um 30 Minuten mehr bitten. Du bekommst dann eine Benachrichtigung und sagst Ja oder Nein. Dafür muss FamilyTux bei dir laufen. "
+     "Fragen geht, solange das Kind angemeldet ist, und höchstens alle zehn Minuten.\n\n"
      "Das Zählen und Sperren übernimmt der Dienst von Hearthguard, den Woitzi geschrieben hat. Er läuft auf dem PC des Kindes auch ohne dein Gerät weiter. "
      "Die Namen der Spiele fragt FamilyTux beim Steam-Shop ab und schickt dafür nur die Nummer des Spiels."),
     ("Rechte auf den PCs",
@@ -205,6 +208,9 @@ EN = [
      "• Administrators are never locked, and nothing is set up without a second account that has administrator rights\n"
      "• The emergency off lifts all locks, also on the PC itself in case your device is not around\n"
      "• If the PC is off, FamilyTux remembers the change and sends it once the PC is reachable and FamilyTux is running\n\n"
+     "If FamilyTux is installed on the child's PC as well, a small window with the time left opens there after logging in. "
+     "With a button the child can ask for 30 more minutes. You then get a notification and say yes or no. FamilyTux has to be running on your side for this. "
+     "Asking works while the child is logged in, and at most every ten minutes.\n\n"
      "Counting and locking is done by the Hearthguard service, written by Woitzi. It keeps running on the child's PC without your device. "
      "FamilyTux looks up the names of games in the Steam store and only sends the number of the game."),
     ("Permissions on the PCs",

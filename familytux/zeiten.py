@@ -22,6 +22,7 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
+DIENST = "0.9.0-familytux.1"      # die Version in hearthguard/, erst sie kennt die Fragen des Kindes
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
 PROGRAMME = (Path("/usr/libexec/familytux"), Path(__file__).resolve().parent.parent / "bau")
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
@@ -42,6 +43,9 @@ class Zeitplan:
     zeiten: dict = field(default_factory=dict)      # Tag: Sekunden
     spiele: dict = field(default_factory=dict)      # Tag: {Steam-Nummer: Sekunden}
     nummer: int = 0
+    frage: dict = field(default_factory=dict)       # {"at", "minutes"}, das Kind wartet auf eine Antwort
+    antwort: dict = field(default_factory=dict)     # {"at", "granted"}, noch nicht angekommen
+    version: str = ""
     offen: bool = False             # eine Änderung ist noch nicht angekommen
 
 
@@ -89,7 +93,7 @@ def _kuerzen(d, jetzt):
 def auftrag(z, jetzt):
     """Der gewünschte Zustand als Nachricht an den Dienst. jetzt mit Zeitzone"""
     heute = tag(jetzt)
-    return {"seq": z.nummer, "device_id": z.geraet, "desired": {
+    return ({"answer_ask": z.antwort} if z.antwort else {}) | {"seq": z.nummer, "device_id": z.geraet, "desired": {
         "parent_time": jetzt.isoformat(), "time_zone": zeitzone(),
         "rules": {"limit_seconds": z.limit * 60, "from": z.von, "until": z.bis},
         "bonus": z.bonus, "blocked_day": z.gesperrt, "shutdown_at": z.aus_um or None, "peers": {},
@@ -100,6 +104,7 @@ def uebernehmen(z, stand, jetzt):
     """Trägt ein, was der Dienst meldet. Gezählte Zeit wird nie weniger."""
     for t, s in (stand.get("totals") or {}).items():
         z.zeiten[t] = max(z.zeiten.get(t, 0), int(s))
+    z.frage, z.version = stand.get("ask") or {}, stand.get("version", "")
     if stand.get("games_today"):
         z.spiele[tag(jetzt)] = {str(k): int(s) for k, s in stand["games_today"].items()}
     for d in (z.zeiten, z.spiele, z.bonus):
@@ -185,6 +190,16 @@ class Zeiten:
         um = "" if minuten is None else (datetime.now().astimezone() + timedelta(minutes=minuten)).replace(microsecond=0).isoformat()
         return self.aendern(server, aus_um=um)
 
+    def antworten(self, server, ja):
+        """Die Frage des Kindes nach mehr Zeit"""
+        with self._schloss:
+            z, heute = self.plan(server), tag(datetime.now())
+            f, z.frage = z.frage, {}
+            if not f:
+                return None         # schon beantwortet, zum Beispiel über die Benachrichtigung
+            z.antwort = {"at": f["at"], "granted": ja}
+            return self.aendern(server, **({"gesperrt": "", "bonus": z.bonus | {heute: z.bonus.get(heute, 0) + f["minutes"] * 60}} if ja else {}))
+
     def abgleichen(self, server):
         with self._schloss:         # einer nach dem anderen, sonst überholen sich zwei Nummern
             z, jetzt = self.plan(server), datetime.now().astimezone()
@@ -197,7 +212,7 @@ class Zeiten:
             if a.get("device_id") != z.geraet:
                 raise Fehler(tr("Unter dieser Adresse meldet sich ein anderer PC. Richte die Bildschirmzeit dort neu ein."))
             uebernehmen(z, a, jetzt)
-            z.offen = False
+            z.offen, z.antwort = False, {}
             self.stand[z.geraet] = a
             self._sichern()
             return a

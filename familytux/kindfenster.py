@@ -1,0 +1,104 @@
+"""Kleines Fenster für das Kind: wie viel Zeit noch da ist und ein Knopf für "noch 30 Minuten"."""
+import math
+from datetime import datetime, timedelta, timezone
+
+from gi.repository import Adw, GLib, Gtk
+
+from . import kind
+from .bausteine import text
+from .i18n import tr
+from .waechter import im_hintergrund
+
+TAKT = 15
+MEHR = 30
+FARBEN = ((300, (.88, .11, .14)), (900, (.90, .60, .0)), (float("inf"), (.15, .64, .41)))     # rot, gelb, grün
+
+
+class DemoDienst:
+    def __init__(self):
+        self.stand = {"rules": True, "remaining": 42 * 60, "used": 48 * 60, "allowed": 90 * 60, "until": "20:00"}
+
+    def fragen(self, minuten=0):
+        jetzt, f = datetime.now(timezone.utc), self.stand.get("ask")
+        if minuten:
+            self.stand["ask"] = {"at": jetzt.isoformat(), "minutes": minuten}
+            self.stand["ask_from"] = (jetzt + timedelta(minutes=10)).isoformat()
+        elif f and not f.get("answer") and (jetzt - datetime.fromisoformat(f["at"])).total_seconds() > 6:
+            f["answer"] = "yes"
+            self.stand["remaining"] += minuten or f["minutes"] * 60
+            self.stand["allowed"] += f["minutes"] * 60
+        return dict(self.stand)
+
+
+class Kindfenster(Adw.ApplicationWindow):
+    def __init__(self, app, demo=False):
+        super().__init__(application=app, title=tr("Meine Zeit"), default_width=360, default_height=500)
+        self.set_size_request(300, 440)
+        self.fragen = DemoDienst().fragen if demo else kind.fragen
+        self.stand, self.laeuft = {}, False
+        self.ring = Gtk.DrawingArea(content_width=210, content_height=210, halign=Gtk.Align.CENTER)
+        self.ring.set_draw_func(self._malen)
+        self.zahl = text("", "restzahl", xalign=.5)
+        self.einheit = text("", "dim-label", xalign=.5)
+        mitte = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER)
+        mitte.append(self.zahl)
+        mitte.append(self.einheit)
+        lage = Gtk.Overlay(child=self.ring)
+        lage.add_overlay(mitte)
+        self.heute = text("", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER)
+        self.antwort = text("", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER)
+        self.knopf = Gtk.Button(label=tr("Noch {} Minuten bitte").format(MEHR), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
+        self.knopf.connect("clicked", lambda _k: self.holen(MEHR))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, margin_start=20, margin_end=20, margin_bottom=20)
+        for w in (lage, self.heute, self.knopf, self.antwort):
+            box.append(w)
+        ansicht = Adw.ToolbarView(content=box)
+        ansicht.add_top_bar(Adw.HeaderBar())
+        self.set_content(ansicht)
+        self.holen()
+        uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.holen() or True)
+        self.connect("destroy", lambda _f: GLib.source_remove(uhr))
+
+    def holen(self, minuten=0):
+        if self.laeuft and not minuten:
+            return
+        self.laeuft = True
+        self.knopf.set_sensitive(False)
+
+        def fertig(stand, fehler):
+            self.laeuft = False
+            self.stand = {} if fehler else stand
+            self._zeigen()
+        im_hintergrund(lambda: self.fragen(minuten), fertig)
+
+    def _zeigen(self):
+        s = self.stand
+        regeln = bool(s.get("rules"))
+        m = (s.get("remaining", 0) + 59) // 60
+        self.zahl.set_label(str(m) if regeln else "…" if not s else "∞")
+        self.einheit.set_label((tr("Minute übrig") if m == 1 else tr("Minuten übrig")) if regeln else "")
+        t = tr("Heute verbraucht: {} Min.").format(s.get("used", 0) // 60) if regeln else \
+            tr("Gerade gilt keine Zeitgrenze.") if s else tr("Deine Zeit wird gleich angezeigt.")
+        if regeln and s.get("until"):
+            t += " " + tr("Um {} ist Schluss.").format(s["until"])
+        self.heute.set_label(t)
+        antwort, darf = kind.bitte(s, datetime.now(timezone.utc)) if regeln else ("", False)
+        self.antwort.set_label(antwort)
+        self.antwort.set_visible(bool(antwort))
+        self.knopf.set_visible(regeln)
+        self.knopf.set_sensitive(darf)
+        self.ring.queue_draw()
+        self.ring.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.zahl.get_label()} {self.einheit.get_label()}"])
+
+    def _malen(self, _w, cr, b, h):
+        r = min(b, h) / 2 - 10
+        rest, ganz = self.stand.get("remaining", 0), self.stand.get("allowed", 0)
+        cr.set_line_width(14)
+        cr.set_source_rgba(.5, .5, .5, .2)
+        cr.arc(b / 2, h / 2, r, 0, 2 * math.pi)
+        cr.stroke()
+        if self.stand.get("rules") and rest and ganz:
+            cr.set_line_cap(1)      # rund
+            cr.set_source_rgb(*next(f for grenze, f in FARBEN if rest <= grenze))
+            cr.arc(b / 2, h / 2, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * min(1, rest / ganz))
+            cr.stroke()

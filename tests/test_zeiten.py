@@ -100,6 +100,35 @@ class Ablauf(unittest.TestCase):
         self.z.abgleichen(PC)
         self.assertIsNone(self.dienst.post[-1]["desired"]["shutdown_at"])
 
+    def test_frage_beantworten(self):
+        frage = {"at": "2026-12-28T14:00:00Z", "minutes": 30}
+        self.dienst.antwort = {"ask": frage}
+        self.z.sperren(PC, True)
+        self.assertEqual(self.z.plan(PC).frage, frage)
+        self.dienst.antwort = {}
+        self.z.antworten(PC, True)
+        letzte = self.dienst.post[-1]
+        self.assertEqual(letzte["answer_ask"], {"at": frage["at"], "granted": True})
+        self.assertEqual((letzte["desired"]["bonus"], letzte["desired"]["blocked_day"]), ({self.heute: 1800}, ""))
+        self.z.antworten(PC, True)      # ein zweiter Klick gibt nicht noch einmal Zeit
+        self.z.abgleichen(PC)
+        self.assertNotIn("answer_ask", self.dienst.post[-1])
+        self.assertEqual(self.z.plan(PC).bonus, {self.heute: 1800})
+
+    def test_antwort_kommt_spaeter_an(self):
+        self.z.plan(PC).frage = {"at": "2026-12-28T14:00:00Z", "minutes": 30}
+        self.dienst.da = False
+        with self.assertRaises(Fehler):
+            self.z.antworten(PC, False)
+        self.dienst.da = True
+        Zeiten(self.dienst, self.datei).abgleichen(PC)
+        self.assertEqual(self.dienst.post[-1]["answer_ask"]["granted"], False)
+        self.assertEqual(self.dienst.post[-1]["desired"]["bonus"], {})
+
+    def test_version_passt_zum_quelltext(self):
+        quelle = Path(zeiten.__file__).parent.parent / "hearthguard/internal/agent/agent.go"
+        self.assertIn(f'const Version = "{zeiten.DIENST}"', quelle.read_text())
+
     def test_fremder_pc(self):
         self.dienst.antwort = {"device_id": "xyz", "totals": {self.heute: 999}}
         with self.assertRaises(Fehler):

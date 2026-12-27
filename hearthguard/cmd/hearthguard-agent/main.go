@@ -183,6 +183,14 @@ func runAgent(args []string) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go a.Serve(ctx, ln)
+	if os.Geteuid() == 0 {
+		// only shows the time left and takes questions – protection works without it
+		if ln, err := a.ListenSession(agent.SessionSocket); err != nil {
+			log.Printf("Session socket: %v", err)
+		} else {
+			go a.ServeSession(ctx, ln)
+		}
+	}
 	if *peerPort != 0 {
 		// without syncing, protection keeps working (the main app distributes the
 		// totals)

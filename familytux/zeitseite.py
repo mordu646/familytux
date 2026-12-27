@@ -1,5 +1,4 @@
 """Der Reiter "Zeit" auf der Seite eines PCs: Restzeit, Bonus, Regeln und die Einrichtung des Dienstes."""
-import time
 from datetime import datetime, timedelta
 
 from gi.repository import Adw, GLib, Gtk
@@ -9,7 +8,6 @@ from .bausteine import leeren, text
 from .i18n import tr
 from .waechter import im_hintergrund
 
-TAKT = 60       # Sekunden zwischen zwei Abgleichen, solange die Seite offen ist
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
 
@@ -22,7 +20,7 @@ class Zeitseite(Gtk.Stack):
     def __init__(self, b, fenster):
         super().__init__(vexpand=True)
         self.b, self.fenster, self.zeiten = b, fenster, fenster.zeiten
-        self.fuellt, self.faellig, self.laeuft, self.fehler, self._spaeter = False, 0, False, "", 0
+        self.fuellt, self.fehler, self._spaeter = False, "", 0
 
         neu = Gtk.Button(label=tr("Bildschirmzeit einrichten …"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
         neu.connect("clicked", lambda _k: self.einrichten())
@@ -34,6 +32,14 @@ class Zeitseite(Gtk.Stack):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24, margin_start=18, margin_end=18)
         self.meldung = text("", "warning", wrap=True, ellipsize=0)
         box.append(self.meldung)
+        self.frage = Gtk.Box(spacing=12, css_classes=["card", "karte"])
+        self.fragetext = text("", "heading", wrap=True, ellipsize=0, hexpand=True)
+        nein, ja = self._knopf(tr("Nein"), lambda: fenster.zeit_antworten(b, False)), self._knopf(tr("Ja"), lambda: fenster.zeit_antworten(b, True))
+        ja.add_css_class("suggested-action")
+        for w in (self.fragetext, nein, ja):
+            w.set_valign(Gtk.Align.CENTER)
+            self.frage.append(w)
+        box.append(self.frage)
         karte = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "karte"])
         self.rest = text("", "title-1", xalign=.5)
         self.lage = text("", "dim-label", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER)
@@ -84,6 +90,8 @@ class Zeitseite(Gtk.Stack):
         self.aus_doch_nicht.set_valign(Gtk.Align.CENTER)
         self.aus.add_suffix(self.aus_knoepfe)
         self.aus.add_suffix(self.aus_doch_nicht)
+        self.neuer = Adw.ButtonRow(title=tr("Dienst auf diesem PC erneuern"))
+        self.neuer.connect("activated", lambda _z: self._einspielen(self.zeiten.plan(b.server).abgeriegelt))
         self.riegel = Adw.SwitchRow(title=tr("Abriegeln"), subtitle=tr("Software installieren und Systemeinstellungen ändern geht nur noch mit dem Passwort eines Administrators."))
         self.riegel.connect("notify::active", self._riegeln)
         self.not_aus = Adw.SwitchRow(title=tr("Not-Aus"), subtitle=tr("Hebt alle Sperren auf, bis du ihn wieder ausschaltest. Am PC selbst geht das auch: im App-Menü unter „Hearthguard“."))
@@ -91,7 +99,7 @@ class Zeitseite(Gtk.Stack):
         weg = Adw.ButtonRow(title=tr("Bildschirmzeit von diesem PC entfernen …"))
         weg.add_css_class("destructive-action")
         weg.connect("activated", lambda _z: self._entfernen())
-        for z in (self.aus, self.riegel, self.not_aus, weg):
+        for z in (self.aus, self.riegel, self.not_aus, self.neuer, weg):
             g.add(z)
         box.append(g)
         self.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=700), hscrollbar_policy=Gtk.PolicyType.NEVER), "da")
@@ -110,8 +118,6 @@ class Zeitseite(Gtk.Stack):
         self.neu.set_sensitive(self.b.status == "online" and not self.b.vorgang)
         if not z:
             return
-        if self.b.status == "online" and time.monotonic() >= self.faellig and not self.laeuft and not self._spaeter:
-            self._tun(lambda: self.zeiten.abgleichen(self.b.server), still=True)
         jetzt = datetime.now()
         heute, rest = zeiten.tag(jetzt), zeiten.rest(z, jetzt)
         gebraucht, darf = z.zeiten.get(heute, 0), z.limit * 60 + z.bonus.get(heute, 0)
@@ -131,9 +137,15 @@ class Zeitseite(Gtk.Stack):
         self.sperre.set_css_classes([] if gesperrt else ["destructive-action"])
         self.weniger.set_sensitive(darf > 0)
         m = tr("Das Konto {} hat Administratorrechte. Für Administratoren gilt keine Regel.").format(z.konto) if a.get("child_is_admin") else \
-            tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler
+            tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler or self.b.zeitfehler
         self.meldung.set_label(m)
         self.meldung.set_visible(bool(m))
+
+        self.frage.set_visible(bool(z.frage))
+        if z.frage:
+            wann = datetime.fromisoformat(z.frage["at"]).astimezone().strftime("%H:%M")
+            self.fragetext.set_label(tr("{} möchte noch {} Minuten").format(z.konto, z.frage["minutes"]) + " · " + tr("gefragt um {}").format(wann))
+        self.neuer.set_visible(bool(z.version) and z.version != zeiten.DIENST)
 
         self.fuellt = True
         if not self._spaeter:       # sonst tippt gerade jemand
@@ -166,7 +178,7 @@ class Zeitseite(Gtk.Stack):
         leeren(self.woche)
         tage = [jetzt - timedelta(days=i) for i in range(6, -1, -1)]
         werte = [z.zeiten.get(zeiten.tag(t), 0) for t in tage]
-        spitze = max([*werte, 1])
+        spitze = max([*werte, 1800])
         for t, w in zip(tage, werte):
             s = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             s.append(text(f"{w // 60}", "caption", "numeric", xalign=.5))
@@ -179,8 +191,7 @@ class Zeitseite(Gtk.Stack):
             self.woche.append(s)
 
     # --- Ändern ---
-    def _tun(self, arbeit, still=False, danach=None):
-        self.laeuft = True
+    def _tun(self, arbeit, danach=None):
 
         def alles():
             r = arbeit()
@@ -190,11 +201,10 @@ class Zeitseite(Gtk.Stack):
             return r
 
         def fertig(_r, fehler):
-            self.laeuft, self.faellig = False, time.monotonic() + TAKT
-            self.fehler = str(fehler) if fehler else ""
-            if fehler and not still:
+            self.fehler, self.b.zeitfehler = str(fehler) if fehler else "", ""
+            if fehler:
                 self.fenster.melden(str(fehler))
-            elif danach and not fehler:
+            elif danach:
                 danach()
             self.zeigen()
         im_hintergrund(alles, fertig)
@@ -238,14 +248,17 @@ class Zeitseite(Gtk.Stack):
             self._tun(lambda: self.zeiten.not_aus(self.b.server, an))
 
     def _riegeln(self, *_):
-        if self.fuellt:
-            return
-        an, z = self.riegel.get_active(), self.zeiten.plan(self.b.server)
+        if not self.fuellt:
+            self._einspielen(self.riegel.get_active())
+
+    def _einspielen(self, abriegeln):
+        """Bringt den Dienst noch einmal auf den PC, in der aktuellen Fassung."""
+        z = self.zeiten.plan(self.b.server)
 
         def los(gut):
             def arbeit():
                 arch, _konten = self.zeiten.konten(self.b.server)
-                self.zeiten.einrichten(self.b.server, arch, z.konto, an)
+                self.zeiten.einrichten(self.b.server, arch, z.konto, abriegeln)
             self._tun(arbeit)
         self.fenster.mit_rechten([self.b], los, self.zeigen)
 

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FamilyTux
+Comment=Show the child how much screen time is left
+Comment[de]=Zeigt dem Kind, wie viel Bildschirmzeit noch da ist
+Exec=familytux --anmeldung
+Icon=bid.mordulab.FamilyTux
+Terminal=false
+NoDisplay=true

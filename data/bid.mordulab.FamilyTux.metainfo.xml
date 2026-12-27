@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.5.0" date="2026-12-27">
+      <description>
+        <p>Children see how much time is left on their PC and can ask for 30 more minutes with a button. The answer is one click, right from the notification.</p>
+        <p xml:lang="de">Kinder sehen auf ihrem PC, wie viel Zeit noch da ist, und können per Knopf um 30 Minuten mehr bitten. Die Antwort ist ein Klick, direkt aus der Benachrichtigung.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-27">
       <description>
         <p>Screen time for children: a daily limit, allowed times, bonus time, lock now, shut down by timer and an emergency off. Counting is done by the Hearthguard service by Woitzi.</p>

@@ -83,6 +83,7 @@ func Uninstall(root string, run func(string, ...string) error, out io.Writer) er
 	} else {
 		try(err)
 	}
+	try(removeSession(path))
 	try(os.RemoveAll(path(stateDir)))
 	try(os.Remove(path(ConfigPath)))
 	os.Remove(path(filepath.Dir(ConfigPath))) // only if empty

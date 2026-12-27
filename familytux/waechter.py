@@ -34,6 +34,7 @@ class Beobachter(GObject.Object):
         self.verlauf = {k: deque(maxlen=VERLAUF) for k in ("cpu", "ram", "platte", "runter", "hoch")}
         self.nah = False             # Seite ist offen, also öfter messen
         self.vorgang = ""            # Text, solange eine Aktion läuft
+        self.zeitfehler = ""         # warum der letzte Abgleich der Bildschirmzeit nicht ging
         self.vorgemerkt = False      # Updates nachholen, sobald der PC wieder da ist
         self._wecker = threading.Event()
         self._ende = False
