@@ -82,7 +82,7 @@ DE = [
      "Gesichert sind nur die Ordner, keine Programme und kein ganzes System.\n\n"
      "Ohne FamilyTux geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
     ("Bildschirmzeit",
-     "Auf der Seite eines PCs gibt es den Reiter „Zeit“. Dort richtest du für das Konto des Kindes ein, wie viele Minuten am Tag "
+     "Auf der Seite eines PCs gibt es den Reiter „Zeit“. Dort legst du bei Bedarf ein Konto ohne Administratorrechte an und richtest dafür ein, wie viele Minuten am Tag "
      "und zu welchen Uhrzeiten es an den PC darf. Fünf Minuten und eine Minute vor dem Ende kommt dort ein Hinweis, danach wird das Kind abgemeldet.\n\n"
      "• Bonuszeit gilt nur für heute und hebt „Jetzt sperren“ auf\n"
      "• Administratoren werden nie gesperrt, und ohne ein zweites Konto mit Administratorrechten richtet sich nichts ein\n"
@@ -209,7 +209,7 @@ EN = [
      "Only the folders are backed up, not programs or a whole system.\n\n"
      "It also works without FamilyTux, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
     ("Screen time",
-     "The page of a PC has a “Time” tab. There you decide for the child's account how many minutes per day "
+     "The page of a PC has a “Time” tab. There you create an account without administrator rights if needed, and decide for it how many minutes per day "
      "and at what times it may use the PC. Five minutes and one minute before the end a notice appears there, then the child is logged out.\n\n"
      "• Bonus time only counts for today and lifts “Lock now”\n"
      "• Administrators are never locked, and nothing is set up without a second account that has administrator rights\n"

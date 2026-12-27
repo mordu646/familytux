@@ -175,6 +175,18 @@ echo @@fertig
 ABLEGEN = """sh -c 'd=$(mktemp -d) && cat > "$d/agent" && echo "{}  $d/agent" | sha256sum -c --status && chmod 700 "$d/agent" && echo "$d"'"""
 
 
+def konto_anlegen(konto, name, passwort):
+    """Ein Konto ohne Administratorrechte. Das Passwort geht über eine Datei, die nur der Benutzer lesen kann, nie über eine Befehlszeile."""
+    k = shlex.quote(konto)
+    return _ROOT + f"""
+id {k} >/dev/null 2>&1 && {{ echo "Konto gibt es schon" >&2; exit 1; }}
+umask 077; d=$(mktemp -d) || exit 1; trap 'rm -rf "$d"' EXIT
+printf '%s\\n' {shlex.quote(konto + ":" + passwort)} > "$d/pw"
+als_root useradd -m -c {shlex.quote(name)} -s /bin/bash {k} || exit $?
+als_root sh -c 'chpasswd < "$1"' sh "$d/pw" || {{ rc=$?; als_root userdel -r {k}; exit $rc; }}
+"""
+
+
 def zeit_einrichten(ort, konto, schluessel, abriegeln, admin_weg):
     """Startet den eben abgelegten Dienst einmal mit setup. Er richtet sich dann selbst ein."""
     o, wahl = shlex.quote(ort), ("-lock" if abriegeln else "-unlock") + (" -remove-admin" if admin_weg else "")

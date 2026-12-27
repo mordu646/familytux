@@ -52,6 +52,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.7.0" date="2026-12-27">
+      <description>
+        <p>Set up a child's PC in one go: after pairing, FamilyTux offers to create an account for the child and to limit the screen time.</p>
+        <p xml:lang="de">Ein Kinder-PC ist in einem Durchlauf eingerichtet: Nach dem Koppeln bietet FamilyTux an, ein Konto für das Kind anzulegen und die Bildschirmzeit festzulegen.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-12-27">
       <description>
         <p>View the screen of another PC at the press of a button. GNOME shows an orange sign there as long as you watch, and a click on it stops the viewing.</p>

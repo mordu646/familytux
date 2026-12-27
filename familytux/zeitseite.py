@@ -301,42 +301,56 @@ class Einrichten(Adw.Dialog):
             return
         self.arch, konten = ergebnis
         self.konten = sorted(konten, key=lambda k: k[2])        # Konten ohne Administratorrechte zuerst
-        if len(self.konten) < 2:
-            self.ansicht.set_content(Adw.StatusPage(icon_name="system-users-symbolic", title=tr("Das Kind braucht ein eigenes Konto"), description=tr(
-                "Auf diesem PC gibt es nur ein Konto. Leg dort in den Einstellungen unter „System“ und „Benutzer“ ein zweites ohne Administratorrechte an, dann geht es hier weiter.")))
-            return
         seite = Adw.PreferencesPage()
         g = Adw.PreferencesGroup(description=tr("Die Regeln gelten nur für dieses Konto. Ein Administrator wird nie gesperrt, du kommst also immer an den PC."))
-        self.wahl = Adw.ComboRow(title=tr("Konto des Kindes"), model=Gtk.StringList.new([n if n == k else f"{n} ({k})" for k, n, _a in self.konten]))
+        self.wahl = Adw.ComboRow(title=tr("Konto des Kindes"), model=Gtk.StringList.new(
+            [n if n == k else f"{n} ({k})" for k, n, _a in self.konten] + [tr("Neues Konto anlegen")]))
+        if all(k[2] for k in self.konten):      # nur Administratoren, also fehlt dem Kind noch eins
+            self.wahl.set_selected(len(self.konten))
         self.wahl.connect("notify::selected", lambda *_: self._gewaehlt())
+        self.kindname = Adw.EntryRow(title=tr("Name des Kindes"))
+        self.passwort = Adw.PasswordEntryRow(title=tr("Passwort zum Anmelden, mindestens 4 Zeichen"))
+        for z in (self.kindname, self.passwort):
+            z.connect("changed", lambda _z: self._gewaehlt())
         self.weg = Adw.SwitchRow(title=tr("Administratorrechte entziehen"), subtitle=tr("Dieses Konto hat welche. Mit ihnen gilt keine Regel, und das Kind könnte alles abschalten."), active=True)
         self.riegel = Adw.SwitchRow(title=tr("Abriegeln"), active=True, subtitle=tr("Software installieren und Systemeinstellungen ändern geht nur noch mit dem Passwort eines Administrators."))
-        for z in (self.wahl, self.weg, self.riegel):
+        for z in (self.wahl, self.kindname, self.passwort, self.weg, self.riegel):
             g.add(z)
         seite.add(g)
         self.ansicht.set_content(seite)
         self._gewaehlt()
 
     def _gewaehlt(self):
-        self.weg.set_visible(self.konten[self.wahl.get_selected()][2])
-        self.ok.set_sensitive(True)
+        i = self.wahl.get_selected()
+        neu = i >= len(self.konten)
+        self.kindname.set_visible(neu)
+        self.passwort.set_visible(neu)
+        self.weg.set_visible(not neu and self.konten[i][2])
+        self.ok.set_sensitive(not neu or bool(zeiten.kontoname(self.kindname.get_text(), ())) and len(self.passwort.get_text()) >= 4)
 
     def _los(self):
-        konto, _name, admin = self.konten[self.wahl.get_selected()]
+        i = self.wahl.get_selected()
+        konto, _name, admin = self.konten[i] if i < len(self.konten) else ("", "", False)
+        name, passwort = self.kindname.get_text(), self.passwort.get_text()
         weg, riegel = admin and self.weg.get_active(), self.riegel.get_active()
         self.ok.set_sensitive(False)
         self._melden("")
 
         def fertig(_r, fehler):
             if fehler:
-                self.ok.set_sensitive(True)
-                self._melden(str(fehler))
+                # Das Konto kann schon da sein, darum die Liste neu holen.
+                self.ansicht.set_content(Adw.Spinner(height_request=32, valign=Gtk.Align.CENTER))
+                im_hintergrund(lambda: self.seite.zeiten.konten(self.b.server), lambda e, f: (self._konten_da(e, f), self._melden(str(fehler))))
                 return
             self.close()
             self.seite.zeigen()
             self.seite.fenster.melden(tr("Die Bildschirmzeit ist eingerichtet. Erlaubt sind erst einmal 90 Minuten am Tag."))
 
+        def arbeit():
+            z, s = self.seite.zeiten, self.b.server
+            z.einrichten(s, self.arch, konto or z.konto_anlegen(s, name, passwort), riegel, weg)
+
         def los(_gut):
             self.ansicht.set_content(Adw.StatusPage(title=tr("Einen Moment …"), child=Adw.Spinner(height_request=32), description=tr("Der Dienst wird auf den PC gebracht.")))
-            im_hintergrund(lambda: self.seite.zeiten.einrichten(self.b.server, self.arch, konto, riegel, weg), fertig)
+            im_hintergrund(arbeit, fertig)
         self.seite.fenster.mit_rechten([self.b], los, lambda: self.ok.set_sensitive(True))

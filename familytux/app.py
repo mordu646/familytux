@@ -500,12 +500,22 @@ class Fenster(Adw.ApplicationWindow):
             if alt:         # neu gekoppelt, der bisherige Eintrag bekommt den neuen Zugang
                 alt.beenden()
                 self.melder.vergessen(alt)
+                self._zeit_vergessen(alt)
                 self.beobachter[self.beobachter.index(alt)] = self._beobachten(s)
             else:
                 self.beobachter.append(self._beobachten(s))
             self._sichern()
             self.melden(tr("{} ist verbunden.").format(s.name))
+            if not self.zeiten.plan(s):
+                self._fragen(tr("Ist „{}“ ein Kinder-PC?").format(s.name), tr("Dann legst du jetzt gleich fest, wie lange dein Kind am Tag daran darf. "
+                             "Das geht auch später im Reiter „Zeit“."), tr("Ja, einrichten"), lambda: self._kinder_pc(s), nein_text=tr("Nein"))
         Koppeldialog(dazu, lambda: self.bearbeiten(None), self.ssh.demo).present(self)
+
+    def _kinder_pc(self, server):
+        for b in self.beobachter:
+            if b.server is server:
+                self.oeffnen(b, "zeit")
+                self.nav.get_visible_page().zeit.einrichten()
 
     def bearbeiten(self, b):
         def sichern(s):

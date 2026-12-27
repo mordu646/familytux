@@ -4,7 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from familytux import zeiten
+from familytux import skripte, zeiten
 from familytux.verbindung import Fehler, Server
 from familytux.zeiten import Zeiten, Zeitplan, fenster_rest, rest, tag
 
@@ -46,6 +46,21 @@ class Rechnen(unittest.TestCase):
         z.gesperrt = heute
         self.assertEqual(rest(z, jetzt), 0)
         self.assertGreater(rest(z, jetzt + timedelta(hours=13)), 0)     # am nächsten Morgen ist die Sperre vorbei
+
+
+class Konto(unittest.TestCase):
+    def test_anmeldename(self):
+        self.assertEqual(zeiten.kontoname("Jörg Ümit", ()), "joerg")
+        self.assertEqual(zeiten.kontoname("Zoé", {"zoe", "zoe2"}), "zoe3")
+        self.assertEqual(zeiten.kontoname("root", {"root"}), "root2")
+        self.assertEqual(zeiten.kontoname("  1. ", ()), "")
+        self.assertEqual(zeiten.kontoname("$(reboot)", ()), "reboot")
+
+    def test_passwort_steht_in_keinem_befehl(self):
+        s = skripte.konto_anlegen("mia", "Mia's PC", "a'b $c")
+        for zeile in s.splitlines():
+            if "$c" in zeile:
+                self.assertTrue(zeile.startswith("printf "))        # in der Shell eingebaut, kein eigener Prozess
 
 
 class Ablauf(unittest.TestCase):

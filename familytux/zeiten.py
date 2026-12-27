@@ -7,8 +7,10 @@ Kein GTK, damit es sich testen lässt.
 import hashlib
 import json
 import os
+import re
 import threading
 import time
+import unicodedata
 import urllib.request
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
@@ -113,6 +115,14 @@ def uebernehmen(z, stand, jetzt):
         um, fertig = datetime.fromisoformat(z.aus_um), stand.get("shutdown_done")
         if fertig and datetime.fromisoformat(fertig) == um or jetzt - um > timedelta(minutes=10):
             z.aus_um = ""
+
+
+def kontoname(name, vergeben):
+    """Macht aus "Lena Sophie" den Anmeldenamen "lena". Leer, wenn sich keiner bilden lässt."""
+    n = name.lower().translate(str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}))
+    n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().split()
+    n = re.sub(r"[^a-z0-9]", "", n[0]).lstrip("0123456789")[:20] if n else ""
+    return next(k for k in (n, *(f"{n}{i}" for i in range(2, 1000))) if k not in vergeben) if n else ""
 
 
 def programm(arch):
@@ -230,6 +240,17 @@ class Zeiten:
         """(Prozessorart, [(Konto, Anzeigename, hat Administratorrechte)])"""
         a = abschnitte(self.ssh.ausfuehren(server, skripte.KONTEN))
         return a["arch"][0], [(k, name or k, admin == "ja") for k, name, admin in (z.split("\t") for z in a["konten"])]
+
+    def konto_anlegen(self, server, name, passwort):
+        """Legt ein Konto ohne Administratorrechte an und liefert seinen Anmeldenamen."""
+        name = " ".join(re.sub(r"[:,\\=]", " ", name).split())
+        # Auch Namen von Systemdiensten sind vergeben.
+        vergeben = set(self.ssh.ausfuehren(server, "getent passwd | cut -d: -f1; getent group | cut -d: -f1\n").split())
+        konto = kontoname(name, vergeben)
+        if not konto:
+            raise Fehler(tr("Aus diesem Namen lässt sich kein Konto bilden. Nimm einen mit Buchstaben von a bis z."))
+        self.ssh.ausfuehren(server, skripte.konto_anlegen(konto, name, passwort), 60)
+        return konto
 
     def einrichten(self, server, arch, konto, abriegeln, admin_weg=False):
         """Bringt den Dienst auf den PC. Ein zweites Mal schadet nicht, dann wird er erneuert."""

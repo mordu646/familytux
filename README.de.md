@@ -50,6 +50,8 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 
 ![Der andere PC zeigt den Code](docs/screenshots/de/pairing.png)
 
+Ist es ein Kinder-PC, fragt FamilyTux danach gleich weiter: Es legt auf Wunsch ein Konto ohne Administratorrechte an und richtet die Bildschirmzeit ein.
+
 Beide PCs müssen im selben Netz sein. Der Code gilt zehn Minuten und nur einmal. Beide PCs prüfen damit gegenseitig, dass niemand dazwischensitzt, und tauschen dann nur öffentliche Schlüssel aus. Wie das geht, steht in [`koppeln.py`](familytux/koppeln.py).
 
 Server und PCs mit eigenem SSH-Zugang gehen auch ohne Code:
@@ -64,7 +66,7 @@ Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort die
 
 ![Der Reiter Zeit mit einer Bitte um 15 Minuten](docs/screenshots/de/time.png)
 
-Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
+Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen oder ein neues anlegen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
 Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Anschauen: `python3 -m familytux --demo --kind`.
 

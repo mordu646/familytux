@@ -50,6 +50,8 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 
 ![The other PC shows the code](docs/screenshots/pairing.png)
 
+If it is a child's PC, FamilyTux carries on from there: it can create an account without administrator rights and set up screen time.
+
 Both PCs have to be on the same network. The code is valid for ten minutes and only once. Both PCs use it to check that nobody sits in between, and then only exchange public keys. How that works is in [`koppeln.py`](familytux/koppeln.py).
 
 Servers and PCs with their own SSH access also work without a code:
@@ -64,7 +66,7 @@ For updates, software and restarts, FamilyTux asks for that user's password once
 
 ![The Time tab with a request for 15 minutes](docs/screenshots/time.png)
 
-On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
+On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account or create a new one. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
 If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. Have a look: `python3 -m familytux --demo --kind`.
 

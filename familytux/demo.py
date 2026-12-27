@@ -12,7 +12,7 @@ from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
 from .verbindung import Fehler, Server
-from .zeiten import DIENST, Zeiten, Zeitplan, rest, tag
+from .zeiten import DIENST, Zeiten, Zeitplan, kontoname, rest, tag
 from .ziele import Archivdatei
 
 SERVER = [
@@ -349,7 +349,11 @@ class DemoZeiten(Zeiten):
 
     def konten(self, server):
         time.sleep(.5)
-        return "x86_64", [("familie", "Familie", True), ("kind", "Kind", False)]
+        return "x86_64", [("familie", "Familie", True)] + [("kind", "Kind", False)] * (server in SERVER)
+
+    def konto_anlegen(self, server, name, passwort):
+        time.sleep(1)
+        return kontoname(name, {"familie"}) or "kind"
 
     def einrichten(self, server, arch, konto, abriegeln, admin_weg=False):
         time.sleep(1.5)

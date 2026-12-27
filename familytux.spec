@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.6.0
+Version:        0.7.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -100,6 +100,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.7.0-1
+- Set up a child's PC in one go: pair, create the account, limit screen time
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.6.0-1
 - View the screen of another PC, always with a visible sign there
 
