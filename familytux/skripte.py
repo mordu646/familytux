@@ -288,7 +288,10 @@ else
     fenster
     da=$(rpm -q --qf '%{NAME}\n' familytux familytux-client 2>/dev/null | grep '^familytux')
     if [ -n "$da" ]; then
-        if dnf remove -y $da >/dev/null 2>&1; then echo "@@weg programm"; else echo "@@offen programm"; fi
+        if dnf remove -y $da >/dev/null 2>&1; then
+            rm -rf /usr/share/familytux         # Python kann dort Zwischendateien abgelegt haben
+            echo "@@weg programm"
+        else echo "@@offen programm"; fi
     fi
     # Merkzettel wie "schon erklärt" und was das ganze FamilyTux dort gemessen hat. Als der Benutzer selbst, denn in seinem Ordner hat root nichts zu suchen.
     getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' | while read -r k; do
