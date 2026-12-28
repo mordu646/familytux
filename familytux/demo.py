@@ -344,7 +344,7 @@ class DemoZeiten(Zeiten):
         z = self.plan(server)
         if "answer_ask" in nachricht:
             self.frage = None
-        return {"ask": self.frage if server == SERVER[1] else None, "device_id": z.geraet if z else "demo-" + server.name, "version": DIENST, "emergency_off": self.aus, "active": True, "uninstalling": True,
+        return {"ask": self.frage if server == SERVER[1] else None, "pin_set": bool(z and z.pin), "device_id": z.geraet if z else "demo-" + server.name, "version": DIENST, "emergency_off": self.aus, "active": True, "uninstalling": True,
                 "locked": bool(z) and not self.aus and rest(z, datetime.now()) == 0, "game_app_id": "1127400" if server == SERVER[1] else ""}
 
     def konten(self, server):

@@ -4,10 +4,12 @@ Der Dienst zählt und sperrt selbst, auch wenn dieses Gerät aus ist. Geschickt 
 einer steigenden Nummer. Kommt er nicht an, geht er beim nächsten Kontakt noch einmal hinaus.
 Kein GTK, damit es sich testen lässt.
 """
+import base64
 import hashlib
 import json
 import os
 import re
+import secrets
 import threading
 import time
 import unicodedata
@@ -24,7 +26,8 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
-DIENST = "0.9.0-familytux.1"      # die Version in hearthguard/, erst sie kennt die Fragen des Kindes
+DIENST = "0.9.0-familytux.2"      # die Version in hearthguard/, erst sie kennt die PIN
+PIN_RUNDEN = 300_000
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
 PROGRAMME = (Path("/usr/libexec/familytux"), Path(__file__).resolve().parent.parent / "bau")
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
@@ -48,6 +51,12 @@ class Zeitplan:
     frage: dict = field(default_factory=dict)       # {"at", "minutes"}, das Kind wartet auf eine Antwort
     antwort: dict = field(default_factory=dict)     # {"at", "granted"}, noch nicht angekommen
     version: str = ""
+    pin: dict = field(default_factory=dict)         # {"salt", "hash", "rounds"}, die PIN selbst merkt sich FamilyTux nicht
+    pin_da: bool = False                            # der Dienst kennt eine PIN
+    pin_bonus: dict = field(default_factory=dict)   # Tag: Sekunden, am PC per PIN dazugekommen
+    pin_bis: str = ""                               # bis dahin gelten die erlaubten Uhrzeiten nicht
+    pin_benutzt: list = field(default_factory=list) # Zeitstempel der letzten Verlängerungen
+    pin_falsch: int = 0                             # falsche Versuche seit der letzten richtigen PIN
     offen: bool = False             # eine Änderung ist noch nicht angekommen
 
 
@@ -70,12 +79,29 @@ def fenster_rest(von, bis, jetzt):
     return 86400 - s + b if s >= v else b - s if s < b else 0
 
 
+def erlaubt(z, tag):
+    """Sekunden für diesen Tag mit allem, was dazukam"""
+    return z.limit * 60 + z.bonus.get(tag, 0) + z.pin_bonus.get(tag, 0)
+
+
+def pin_gut(pin):
+    return re.fullmatch(r"[0-9]{4,8}", pin) is not None
+
+
+def pin_pruefwert(pin):
+    salz = secrets.token_bytes(16)
+    return {"salt": base64.b64encode(salz).decode(), "rounds": PIN_RUNDEN,
+            "hash": base64.b64encode(hashlib.pbkdf2_hmac("sha256", pin.encode(), salz, PIN_RUNDEN)).decode()}
+
+
 def rest(z, jetzt):
     """Sekunden, die heute noch übrig sind. Dieselbe Regel wie im Dienst."""
     if z.gesperrt == tag(jetzt):
         return 0
-    r = max(z.limit * 60 + z.bonus.get(tag(jetzt), 0) - z.zeiten.get(tag(jetzt), 0), 0)
+    r = max(erlaubt(z, tag(jetzt)) - z.zeiten.get(tag(jetzt), 0), 0)
     f = fenster_rest(z.von, z.bis, jetzt)
+    if f is not None and z.pin_bis:
+        f = max(f, int(datetime.fromisoformat(z.pin_bis).timestamp() - jetzt.timestamp()))
     return r if f is None else min(r, f)
 
 
@@ -98,7 +124,7 @@ def auftrag(z, jetzt):
     return ({"answer_ask": z.antwort} if z.antwort else {}) | {"seq": z.nummer, "device_id": z.geraet, "desired": {
         "parent_time": jetzt.isoformat(), "time_zone": zeitzone(),
         "rules": {"limit_seconds": z.limit * 60, "from": z.von, "until": z.bis},
-        "bonus": z.bonus, "blocked_day": z.gesperrt, "shutdown_at": z.aus_um or None, "peers": {},
+        "bonus": z.bonus, "pin": z.pin or None, "blocked_day": z.gesperrt, "shutdown_at": z.aus_um or None, "peers": {},
         "own": {heute: z.zeiten.get(heute, 0)}}}
 
 
@@ -107,6 +133,8 @@ def uebernehmen(z, stand, jetzt):
     for t, s in (stand.get("totals") or {}).items():
         z.zeiten[t] = max(z.zeiten.get(t, 0), int(s))
     z.frage, z.version = stand.get("ask") or {}, stand.get("version", "")
+    z.pin_da, z.pin_bonus, z.pin_bis = bool(stand.get("pin_set")), dict(stand.get("pin_bonus") or {}), stand.get("pin_until", "")
+    z.pin_benutzt, z.pin_falsch = list(stand.get("pin_used") or ()), stand.get("pin_wrong", 0)
     if stand.get("games_today"):
         z.spiele[tag(jetzt)] = {str(k): int(s) for k, s in stand["games_today"].items()}
     for d in (z.zeiten, z.spiele, z.bonus):
@@ -194,6 +222,10 @@ class Zeiten:
 
     def sperren(self, server, ja):
         return self.aendern(server, gesperrt=tag(datetime.now()) if ja else "")
+
+    def pin_setzen(self, server, pin):
+        """Damit verlängert man am PC selbst. Leer = keine PIN mehr"""
+        return self.aendern(server, pin=pin_pruefwert(pin) if pin else {})
 
     def ausschalten(self, server, minuten):
         """None = doch nicht"""

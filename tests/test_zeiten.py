@@ -130,6 +130,37 @@ class Ablauf(unittest.TestCase):
         self.assertNotIn("answer_ask", self.dienst.post[-1])
         self.assertEqual(self.z.plan(PC).bonus, {self.heute: 1800})
 
+    def test_pin(self):
+        import base64
+        import hashlib
+        self.assertTrue(zeiten.pin_gut("4711"))
+        for falsch in ("", "123", "123456789", "12a4", "٤٧١١"):
+            self.assertFalse(zeiten.pin_gut(falsch))
+        self.dienst.da = False
+        with self.assertRaises(Fehler):
+            self.z.pin_setzen(PC, "4711")
+        p = self.z.plan(PC)
+        self.assertTrue(p.offen)
+        self.assertNotIn("4711", self.datei.read_text())
+        self.dienst.da, heute = True, tag(datetime.now())
+        self.dienst.antwort = {"pin_set": True, "pin_bonus": {heute: 900}, "pin_used": ["2026-12-28T18:45:00Z"]}
+        self.z.abgleichen(PC)       # beim nächsten Kontakt nachgeholt
+        h = self.dienst.post[-1]["desired"]["pin"]
+        self.assertEqual(base64.b64decode(h["hash"]), hashlib.pbkdf2_hmac("sha256", b"4711", base64.b64decode(h["salt"]), h["rounds"]))
+        self.assertTrue(p.pin_da)
+        self.assertEqual(zeiten.erlaubt(p, heute), p.limit * 60 + 900)
+        self.dienst.antwort = {}
+        self.z.pin_setzen(PC, "")
+        self.assertIsNone(self.dienst.post[-1]["desired"]["pin"])
+        self.assertFalse(p.pin_da)
+
+    def test_pin_ueber_die_uhrzeit_hinaus(self):
+        jetzt = datetime(2026, 12, 28, 20, 5)
+        z = Zeitplan("abc", "kind", 60, von="08:00", bis="20:00")
+        self.assertEqual(rest(z, jetzt), 0)
+        z.pin_bis = datetime(2026, 12, 28, 20, 15).astimezone().isoformat()
+        self.assertEqual(rest(z, jetzt), 600)
+
     def test_antwort_kommt_spaeter_an(self):
         self.z.plan(PC).frage = {"at": "2026-12-28T14:00:00Z", "minutes": 30}
         self.dienst.da = False

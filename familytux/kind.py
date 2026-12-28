@@ -1,6 +1,6 @@
 """Die Seite des Kindes: fragt den Dienst auf diesem PC nach der Restzeit und bittet um mehr. Kein GTK, damit es sich testen lässt.
 
-Der Anschluss gehört dem Konto des Kindes und kann nur das. Regeln ändern oder Sperren aufheben geht darüber nicht.
+Der Anschluss gehört dem Konto des Kindes und kann nur das. Regeln ändern oder Sperren aufheben geht darüber nicht. Eine PIN prüft der Dienst, nicht dieses Fenster.
 """
 import json
 import os
@@ -27,12 +27,12 @@ def warten(sekunden=20, pfad=ANSCHLUSS):
     return zugang(pfad)
 
 
-def fragen(minuten=0, pfad=ANSCHLUSS):
-    """Holt den Stand, mit minuten bittet es dabei um mehr Zeit."""
+def fragen(minuten=0, pin="", pfad=ANSCHLUSS):
+    """Holt den Stand, mit minuten bittet es dabei um mehr Zeit, mit pin verlängern die Eltern gleich hier."""
     with socket.socket(socket.AF_UNIX) as s:
         s.settimeout(5)
         s.connect(pfad)
-        s.sendall(json.dumps({"ask": minuten}).encode() + b"\n")
+        s.sendall(json.dumps({"pin": pin} if pin else {"ask": minuten}).encode() + b"\n")
         with s.makefile() as f:
             return json.loads(f.readline(1 << 16))
 
@@ -46,3 +46,16 @@ def bitte(stand, jetzt):
         return tr("Deine Frage ist unterwegs. Deine Eltern sehen sie, sobald sie FamilyTux offen haben."), False
     darf = jetzt >= datetime.fromisoformat(stand["ask_from"])
     return (tr("Ja! Du hast {} Minuten mehr bekommen.").format(f["minutes"]) if f["answer"] == "yes" else tr("Diesmal haben deine Eltern Nein gesagt.")), darf
+
+
+def uhrzeit(zeitstempel):
+    return datetime.fromisoformat(zeitstempel).astimezone().strftime("%H:%M")
+
+
+def pin_fehler(stand):
+    """Warum die PIN nicht galt. Leer = sie galt"""
+    art = stand.get("error", "")
+    if art and stand.get("pin_from"):
+        return tr("Zu viele falsche Versuche. Ab {} geht es wieder.").format(uhrzeit(stand["pin_from"]))
+    return {"": "", "pin": tr("Die PIN stimmt nicht."), "locked": tr("Der PC ist für heute gesperrt. Das hebt nur FamilyTux am Gerät der Eltern auf.")}.get(
+        art, tr("Mit PIN geht es gerade nicht."))

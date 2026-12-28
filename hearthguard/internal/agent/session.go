@@ -17,7 +17,7 @@ import (
 
 // Session path (added by FamilyTux): a second Unix socket that belongs to the managed
 // account. Through it the child can see the time left and ask for more – nothing else.
-// Rules, locks and the control socket stay out of reach: whoever asks still needs a parent
+// The only way to more time without the main PC is the PIN (pin.go). Rules, locks and the control socket stay out of reach: whoever asks still needs a parent
 // to say yes.
 
 // SessionSocket is outside of /run/hearthguard, which only root may enter.
@@ -42,11 +42,18 @@ type SessionStatus struct {
 	// Ask: today's last question; AskFrom: when the next one is possible.
 	Ask     *protocol.Ask `json:"ask,omitempty"`
 	AskFrom *time.Time    `json:"ask_from,omitempty"`
+	// Pin: a PIN can extend the time; PinFrom: after wrong attempts, when to try again.
+	Pin     bool       `json:"pin,omitempty"`
+	PinFrom *time.Time `json:"pin_from,omitempty"`
+	// Logout: the time is up, the session ends then unless the PIN is typed.
+	Logout *time.Time `json:"logout,omitempty"`
 }
 
 // SessionRequest: minutes the child asks for (0 = only show the state).
 type SessionRequest struct {
 	Ask int `json:"ask"`
+	// Pin typed by a parent: 15 more minutes if it is right.
+	Pin string `json:"pin,omitempty"`
 }
 
 // ListenSession opens the socket for the managed account. The folder belongs to root, so
@@ -126,8 +133,22 @@ func (a *Agent) HandleSession(req SessionRequest) SessionStatus {
 			log.Printf("%s asks for %d more minutes", a.Cfg.User, req.Ask)
 		}
 	}
+	if req.Pin != "" {
+		if st.Error = a.usePin(req.Pin, local); st.Error == "" {
+			a.enforce(now) // unlocks at once
+		}
+	}
+	if p := &a.st.Pin; p.Hash != nil {
+		st.Pin = true
+		if next := p.Next; local.Before(next) {
+			st.PinFrom = &next
+		}
+	}
+	if at := a.logoutAt; !at.IsZero() {
+		st.Logout = &at
+	}
 	st.Remaining, st.Used = a.remaining(local), a.used(today)
-	st.Allowed = max(a.st.Rules.LimitSeconds+a.st.Bonus[today], 0)
+	st.Allowed = max(a.st.Rules.LimitSeconds+a.bonus(today), 0)
 	st.From, st.Until = a.st.Rules.From, a.st.Rules.Until
 	if ask := a.todaysAsk(local); ask != nil {
 		copied, from := *ask, ask.At.Add(askAgain)

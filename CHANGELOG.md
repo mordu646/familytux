@@ -2,8 +2,13 @@
 
 What changed for users, newest version first.
 
-## Unreleased
+## 0.9.0 – 2026-12-28
 
+- A PIN gives 15 more minutes right at the child's PC, even while your device is off. You set it in the Time tab. When the time is up, there are two more minutes to type it.
+- Pairing creates an account of its own for FamilyTux on the other PC. It has no password, does not show up at login and spares you the password prompts. PCs paired before keep their account until you pair them again.
+- Removing such a PC unpairs it: account, key and screen time go away there, too.
+- The window opens wide enough for all tabs and grows by itself when needed. "Backup" was cut off before.
+- Lockdown really refuses to start if nobody else could log in as administrator.
 - `uninstall.sh` also removes the files that `install.sh` has copied for invitations since 0.8.0.
 
 ## 0.8.0 – 2026-12-28

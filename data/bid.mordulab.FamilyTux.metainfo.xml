@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.0" date="2026-12-28">
+      <description>
+        <p>A PIN gives 15 more minutes right at the child's PC, even while your device is off. Paired PCs get an account of their own for FamilyTux, so there are no more password prompts, and unpairing removes it.</p>
+        <p xml:lang="de">Mit einer PIN gibt es 15 Minuten mehr direkt am PC des Kindes, auch wenn dein Gerät aus ist. Gekoppelte PCs bekommen ein eigenes Konto für FamilyTux. Damit fallen die Passwortabfragen weg, und beim Entkoppeln verschwindet es wieder.</p>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-28">
       <description>
         <p>Invite a PC: FamilyTux makes an install file that belongs to you. After installing it, both PCs show the same number and you confirm it.</p>

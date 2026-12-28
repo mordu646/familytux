@@ -96,6 +96,8 @@ DE = [
      "• Der Not-Aus hebt alle Sperren auf, auch am PC selbst, falls dein Gerät einmal nicht da ist\n"
      "• Ist der PC aus, merkt sich FamilyTux die Änderung und schickt sie, sobald er erreichbar ist und FamilyTux läuft\n\n"
      "Ist FamilyTux auch auf dem PC des Kindes installiert, geht dort nach dem Anmelden ein kleines Fenster mit der Restzeit auf. "
+     "Legst du im Reiter „Zeit“ eine PIN fest, kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das geht, solange das Kind angemeldet ist, "
+     "und noch zwei Minuten nach dem Ende. „Jetzt sperren“ hebt die PIN nicht auf.\n\n"
      "Mit einem Knopf kann das Kind um 15 Minuten mehr bitten. Du bekommst dann eine Benachrichtigung und sagst Ja oder Nein. Dafür muss FamilyTux bei dir laufen. "
      "Fragen geht, solange das Kind angemeldet ist, und höchstens alle zehn Minuten.\n\n"
      "Das Zählen und Sperren übernimmt der Dienst von Hearthguard, den Woitzi geschrieben hat. Er läuft auf dem PC des Kindes auch ohne dein Gerät weiter. "
@@ -108,7 +110,10 @@ DE = [
      "• Vollbild mit F11, zurück und schließen mit Esc\n\n"
      "Die Bilder kommen über die SSH-Verbindung, gespeichert wird nichts."),
     ("Rechte auf den PCs",
-     "Anzeigen geht mit einem normalen Benutzer. Für Updates, Software und Neustart braucht er Administratorrechte. "
+     "Gekoppelte PCs bekommen ein eigenes Konto namens familytux. Es hat kein Passwort, steht nicht im Anmeldebildschirm und lässt sich nur mit dem Schlüssel "
+     "dieses Geräts benutzen. Damit darf es dort alles. Verschlüssle also dein Gerät und sperr den Bildschirm, wenn du weggehst. "
+     "Entfernst du den PC aus FamilyTux, verschwindet das Konto wieder.\n\n"
+     "Für PCs, die du ohne Koppeln einträgst, gilt: Anzeigen geht mit einem normalen Benutzer. Für Updates, Software und Neustart braucht er Administratorrechte. "
      "FamilyTux fragt dann nach seinem Passwort und merkt es sich nur, bis du die App schließt.\n\n"
      "Wer das Passwort nicht jedes Mal eingeben will, kann es für diese Befehle abschalten. Auf dem PC ausführen:\n\n"
      "sudo visudo -f /etc/sudoers.d/familytux\n\n"
@@ -231,6 +236,8 @@ EN = [
      "• The emergency off lifts all locks, also on the PC itself in case your device is not around\n"
      "• If the PC is off, FamilyTux remembers the change and sends it once the PC is reachable and FamilyTux is running\n\n"
      "If FamilyTux is installed on the child's PC as well, a small window with the time left opens there after logging in. "
+     "If you set a PIN in the “Time” tab, a parent can add 15 minutes there, even while your device is off. This works while the child is logged in "
+     "and for two more minutes after the end. The PIN does not lift “Lock now”.\n\n"
      "With a button the child can ask for 15 more minutes. You then get a notification and say yes or no. FamilyTux has to be running on your side for this. "
      "Asking works while the child is logged in, and at most every ten minutes.\n\n"
      "Counting and locking is done by the Hearthguard service, written by Woitzi. It keeps running on the child's PC without your device. "
@@ -243,7 +250,10 @@ EN = [
      "• Full screen with F11, back and close with Esc\n\n"
      "The pictures come over the SSH connection, nothing is stored."),
     ("Permissions on the PCs",
-     "Viewing works with a normal user. Updates, software and restarts need administrator rights. "
+     "Paired PCs get an account of their own called familytux. It has no password, does not show up on the login screen and only works with this device's key. "
+     "It may do anything there. So encrypt your device and lock its screen when you leave. "
+     "If you remove the PC from FamilyTux, the account goes away again.\n\n"
+     "For PCs you add without pairing: viewing works with a normal user. Updates, software and restarts need administrator rights. "
      "FamilyTux then asks for that user's password and only remembers it until you close the app.\n\n"
      "If you do not want to enter the password every time, you can turn it off for these commands. Run this on the PC:\n\n"
      "sudo visudo -f /etc/sudoers.d/familytux\n\n"

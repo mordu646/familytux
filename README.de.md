@@ -45,7 +45,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
 - **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
-- **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
+- **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, Verlängern per PIN, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
 - **Blick auf den Bildschirm:** auf Knopfdruck, über SSH und ohne Zusatzdienst. GNOME zeigt am anderen PC immer ein oranges Zeichen
 - **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
 
@@ -80,7 +80,7 @@ Server und PCs mit eigenem SSH-Zugang gehen auch ohne Code:
 2. Auf deinem: `ssh-copy-id BENUTZER@ADRESSE` (ohne Schlüssel vorher `ssh-keygen`)
 3. In FamilyTux auf **+** klicken, **Ohne Code eintragen …** wählen und Name, Adresse und einen Benutzer mit Administratorrechten eintragen
 
-Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort dieses Benutzers. Es bleibt im Arbeitsspeicher, bis du die App schließt, und steht nie in einer Befehlszeile. Alles, was auf den PCs ausgeführt wird, steht in [`skripte.py`](familytux/skripte.py).
+Auf diesen PCs fragt FamilyTux für Updates, Software und Neustart einmal nach dem Passwort dieses Benutzers. Es bleibt im Arbeitsspeicher, bis du die App schließt, und steht nie in einer Befehlszeile. Alles, was auf den PCs ausgeführt wird, steht in [`skripte.py`](familytux/skripte.py).
 
 ## Bildschirmzeit
 
@@ -88,7 +88,7 @@ Für Updates, Software und Neustart fragt FamilyTux einmal nach dem Passwort die
 
 Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen oder ein neues anlegen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
-Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Anschauen: `python3 -m familytux --demo --kind`.
+Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Zeit** fest. Anschauen: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/de/child.png" width="300" alt="Das Fenster auf dem PC des Kindes mit der Restzeit">
 
@@ -101,8 +101,9 @@ Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, so
 ## Sicherheit
 
 - FamilyTux ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal. Für gekoppelte PCs legt es einen eigenen Schlüssel an: `~/.ssh/familytux`.
-- Dein Passwort für einen PC bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
-- Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Es bleibt an, bis du es dort ausschaltest.
+- Beim Koppeln entsteht auf dem anderen PC ein Administratorkonto namens `familytux`. Es hat kein Passwort und geht nur mit deinem Schlüssel. Wer den hat, steuert den PC. Verschlüssele also dein Gerät und sperre deinen Bildschirm.
+- Dein Passwort für andere PCs bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
+- Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Das Entkoppeln schaltet es wieder aus, wenn es vorher aus war.
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
 
 Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
@@ -110,7 +111,7 @@ Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](S
 ## Entfernen
 
 1. Falls du Bildschirmzeit eingerichtet hast: im Reiter **Zeit** dieses PCs auf **Bildschirmzeit von diesem PC entfernen …** klicken. Das hebt auch alle Sperren auf. Mach das zuerst, dafür brauchst du FamilyTux noch
-2. Auf PCs, die du gekoppelt hast: in `~/.ssh/authorized_keys` die Zeile löschen, die auf `familytux` endet. Brauchst du SSH dort nicht mehr, schalte es mit `sudo systemctl disable --now sshd` aus (Debian und Ubuntu: `ssh`)
+2. Auf der Seite jedes gekoppelten PCs links auf den Papierkorb und dann auf **Entkoppeln** klicken. Das löscht dort Konto und Schlüssel. Vor 0.9.0 gekoppelte PCs haben kein solches Konto, dort löschst du in `~/.ssh/authorized_keys` die Zeile, die auf `familytux` endet
 3. Im geklonten Ordner:
 
 ```bash
@@ -133,6 +134,10 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 ## Geplant
 
+- Maus und Tastatur beim Blick auf den Bildschirm
+- Videoanruf mit Klingeln. Kamera und Mikrofon gehen erst an, wenn die andere Seite annimmt
+- Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
+- Sicherungen der persönlichen Ordner, auswählbar in einer Baumansicht
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
 
 ## Widmung

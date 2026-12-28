@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -25,7 +26,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.9.0-familytux.1"
+const Version = "0.9.0-familytux.2"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often
@@ -78,6 +79,7 @@ type State struct {
 	Removing bool `json:"removing,omitempty"`
 	// Ask: last question for more time (see session.go)
 	Ask     *protocol.Ask `json:"ask,omitempty"`
+	Pin     PinState      `json:"pin,omitzero"`      // see pin.go
 	WasOff  bool          `json:"was_off,omitempty"` // emergency off at the last check
 	LastSeq int64         `json:"last_seq"`          // number of the last command applied
 }
@@ -104,6 +106,8 @@ type Agent struct {
 	lastBoot    string        // boot ID and uptime at the last tick
 	lastUp      time.Duration
 	active      bool
+	hadTime     bool      // time was left at the last check of this session
+	logoutAt    time.Time // the time is up, the session ends then (see waitForPin)
 	game        string
 	lockSure    bool            // the account lock has already been set/checked during this run
 	gamePID     int             // process ID of the last game found
@@ -341,6 +345,7 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 	case req.Release || uninstall:
 		log.Printf("Removed by the main app – rules deleted.")
 		a.st.Configured, a.st.Rules, a.st.Bonus, a.st.BlockedDay = false, protocol.ChildRules{}, map[string]int{}, ""
+		a.st.Pin = PinState{}
 		a.st.Peers, a.st.ShutdownAt = map[string]map[string]int{}, nil
 		a.st.GroupKey, a.st.PeerHosts, a.st.PeerHeard = nil, map[string][]string{}, map[string]PeerAddr{}
 	case d != nil:
@@ -365,6 +370,7 @@ func (a *Agent) apply(d *protocol.Desired, now time.Time) {
 	}
 	a.st.Configured, a.st.Rules, a.st.BlockedDay = true, d.Rules, d.BlockedDay
 	a.st.Bonus = maps.Clone(d.Bonus)
+	a.setPin(d.Pin)
 	a.st.ensureMaps()
 	// Replace the device list; the highest total ever reported per device and day counts.
 	peers := map[string]map[string]int{}
@@ -407,7 +413,9 @@ func (a *Agent) status(now time.Time) protocol.Status {
 		PeerSince: a.peerSince, PeerSeen: a.peerSeen(), Addrs: localAddrs(),
 		Totals: maps.Clone(a.st.Totals), GamesToday: maps.Clone(a.st.Games[protocol.Day(a.clock(now))]),
 		ShutdownAt: a.st.ShutdownAt, ShutdownDone: a.st.ShutdownDone,
-		Ask:          a.openAsk(now),
+		Ask:    a.openAsk(now),
+		PinSet: a.st.Pin.Hash != nil, PinBonus: maps.Clone(a.st.Pin.Bonus), PinUntil: a.st.Pin.Until,
+		PinUsed: slices.Clone(a.st.Pin.Used), PinWrong: a.st.Pin.Wrong,
 		EmergencyOff: a.off(), Info: sysInfo("", up),
 	}
 }
@@ -424,7 +432,12 @@ func (a *Agent) used(day string) int {
 // remaining uses the same rule as the main app – also offline.
 func (a *Agent) remaining(local time.Time) int {
 	today := protocol.Day(local)
-	return protocol.Remaining(a.st.Rules, a.st.Bonus[today], a.st.BlockedDay == today, a.used(today), local)
+	rules := a.st.Rules
+	if free := int(a.st.Pin.Until.Sub(local) / time.Second); free > protocol.WindowRemaining(rules.From, rules.Until, local) && free > 0 && rules.From != "" {
+		rules.From, rules.Until = "", "" // extended by PIN beyond the window
+		return min(protocol.Remaining(rules, a.bonus(today), a.st.BlockedDay == today, a.used(today), local), free)
+	}
+	return protocol.Remaining(rules, a.bonus(today), a.st.BlockedDay == today, a.used(today), local)
 }
 
 func (a *Agent) notify(title, body string) {
@@ -527,18 +540,25 @@ func (a *Agent) enforce(now time.Time) {
 	switch {
 	case rem <= 0:
 		a.setLocked(true)
+		if active && a.waitForPin(local) {
+			break
+		}
 		if active {
 			a.warnOnce("timeup", i18n.T("Time is up"), i18n.T("Your screen time for today is used up."))
 			a.logout()
 		}
 	default:
 		a.setLocked(false)
+		a.logoutAt = time.Time{}
 		delete(a.warned, "timeup")
 		if active && rem <= 60 {
 			a.warnOnce("time1@"+end, i18n.T("1 minute left"), i18n.T("Your time is almost up – please save!"))
 		} else if active && rem <= 300 {
 			a.warnOnce("time5@"+end, i18n.T("5 minutes left"), i18n.T("Your screen time is ending soon."))
 		}
+	}
+	if a.hadTime = active && (rem > 0 || a.hadTime); !active {
+		a.logoutAt = time.Time{}
 	}
 	a.handleShutdown(now)
 }
@@ -611,6 +631,7 @@ func (a *Agent) RemainingNow() int {
 func (a *Agent) pruneDays(local time.Time) {
 	protocol.PruneDays(a.st.Totals, local)
 	protocol.PruneDays(a.st.Bonus, local)
+	protocol.PruneDays(a.st.Pin.Bonus, local)
 	protocol.PruneDays(a.st.Games, local)
 	for _, days := range a.st.Peers {
 		protocol.PruneDays(days, local)

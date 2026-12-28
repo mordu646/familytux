@@ -191,12 +191,14 @@ def verwalter():
 
 class Helfer:
     """Das Skript, das als root läuft. Das Passwortfenster dafür zeigt der Desktop."""
-    FEHLER = {"benutzer": "Das gewählte Konto hat keine Administratorrechte.", "laden": "Der SSH-Dienst ließ sich nicht installieren.",
+    BENUTZER = "familytux"
+    FEHLER = {"vergeben": "Auf diesem PC gibt es schon ein anderes Konto oder einen Ordner mit dem Namen familytux.", "sudo": "Auf diesem PC fehlt das Programm sudo.",
+              "konto": "Das Konto für FamilyTux ließ sich nicht anlegen.", "laden": "Der SSH-Dienst ließ sich nicht installieren.",
               "dienst": "Der SSH-Dienst ließ sich nicht starten.", "schluessel": "Der Schlüssel ließ sich nicht eintragen."}
 
-    def __init__(self, benutzer):
-        self.benutzer, self.port, self.host = benutzer, 22, []
-        self.p = subprocess.Popen(["pkexec", str(HELFER), benutzer], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    def __init__(self):
+        self.benutzer, self.port, self.host = self.BENUTZER, 22, []
+        self.p = subprocess.Popen(["pkexec", str(HELFER)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def _bis(self, ziel):
         for z in self.p.stdout:
@@ -233,7 +235,6 @@ class Betreutdialog(Adw.Dialog):
     def __init__(self, demo=False):
         super().__init__(title=tr("Diesen PC betreuen lassen"), content_width=460, content_height=560)
         self.demo, self.helfer, self.angebot, self.anzeige, self.uhr, self.zu = demo, None, None, None, 0, False
-        self.konten = ["familie"] if demo else verwalter()
         self.connect("closed", lambda _d: self._aufraeumen(True))
         self._anfang()
 
@@ -245,20 +246,15 @@ class Betreutdialog(Adw.Dialog):
         self.set_child(a)
 
     def _anfang(self, fehler=""):
-        if not self.konten:
+        if not self.demo and not verwalter():
             self._status("dialog-warning-symbolic", tr("Kein Administratorkonto"),
                          tr("Auf diesem PC hat kein Konto Administratorrechte. Leg in den Systemeinstellungen unter „Benutzer“ zuerst eins an."))
             return
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
         if fehler:
             box.append(text(fehler, "error", wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER, xalign=.5))
-        wahl = Adw.ComboRow(title=tr("Verwalten über das Konto"), model=Gtk.StringList.new(self.konten))
-        if len(self.konten) > 1:
-            liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-            liste.append(wahl)
-            box.append(liste)
         titel, knopf, inhalt = self._erklaerung()
-        box.append(_knopf(knopf, lambda: self._vorbereiten(self.konten[wahl.get_selected()])))
+        box.append(_knopf(knopf, self._vorbereiten))
         self._status("system-users-symbolic", titel, inhalt, box)
 
     def _erklaerung(self):
@@ -266,14 +262,14 @@ class Betreutdialog(Adw.Dialog):
             "Wer den Code eingibt, kann diesen PC danach aus der Ferne pflegen: Updates, Software, Neustart und Sicherungen. "
             "Gib ihn also nur jemandem, dem du vertraust.")
 
-    def _vorbereiten(self, konto):
+    def _vorbereiten(self):
         self._status("system-users-symbolic", tr("Einen Moment …"), tr("Gleich fragt der PC nach dem Passwort eines Administrators."),
                      Adw.Spinner(height_request=32))
         if self.demo:
             GLib.timeout_add(800, lambda: self._bereit(None, None) and False)
             return
         try:
-            self.helfer = Helfer(konto)
+            self.helfer = Helfer()
         except OSError:
             self._anfang(tr("Das hat nicht geklappt."))
             return

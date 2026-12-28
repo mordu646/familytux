@@ -29,7 +29,7 @@ class Kind(unittest.TestCase):
                         f.write('{"rules": true, "remaining": 60}\n')
                 t = threading.Thread(target=dienst)
                 t.start()
-                self.assertEqual(kind.fragen(30, pfad)["remaining"], 60)
+                self.assertEqual(kind.fragen(30, pfad=pfad)["remaining"], 60)
                 t.join()
                 self.assertEqual(angekommen, [{"ask": 30}])
 

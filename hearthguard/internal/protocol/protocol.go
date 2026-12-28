@@ -62,6 +62,13 @@ type AskAnswer struct {
 	Granted bool      `json:"granted"`
 }
 
+// PinHash: PBKDF2-SHA256 of the PIN that extends the time at the child's PC (added by FamilyTux).
+type PinHash struct {
+	Salt   []byte `json:"salt"`
+	Hash   []byte `json:"hash"`
+	Rounds int    `json:"rounds"`
+}
+
 type Desired struct {
 	// ParentTime: the main PC's clock – the agent sets its own clock by it.
 	ParentTime time.Time  `json:"parent_time"`
@@ -69,6 +76,8 @@ type Desired struct {
 	Rules      ChildRules `json:"rules"`
 	// Bonus: extra time per day (YYYY-MM-DD → seconds, total for the day).
 	Bonus map[string]int `json:"bonus"`
+	// Pin: nil = no PIN.
+	Pin *PinHash `json:"pin,omitempty"`
 	// BlockedDay: locked on this day ("Lock now"), otherwise "".
 	BlockedDay string `json:"blocked_day"`
 	// ShutdownAt: scheduled shutdown, nil = none. One that is already done
@@ -111,6 +120,14 @@ type Status struct {
 	Load *Load `json:"load,omitempty"`
 	// Ask: the child asks for more time and waits for an answer.
 	Ask *Ask `json:"ask,omitempty"`
+	// PinSet: a PIN has arrived. PinBonus: extra seconds per day given by PIN, on top of
+	// Desired.Bonus; PinUntil: the time window does not apply until then; PinUsed: the last
+	// extensions; PinWrong: wrong attempts since.
+	PinSet   bool           `json:"pin_set,omitempty"`
+	PinBonus map[string]int `json:"pin_bonus,omitempty"`
+	PinUntil time.Time      `json:"pin_until,omitzero"`
+	PinUsed  []time.Time    `json:"pin_used,omitempty"`
+	PinWrong int            `json:"pin_wrong,omitempty"`
 	// EmergencyOff: nothing is restricted right now.
 	EmergencyOff bool     `json:"emergency_off,omitempty"`
 	Info         *SysInfo `json:"info,omitempty"`

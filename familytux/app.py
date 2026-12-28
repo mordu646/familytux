@@ -23,7 +23,7 @@ from .verbindung import Server  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
 from .hintergrund import Hintergrundleiste  # noqa: E402
-from .koppeldialog import Betreutdialog, Koppeldialog  # noqa: E402
+from .koppeldialog import Betreutdialog, Helfer, Koppeldialog  # noqa: E402
 from .nachholen import Nachholliste  # noqa: E402
 from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
@@ -630,15 +630,40 @@ class Fenster(Adw.ApplicationWindow):
             self.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
             return
 
-        def ja():
+        def weg():
             b.beenden()
             self.melder.vergessen(b)
             self._zeit_vergessen(b)
             self.beobachter.remove(b)
             self.nav.pop_to_tag("start")
             self._sichern()
+        if b.server.benutzer == Helfer.BENUTZER and b.status == "online":
+            self._entkoppeln(b, weg)
+            return
         self._fragen(tr("„{}“ entfernen?").format(b.server.name), tr("Der Eintrag verschwindet nur aus FamilyTux. Am PC ändert sich nichts."),
-                     tr("Entfernen"), ja, True)
+                     tr("Entfernen"), weg, True)
+
+    def _entkoppeln(self, b, weg):
+        """Räumt auch auf dem PC auf: Dienst für die Bildschirmzeit, Schlüssel und Konto."""
+        def arbeit():
+            if self.zeiten.plan(b.server):
+                self.zeiten.entfernen(b.server)
+            self.ssh.ausfuehren(b.server, skripte.entkoppeln(koppeln.eigener_schluessel()), 60)
+
+        def fertig(_r, fehler):
+            self.vorgang(b, "")
+            if fehler:
+                self.melden(str(fehler))
+            else:
+                weg()
+                self.melden(tr("„{}“ ist entkoppelt.").format(b.server.name))
+
+        def ja():
+            self.vorgang(b, tr("Wird entkoppelt …"))
+            im_hintergrund(arbeit, fertig)
+        self._fragen(tr("„{}“ entkoppeln?").format(b.server.name), tr("FamilyTux löscht dort sein Konto und seinen Schlüssel und hebt eine Bildschirmzeit auf. Danach kommst du von hier nicht mehr an den PC."),
+                     tr("Entkoppeln"), ja, True)
+
 
     def terminal(self, b):
         try:
@@ -951,7 +976,7 @@ class App(Adw.Application):
         Adw.StyleManager.get_default().set_color_scheme(FARBEN[i18n.farbe()])
 
     def do_activate(self):
-        (self.get_active_window() or (Kindfenster if self.fuer_kind else Fenster)(self, self.demo)).present()
+        (next(iter(self.get_windows()), None) or (Kindfenster if self.fuer_kind else Fenster)(self, self.demo)).present()
 
 
 def main():

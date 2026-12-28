@@ -70,6 +70,16 @@ class Zeitseite(Gtk.Stack):
         self.bis.connect("notify::selected", self._geaendert)
         box.append(g)
 
+        g = Adw.PreferencesGroup(title=tr("Verlängern am PC des Kindes"), description=tr(
+            "Mit einer PIN kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das Kind braucht dafür FamilyTux auf seinem PC."))
+        self.pin = Adw.ActionRow(title=tr("PIN"))
+        self.pin_neu, self.pin_weg = self._knopf("", self._pin_fragen), self._knopf(tr("Löschen"), lambda: self._tun(lambda: self.zeiten.pin_setzen(b.server, "")))
+        for k in (self.pin_weg, self.pin_neu):
+            k.set_valign(Gtk.Align.CENTER)
+            self.pin.add_suffix(k)
+        g.add(self.pin)
+        box.append(g)
+
         self.heute = Adw.PreferencesGroup(title=tr("Heute gespielt"), description=tr("Erkannt werden Spiele, die über Steam laufen."))
         self.spiele = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         self.heute.add(self.spiele)
@@ -120,13 +130,15 @@ class Zeitseite(Gtk.Stack):
             return
         jetzt = datetime.now()
         heute, rest = zeiten.tag(jetzt), zeiten.rest(z, jetzt)
-        gebraucht, darf = z.zeiten.get(heute, 0), z.limit * 60 + z.bonus.get(heute, 0)
+        gebraucht, darf = z.zeiten.get(heute, 0), zeiten.erlaubt(z, heute)
         gesperrt, aus = z.gesperrt == heute, bool(a.get("emergency_off"))
         self.rest.set_label(tr("Not-Aus ist an") if aus else tr("Gesperrt") if gesperrt else tr("Noch {}").format(spanne(rest)) if rest else
                             tr("Jetzt keine Zeit") if zeiten.fenster_rest(z.von, z.bis, jetzt) == 0 else tr("Zeit ist um"))
         t = [tr("{} von {} verbraucht").format(spanne(gebraucht), spanne(darf))]
         if z.bonus.get(heute):
             t.append(tr("Bonus heute: {} Min.").format(f"{z.bonus[heute] // 60:+d}"))
+        if z.pin_bonus.get(heute):
+            t.append(tr("Per PIN heute: {} Min.").format(f"{z.pin_bonus[heute] // 60:+d}"))
         if zeiten.fenster_rest(z.von, z.bis, jetzt) == 0:
             t.append(tr("Erlaubt von {} bis {}").format(z.von, z.bis))
         if a.get("active"):
@@ -145,6 +157,9 @@ class Zeitseite(Gtk.Stack):
         if z.frage:
             wann = datetime.fromisoformat(z.frage["at"]).astimezone().strftime("%H:%M")
             self.fragetext.set_label(tr("{} möchte noch {} Minuten").format(z.konto, z.frage["minutes"]) + " · " + tr("gefragt um {}").format(wann))
+        self.pin.set_subtitle(self._pin_lage(z))
+        self.pin_neu.set_label(tr("Ändern …") if z.pin else tr("Festlegen …"))
+        self.pin_weg.set_visible(bool(z.pin))
         self.neuer.set_visible(bool(z.version) and z.version != zeiten.DIENST)
 
         self.fuellt = True
@@ -190,7 +205,37 @@ class Zeitseite(Gtk.Stack):
             s.set_tooltip_text(spanne(w))
             self.woche.append(s)
 
+    @staticmethod
+    def _pin_lage(z):
+        if not z.pin:
+            return tr("Noch auf dem PC, sie wird beim nächsten Kontakt gelöscht.") if z.pin_da else tr("Nicht festgelegt")
+        if z.offen:
+            return tr("Noch nicht auf dem PC angekommen")
+        if not z.pin_da:
+            return tr("Der Dienst auf dem PC ist zu alt dafür. Erneuere ihn weiter unten.")
+        t = [tr("Auf dem PC angekommen")]
+        if z.pin_benutzt:
+            t.append(tr("zuletzt benutzt am {}").format(datetime.fromisoformat(z.pin_benutzt[-1]).astimezone().strftime("%d.%m., %H:%M")))
+        if z.pin_falsch:
+            t.append(tr("falsche Versuche: {}").format(z.pin_falsch))
+        return " · ".join(t)
+
     # --- Ändern ---
+    def _pin_fragen(self):
+        d = Adw.AlertDialog(heading=tr("PIN zum Verlängern"), body=tr("4 bis 8 Ziffern. Gib sie nur Erwachsenen weiter. Nach drei falschen Versuchen gibt es am PC eine Pause, die immer länger wird."))
+        feld = Gtk.PasswordEntry(show_peek_icon=True, activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
+        d.set_extra_child(feld)
+        d.add_response("nein", tr("Abbrechen"))
+        d.add_response("ja", tr("Speichern"))
+        d.set_response_appearance("ja", Adw.ResponseAppearance.SUGGESTED)
+        d.set_default_response("ja")
+        d.set_close_response("nein")
+        d.set_response_enabled("ja", False)
+        feld.connect("changed", lambda _f: d.set_response_enabled("ja", zeiten.pin_gut(feld.get_text())))
+        d.connect("response", lambda _d, r: self._tun(lambda pin=feld.get_text(): self.zeiten.pin_setzen(self.b.server, pin)) if r == "ja" else None)
+        d.set_focus(feld)
+        d.present(self.fenster)
+
     def _tun(self, arbeit, danach=None):
 
         def alles():

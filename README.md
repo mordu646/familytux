@@ -45,7 +45,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **Software:** the PC's store with icons, categories, age ratings and search, from package sources and Flatpak
 - **Clean up and restart:** says who is at the screen, and warns if a new kernel lacks the Wi-Fi driver
 - **Several PCs at once:** first one PC, then the rest if it went well
-- **Screen time for children:** a daily limit, allowed times, bonus time, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
+- **Screen time for children:** a daily limit, allowed times, bonus time, more time by PIN, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
 - **View the screen:** at the press of a button, over SSH and without an extra service. GNOME always shows an orange sign on the other PC
 - **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
 
@@ -80,7 +80,7 @@ Servers and PCs with their own SSH access also work without a code:
 2. On yours: `ssh-copy-id USER@ADDRESS` (run `ssh-keygen` first if you have no key)
 3. In FamilyTux, click **+**, choose **Add without a code …** and enter name, address and a user with administrator rights
 
-For updates, software and restarts, FamilyTux asks for that user's password once. It stays in memory until you close the app and never appears on a command line. Everything that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
+On these PCs, FamilyTux asks for that user's password once for updates, software and restarts. It stays in memory until you close the app and never appears on a command line. Everything that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
 ## Screen time
 
@@ -88,7 +88,7 @@ For updates, software and restarts, FamilyTux asks for that user's password once
 
 On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account or create a new one. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
-If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. Have a look: `python3 -m familytux --demo --kind`.
+If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Time** tab. Have a look: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/child.png" width="300" alt="The window on the child's PC with the time left">
 
@@ -101,8 +101,9 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 ## Security
 
 - FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For paired PCs it creates its own key, `~/.ssh/familytux`.
-- Your password for a PC stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
-- Pairing turns on SSH on the other PC and opens it in the firewall. It stays on until you turn it off there.
+- Pairing creates an administrator account named `familytux` on the other PC. It has no password, so it only works with your key. Whoever has that key controls the PC, so encrypt your device and lock your screen.
+- Your password for other PCs stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
+- Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
@@ -110,7 +111,7 @@ Found a security problem? Please report it privately, see [SECURITY.md](SECURITY
 ## Remove
 
 1. If you set up screen time: open the **Time** tab of that PC and click **Remove screen time from this PC …**. This also lifts all locks. Do this first, FamilyTux is needed for it
-2. On PCs you paired: delete the line ending in `familytux` from `~/.ssh/authorized_keys`. If you no longer need SSH there, turn it off with `sudo systemctl disable --now sshd` (Debian and Ubuntu: `ssh`)
+2. On the page of every PC you paired, click the trash can on the left and **Unpair**. This removes the account and key there. PCs paired before 0.9.0 have no such account: delete the line ending in `familytux` from `~/.ssh/authorized_keys` there
 3. In the cloned folder:
 
 ```bash
@@ -133,6 +134,10 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 ## Planned
 
+- Mouse and keyboard while viewing the screen
+- Video calls that ring. Camera and microphone only turn on once the other side accepts
+- Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
+- Backups of the personal folders, picked from a folder tree
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
 
 ## Dedication

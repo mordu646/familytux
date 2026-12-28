@@ -158,6 +158,28 @@ def mit_passwort(skript, passwort):
     return f"KL_PW={shlex.quote(passwort)}\n{skript}" if passwort and "als_root" in skript else skript
 
 
+# --- Entkoppeln ---
+def entkoppeln(schluessel):
+    """Nimmt den eigenen Schlüssel weg. Betreut sonst niemand den PC, gehen auch das Konto und, falls es vorher aus war, SSH wieder."""
+    return _ROOT + "als_root sh -c " + shlex.quote(r"""
+f=/home/familytux/.ssh/authorized_keys
+[ -f "$f" ] || exit 1
+rest=$(grep -vF " $1 " "$f"); printf '%s' "${rest:+$rest
+}" > "$f"
+[ -z "$rest" ] || { echo bleibt; exit 0; }
+rm -f /etc/sudoers.d/familytux-konto
+if [ -e /etc/familytux/ssh-war-aus ]; then
+    systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" 2>&1
+    rm -f /etc/familytux/ssh-war-aus
+    if command -v firewall-cmd >/dev/null; then firewall-cmd -q --remove-service=ssh; firewall-cmd -q --permanent --remove-service=ssh
+    elif command -v ufw >/dev/null; then ufw delete allow OpenSSH; fi >/dev/null 2>&1
+fi
+userdel -f -r familytux 2>/dev/null     # -f, weil das Konto gerade noch angemeldet ist
+id familytux >/dev/null 2>&1 && exit 1
+echo weg
+""") + f" sh {shlex.quote(schluessel)}\n"
+
+
 # --- Bildschirmzeit ---
 KONTEN = r"""
 LC_ALL=C; export LC_ALL

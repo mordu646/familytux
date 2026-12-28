@@ -16,9 +16,15 @@ FARBEN = ((300, (.88, .11, .14)), (900, (.90, .60, .0)), (float("inf"), (.15, .6
 
 class DemoDienst:
     def __init__(self):
-        self.stand = {"rules": True, "remaining": 42 * 60, "used": 48 * 60, "allowed": 90 * 60, "until": "20:00"}
+        self.stand = {"rules": True, "remaining": 42 * 60, "used": 48 * 60, "allowed": 90 * 60, "until": "20:00", "pin": True}
 
-    def fragen(self, minuten=0):
+    def fragen(self, minuten=0, pin=""):
+        if pin:
+            if pin != "1234":
+                return self.stand | {"error": "pin"}
+            for k in ("remaining", "allowed"):
+                self.stand[k] += 15 * 60
+            return dict(self.stand)
         jetzt, f = datetime.now(timezone.utc), self.stand.get("ask")
         if minuten:
             self.stand["ask"] = {"at": jetzt.isoformat(), "minutes": minuten}
@@ -35,7 +41,8 @@ class Kindfenster(Adw.ApplicationWindow):
         super().__init__(application=app, title=tr("Meine Zeit"), default_width=360, default_height=500)
         self.set_size_request(300, 440)
         self.fragen = DemoDienst().fragen if demo else kind.fragen
-        self.stand, self.laeuft = {}, False
+        self.stand, self.laeuft, self.gemahnt = {}, False, 0
+        self.pindialog = None
         self.ring = Gtk.DrawingArea(content_width=210, content_height=210, halign=Gtk.Align.CENTER)
         self.ring.set_draw_func(self._malen)
         self.zahl = text("", "restzahl", xalign=.5)
@@ -49,8 +56,10 @@ class Kindfenster(Adw.ApplicationWindow):
         self.antwort = text("", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER)
         self.knopf = Gtk.Button(label=tr("Noch {} Minuten bitte").format(MEHR), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
         self.knopf.connect("clicked", lambda _k: self.holen(MEHR))
+        self.pin = Gtk.Button(label=tr("Mit PIN verlängern …"), css_classes=["pill"], halign=Gtk.Align.CENTER, visible=False)
+        self.pin.connect("clicked", lambda _k: self.pin_fragen())
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, margin_start=20, margin_end=20, margin_bottom=20)
-        for w in (lage, self.heute, self.knopf, self.antwort):
+        for w in (lage, self.heute, self.knopf, self.pin, self.antwort):
             box.append(w)
         ansicht = Adw.ToolbarView(content=box)
         ansicht.add_top_bar(Adw.HeaderBar())
@@ -59,6 +68,7 @@ class Kindfenster(Adw.ApplicationWindow):
         self.connect("map", lambda _f: GLib.idle_add(self._erklaeren))
         self.holen()
         uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.holen() or True)
+        self.connect("close-request", lambda _f: self._schliessen())
         self.connect("destroy", lambda _f: GLib.source_remove(uhr))
 
     def _erklaeren(self):
@@ -74,6 +84,56 @@ class Kindfenster(Adw.ApplicationWindow):
         d.add_response("ok", tr("Verstanden"))
         d.connect("response", lambda *_: None if self.demo else merken(zeichen_erklaert=True))
         d.present(self)
+
+    def _schliessen(self):
+        """Mit PIN bleibt das Fenster im Hintergrund, damit es kurz vor dem Ende von selbst wiederkommt."""
+        if not self.stand.get("pin") or self.demo:
+            return False
+        self.set_visible(False)
+        return True
+
+    def pin_fragen(self, fehler=""):
+        if self.pindialog:
+            return
+        d = self.pindialog = Adw.AlertDialog(heading=tr("15 Minuten mehr"), body=fehler or tr("Für Eltern: Gib die PIN ein."))
+        feld = Gtk.PasswordEntry(activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
+        d.set_extra_child(feld)
+        d.add_response("nein", tr("Abbrechen"))
+        d.add_response("ja", tr("Verlängern"))
+        d.set_response_appearance("ja", Adw.ResponseAppearance.SUGGESTED)
+        d.set_default_response("ja")
+        d.set_close_response("nein")
+        d.set_response_enabled("ja", False)
+        feld.connect("changed", lambda _f: d.set_response_enabled("ja", len(feld.get_text()) >= 4))
+
+        def antwort(_d, r):
+            self.pindialog = None
+            if r != "ja":
+                return
+            pin = feld.get_text()
+
+            def fertig(stand, fehler):
+                self.stand = {} if fehler else stand
+                self._zeigen()
+                text = tr("Mit PIN geht es gerade nicht.") if fehler else kind.pin_fehler(stand)
+                if text:
+                    self.pin_fragen(text)
+            im_hintergrund(lambda: self.fragen(0, pin), fertig)
+        d.connect("response", antwort)
+        d.set_focus(feld)
+        d.present(self)
+
+    def _mahnen(self):
+        """Fünf Minuten vor dem Ende und wenn die Zeit um ist nach vorn, solange noch jemand die PIN eingeben kann."""
+        s = self.stand
+        if not s.get("rules") or not s.get("pin"):
+            return
+        stufe = 2 if s.get("logout") else 1 if s.get("remaining", 0) <= 300 else 0
+        if stufe > self.gemahnt:
+            self.present()
+            if stufe == 2:
+                self.pin_fragen()
+        self.gemahnt = stufe
 
     def holen(self, minuten=0):
         if self.laeuft and not minuten:
@@ -97,12 +157,16 @@ class Kindfenster(Adw.ApplicationWindow):
             tr("Gerade gilt keine Zeitgrenze.") if s else tr("Deine Zeit wird gleich angezeigt.")
         if regeln and s.get("until"):
             t += " " + tr("Um {} ist Schluss.").format(s["until"])
+        if regeln and s.get("logout"):
+            t = tr("Die Zeit ist um. Um {} wirst du abgemeldet.").format(kind.uhrzeit(s["logout"]))
         self.heute.set_label(t)
         antwort, darf = kind.bitte(s, datetime.now(timezone.utc)) if regeln else ("", False)
         self.antwort.set_label(antwort)
         self.antwort.set_visible(bool(antwort))
         self.knopf.set_visible(regeln)
         self.knopf.set_sensitive(darf)
+        self.pin.set_visible(regeln and bool(s.get("pin")))
+        self._mahnen()
         self.ring.queue_draw()
         self.ring.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.zahl.get_label()} {self.einheit.get_label()}"])
 
