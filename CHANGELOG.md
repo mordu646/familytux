@@ -2,6 +2,10 @@
 
 What changed for users, newest version first.
 
+## Unreleased
+
+- `uninstall.sh` also removes the files that `install.sh` has copied for invitations since 0.8.0.
+
 ## 0.8.0 – 2026-12-28
 
 - Invite a PC: FamilyTux makes an install file that belongs to you. After installing it on the other PC, both show the same number and you confirm it, as with Bluetooth.

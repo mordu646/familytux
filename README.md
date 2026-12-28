@@ -39,7 +39,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 
 ## What it does
 
-- **Pairing by code:** the other PC shows a code, you type it in, done. No terminal
+- **Pairing without a terminal:** with an install file made for the other PC, or with a short code
 - **Overview:** CPU, RAM, storage and network of every PC, with groups to filter by
 - **Updates:** dnf, apt and Flatpak, with a preview of what changes
 - **Software:** the PC's store with icons, categories, age ratings and search, from package sources and Flatpak
@@ -55,7 +55,17 @@ It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblu
 
 ## Add a PC
 
-1. On the other PC, install and open FamilyTux and click **Have this PC looked after**. It shows you a code
+The easiest way is an install file made for exactly one PC. The PC that makes it and the other one need Fedora:
+
+1. In FamilyTux, click **+**, then **Invite a new PC …**, and save the install file, for example on a USB stick
+2. On the other PC, install it with a double-click, open FamilyTux and click **Pair**
+3. Both PCs show a number. If it is the same, confirm it on yours
+
+The file is valid for seven days and only once, and contains no secret. FamilyTux has to be running on both PCs.
+
+If FamilyTux is already installed on the other PC, a code works too:
+
+1. On the other PC, open FamilyTux and click **Have this PC looked after**. It shows you a code
 2. In FamilyTux, click **+**, choose the PC and type the code
 
 ![The other PC shows the code](docs/screenshots/pairing.png)
@@ -90,7 +100,7 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 
 ## Security
 
-- FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For PCs paired by code it creates its own key, `~/.ssh/familytux`.
+- FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For paired PCs it creates its own key, `~/.ssh/familytux`.
 - Your password for a PC stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
 - Pairing turns on SSH on the other PC and opens it in the firewall. It stays on until you turn it off there.
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
@@ -100,7 +110,7 @@ Found a security problem? Please report it privately, see [SECURITY.md](SECURITY
 ## Remove
 
 1. If you set up screen time: open the **Time** tab of that PC and click **Remove screen time from this PC …**. This also lifts all locks. Do this first, FamilyTux is needed for it
-2. On PCs you paired by code: delete the line ending in `familytux` from `~/.ssh/authorized_keys`. If you no longer need SSH there, turn it off with `sudo systemctl disable --now sshd` (Debian and Ubuntu: `ssh`)
+2. On PCs you paired: delete the line ending in `familytux` from `~/.ssh/authorized_keys`. If you no longer need SSH there, turn it off with `sudo systemctl disable --now sshd` (Debian and Ubuntu: `ssh`)
 3. In the cloned folder:
 
 ```bash
@@ -111,7 +121,7 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 ## Troubleshooting
 
-**The other PC does not show up.** Both have to be on the same network, and the other PC has to be showing the code. You can also type its address.
+**The other PC does not show up.** Both have to be on the same network with FamilyTux open. When pairing by code, the other PC has to be showing it, and you can also type its address.
 
 **The key is rejected.** Check the user name, then refresh with <kbd>F5</kbd>.
 

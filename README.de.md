@@ -39,7 +39,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 
 ## Was es kann
 
-- **Koppeln per Code:** Der andere PC zeigt einen Code, du tippst ihn ein, fertig. Ohne Terminal
+- **Koppeln ohne Terminal:** mit einer Installationsdatei für den anderen PC oder mit einem kurzen Code
 - **Übersicht:** CPU, RAM, Speicher und Netz aller PCs, filterbar nach Gruppen
 - **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert
 - **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
@@ -55,7 +55,17 @@ Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silve
 
 ## Einen PC eintragen
 
-1. Auf dem anderen PC FamilyTux installieren, öffnen und auf **Diesen PC betreuen lassen** klicken. Er zeigt dir einen Code
+Am einfachsten geht es mit einer Installationsdatei für genau einen PC. Der PC, der sie macht, und der andere brauchen dafür Fedora:
+
+1. In FamilyTux auf **+** klicken, dann auf **Neuen PC einladen …**, und die Installationsdatei speichern, zum Beispiel auf einem USB-Stick
+2. Auf dem anderen PC per Doppelklick installieren, FamilyTux öffnen und auf **Koppeln** klicken
+3. Beide PCs zeigen eine Zahl. Ist es dieselbe, bestätige sie auf deinem
+
+Die Datei gilt sieben Tage und nur einmal, ein Geheimnis steht nicht darin. FamilyTux muss auf beiden PCs laufen.
+
+Ist FamilyTux auf dem anderen PC schon installiert, geht es auch per Code:
+
+1. Auf dem anderen PC FamilyTux öffnen und auf **Diesen PC betreuen lassen** klicken. Er zeigt dir einen Code
 2. In FamilyTux auf **+** klicken, den PC auswählen und den Code eintippen
 
 ![Der andere PC zeigt den Code](docs/screenshots/de/pairing.png)
@@ -90,7 +100,7 @@ Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, so
 
 ## Sicherheit
 
-- FamilyTux ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal. Für PCs, die per Code gekoppelt sind, legt es einen eigenen Schlüssel an: `~/.ssh/familytux`.
+- FamilyTux ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal. Für gekoppelte PCs legt es einen eigenen Schlüssel an: `~/.ssh/familytux`.
 - Dein Passwort für einen PC bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
 - Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Es bleibt an, bis du es dort ausschaltest.
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
@@ -100,7 +110,7 @@ Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](S
 ## Entfernen
 
 1. Falls du Bildschirmzeit eingerichtet hast: im Reiter **Zeit** dieses PCs auf **Bildschirmzeit von diesem PC entfernen …** klicken. Das hebt auch alle Sperren auf. Mach das zuerst, dafür brauchst du FamilyTux noch
-2. Auf PCs, die du per Code gekoppelt hast: in `~/.ssh/authorized_keys` die Zeile löschen, die auf `familytux` endet. Brauchst du SSH dort nicht mehr, schalte es mit `sudo systemctl disable --now sshd` aus (Debian und Ubuntu: `ssh`)
+2. Auf PCs, die du gekoppelt hast: in `~/.ssh/authorized_keys` die Zeile löschen, die auf `familytux` endet. Brauchst du SSH dort nicht mehr, schalte es mit `sudo systemctl disable --now sshd` aus (Debian und Ubuntu: `ssh`)
 3. Im geklonten Ordner:
 
 ```bash
@@ -111,7 +121,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 ## Hilfe bei Problemen
 
-**Der andere PC taucht nicht auf.** Beide müssen im selben Netz sein, und der andere PC muss gerade den Code anzeigen. Du kannst auch seine Adresse eintippen.
+**Der andere PC taucht nicht auf.** Beide müssen im selben Netz sein, und FamilyTux muss auf beiden offen sein. Beim Koppeln per Code muss der andere PC ihn gerade anzeigen, und du kannst auch seine Adresse eintippen.
 
 **Der Schlüssel wird abgelehnt.** Prüfe den Benutzer und frage danach mit <kbd>F5</kbd> neu ab.
 
