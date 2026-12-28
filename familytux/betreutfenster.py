@@ -47,8 +47,8 @@ def _anruf(stufe):
         tr("Deine Kamera und dein Mikrofon gehen immer erst an, wenn du auf „Annehmen“ klickst, und mit dem Ende des Anrufs wieder aus.")
 
 
-def fuer_kinder(regel):
-    """regel: aus kind.steuerregel, damit hier genau steht, was gilt."""
+def fuer_kinder(regel, gesperrt=False):
+    """regel: aus kind.steuerregel, damit hier genau steht, was gilt. gesperrt: Es gibt Webseiten oder Programme, die hier nicht offen sind."""
     stufe, wer = regel.get("stufe", ""), bei(regel)
     return (
         ("help-about-symbolic", tr("Was ist das hier?"), tr("Hier siehst du, wie lange du heute noch an den Computer darfst. Der Ring wird kleiner, je mehr Zeit vorbei ist. "
@@ -63,6 +63,9 @@ def fuer_kinder(regel):
         ("call-start-symbolic", *_selbst_anrufen(regel)),
         ("call-incoming-symbolic", tr("Was passiert, wenn mich jemand anruft?"), _anruf(stufe), None),
         ("system-software-install-symbolic", tr("Ich möchte ein neues Programm"), tr("Sag {} Bescheid. Es lässt sich von dort aus für dich installieren, du musst nichts tun.").format(wer), None),
+        *([("changes-prevent-symbolic", tr("Eine Seite oder ein Programm geht nicht auf"), tr(
+            "Manches ist hier noch nicht für dich offen. Dann kommt oben eine Nachricht, und die Seite oder das Programm geht wieder zu. Du hast nichts falsch gemacht. "
+            "Brauchst du es, frag nach: {}. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Was du sonst machst, ist nicht zu sehen.").format(wer), None)] if gesperrt else []),
         ("dialog-question-symbolic", tr("Etwas klappt nicht"), tr("Du kannst hier nichts kaputt machen. Sag {} Bescheid oder starte den Computer einmal neu.").format(wer), None))
 
 

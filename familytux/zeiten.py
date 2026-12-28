@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import skripte
+from . import skripte, sperrliste
 from .auswertung import abschnitte
 from .i18n import tr
 from .pfade import ORDNER
@@ -26,7 +26,7 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
-DIENST = "0.9.0-familytux.4"      # die Version in hearthguard/, erst sie kennt den Anruf
+DIENST = "0.9.0-familytux.5"      # die Version in hearthguard/, erst sie kennt die Sperrlisten
 PIN_RUNDEN = 300_000
 WARTEN = 50             # Sekunden, so lange hält der Dienst eine Antwort zurück, wenn sich nichts ändert
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
@@ -58,6 +58,12 @@ class Zeitplan:
     pin_bis: str = ""                               # bis dahin gelten die erlaubten Uhrzeiten nicht
     pin_benutzt: list = field(default_factory=list) # Zeitstempel der letzten Verlängerungen
     pin_falsch: int = 0                             # falsche Versuche seit der letzten richtigen PIN
+    seiten_art: str = ""            # Webseiten: "" = alle offen, sonst sperrliste.NICHT oder NUR
+    seiten_nicht: list = field(default_factory=list)
+    seiten_nur: list = field(default_factory=list)
+    programme_art: str = sperrliste.NICHT           # NUR: neue Programme sind erst nach der Freigabe offen
+    programme: list = field(default_factory=list)   # Kennungen aus dem App-Menü
+    programmnamen: dict = field(default_factory=dict)       # Kennung: Name, zuletzt vom PC geholt
     offen: bool = False             # eine Änderung ist noch nicht angekommen
 
 
@@ -130,13 +136,14 @@ def _kuerzen(d, jetzt):
         del d[t]
 
 
-def auftrag(z, jetzt):
-    """Der gewünschte Zustand als Nachricht an den Dienst. jetzt mit Zeitzone"""
+def auftrag(z, jetzt, stufe="", name=""):
+    """Der gewünschte Zustand als Nachricht an den Dienst. jetzt mit Zeitzone, stufe und name: siehe steuern.Steuerregeln"""
     heute = tag(jetzt)
     return ({"answer_ask": z.antwort} if z.antwort else {}) | {"seq": z.nummer, "device_id": z.geraet, "desired": {
         "parent_time": jetzt.isoformat(), "time_zone": zeitzone(),
         "rules": {"limit_seconds": z.limit * 60, "from": z.von, "until": z.bis},
         "bonus": z.bonus, "pin": z.pin or None, "blocked_day": z.gesperrt, "shutdown_at": z.aus_um or None, "peers": {},
+        "filter": sperrliste.filter_fuer(z, stufe, name),
         "own": {heute: z.zeiten.get(heute, 0)}}}
 
 
@@ -175,9 +182,10 @@ def programm(arch):
 
 
 class Zeiten:
-    """Alle Zeitpläne dieses Geräts. ssh braucht agent(server, text), ausfuehren() und ablegen()."""
-    def __init__(self, ssh, datei=DATEI, schluessel=None):
-        self.ssh, self.datei, self.schluessel = ssh, datei, schluessel
+    """Alle Zeitpläne dieses Geräts. ssh braucht agent(server, text), ausfuehren() und ablegen().
+    regeln: steuern.Steuerregeln, davon hängt ab, ob die Sperrlisten gelten"""
+    def __init__(self, ssh, datei=DATEI, schluessel=None, regeln=None):
+        self.ssh, self.datei, self.schluessel, self.regeln = ssh, datei, schluessel, regeln
         self.stand = {}         # Kennung: letzte Antwort des Dienstes, nur im Arbeitsspeicher
         self._schloss = threading.RLock()
         self.plaene, self.namen = {}, {}
@@ -293,7 +301,7 @@ class Zeiten:
             z.nummer = max(z.nummer + 1, int(time.time() * 1000))
             if z.aus_um and jetzt - datetime.fromisoformat(z.aus_um) > timedelta(minutes=10):
                 z.aus_um = ""       # der PC war aus, dann soll er nicht beim nächsten Start ausgehen
-            a = self._rufen(server, auftrag(z, jetzt))
+            a = self._rufen(server, auftrag(z, jetzt, *(self.regeln.stufe(server), self.regeln.name(server)) if self.regeln else ()))
             if a.get("device_id") != z.geraet:
                 raise Fehler(tr("Unter dieser Adresse meldet sich ein anderer PC. Richte die Bildschirmzeit dort neu ein."))
             uebernehmen(z, a, jetzt)
@@ -301,6 +309,17 @@ class Zeiten:
             self.stand[z.geraet] = a
             self._sichern()
             return a
+
+    def programme(self, server):
+        """Was auf dem PC im App-Menü des Kindes steht: {Kennung: Name}"""
+        a = self._rufen(server, {"device_id": self.plan(server).geraet, "apps": True})
+        if a.get("apps") is None:
+            raise Fehler(tr("Der Dienst auf dem PC ist zu alt dafür. Erneuere ihn weiter unten."))
+        with self._schloss:
+            z = self.plan(server)
+            z.programmnamen = {p["id"]: p["name"] for p in a["apps"]}
+            self._sichern()
+        return z.programmnamen
 
     def not_aus(self, server, an):
         z = self.plan(server)

@@ -55,6 +55,7 @@ Requires:       hicolor-icon-theme
 Requires:       openssh-server
 Requires:       avahi
 Recommends:     nss-mdns
+Recommends:     nftables
 Recommends:     pipewire-gstreamer
 Recommends:     gstreamer1-plugins-good
 Recommends:     gstreamer1-plugins-bad-free

@@ -85,7 +85,7 @@ func (LinuxSystem) RunningGame(uid uint32, hint int) (string, int) {
 // Notify shows a desktop notification in the child's session. If the agent runs as root,
 // notify-send is started as the child with its session bus.
 func (LinuxSystem) Notify(u *user.User, title, body string) {
-	args := []string{"-a", "Hearthguard", "-u", "critical", title, body}
+	args := []string{"-a", "FamilyTux", "-u", "critical", title, body}
 	var cmd *exec.Cmd
 	if strconv.Itoa(os.Getuid()) == u.Uid {
 		cmd = exec.Command("notify-send", args...)

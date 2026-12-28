@@ -427,6 +427,10 @@ class DemoKinderapps(Kinderapps):
         time.sleep(3)
 
 
+DEMOPROGRAMME = {"org.gnome.Nautilus": tr("Dateien"), "com.discordapp.Discord": "Discord", "org.mozilla.firefox": "Firefox", "org.gnome.Calculator": tr("Taschenrechner"), "org.gimp.GIMP": "GIMP",
+                 "org.libreoffice.LibreOffice.writer": "LibreOffice Writer", "io.github.Mindustry": "Mindustry", "com.valvesoftware.Steam": "Steam", "org.tuxpaint.Tuxpaint": "Tux Paint", "org.videolan.VLC": "VLC"}
+
+
 class DemoZeiten(Zeiten):
     """Ein erfundener Dienst auf dem Kinder-PC. Er zählt nicht weiter, reagiert aber auf jede Änderung."""
     def __init__(self, ssh):
@@ -434,7 +438,8 @@ class DemoZeiten(Zeiten):
         jetzt = datetime.now()
         werte = [2900, 5400, 3300, 4100, 5400, 1800, 4700]
         self.plaene[self._wer(SERVER[1])] = Zeitplan("demo", "kind", 90, zeiten={tag(jetzt - timedelta(days=i)): w for i, w in enumerate(werte)},
-                                                     spiele={tag(jetzt): {"1127400": 1700, "105600": 900}})
+                                                     spiele={tag(jetzt): {"1127400": 1700, "105600": 900}},
+                                                     seiten_art="block", seiten_nicht=["discord.com", "tiktok.com"], programme=["com.discordapp.Discord"], programmnamen=dict(DEMOPROGRAMME))
         self.namen = {"1127400": "Mindustry", "105600": "Terraria"}
         self.aus = False
         self.frage = {"at": jetzt.isoformat(), "minutes": 15}
@@ -446,7 +451,11 @@ class DemoZeiten(Zeiten):
         z = self.plan(server)
         if "answer_ask" in nachricht:
             self.frage = None
-        return {"ask": self.frage if server == SERVER[1] else None, "pin_set": bool(z and z.pin), "device_id": z.geraet if z else "demo-" + server.name, "version": DIENST, "emergency_off": self.aus, "active": True, "uninstalling": True,
+        um = datetime.now().astimezone()
+        zu = [{"kind": "site", "name": "www.tiktok.com", "count": 3, "last": um.isoformat()}, {"kind": "site", "name": "discord.com", "count": 1, "last": (um - timedelta(minutes=50)).isoformat()},
+              {"kind": "app", "name": "Discord", "count": 2, "last": um.isoformat()}]
+        return {"blocked": zu, "apps": [{"id": k, "name": n} for k, n in DEMOPROGRAMME.items()] if nachricht.get("apps") else None,
+                "ask": self.frage if server == SERVER[1] else None, "pin_set": bool(z and z.pin), "device_id": z.geraet if z else "demo-" + server.name, "version": DIENST, "emergency_off": self.aus, "active": True, "uninstalling": True,
                 "locked": bool(z) and not self.aus and rest(z, datetime.now()) == 0, "game_app_id": "1127400" if server == SERVER[1] else ""}
 
     def konten(self, server):

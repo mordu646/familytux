@@ -74,6 +74,9 @@ class Fenster(Adw.ApplicationWindow):
         self.sammellaeufe = set()
         self.nachholliste = Nachholliste(None) if demo else Nachholliste()
         self.steuerregeln = steuern.Steuerregeln(None) if demo else steuern.Steuerregeln()
+        if demo:
+            self.steuerregeln.setzen(SERVER[1], steuern.KLEIN, steuern.KIND, tr("Papa"))
+        self.zeiten.regeln = self.steuerregeln          # Sperrlisten gelten nur unter 18
         self._rufe, self._ruf_wartet = {}, set()       # Klingeln an PCs ohne Bildschirmzeit, siehe _ruf_warten
         self._stufe_laeuft = set()  # Beobachter, deren Regel gerade auf den PC geschrieben wird
         self._gefragt = {}          # vorgemerkte PCs, die schon dran waren, mit dem Hinweis auf das fehlende Passwort
@@ -994,6 +997,8 @@ class Fenster(Adw.ApplicationWindow):
         """Legt fest, wer an diesem PC sitzt, wie man dort heißt und ob sich Steuern und Anrufe dort ablehnen lassen."""
         self.steuerregeln.setzen(b.server, stufe, wer, name)
         self._steuerregel_pruefen(b)
+        self._zeit_wann.pop(b, None)        # Davon hängt auch ab, ob die Sperrlisten gelten und wer in ihren Hinweisen steht.
+        self._zeit_abgleichen(b)
         b.emit("neu")
 
     def stufe_waehlen(self, b, fenster, dann=lambda: None, knopf=""):

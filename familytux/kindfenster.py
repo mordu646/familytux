@@ -17,7 +17,7 @@ FARBEN = ((300, (.88, .11, .14)), (900, (.90, .60, .0)), (float("inf"), (.15, .6
 
 class DemoDienst:
     def __init__(self):
-        self.stand = {"rules": True, "remaining": 42 * 60, "used": 48 * 60, "allowed": 90 * 60, "until": "20:00", "pin": True}
+        self.stand = {"rules": True, "remaining": 42 * 60, "used": 48 * 60, "allowed": 90 * 60, "until": "20:00", "pin": True, "limits": True}
 
     def fragen(self, minuten=0, pin="", stand=""):
         if pin:
@@ -60,6 +60,7 @@ class Kindfenster(Anrufer, Adw.ApplicationWindow):
         self.knopf.connect("clicked", lambda _k: self.holen(MEHR))
         self.pin = Gtk.Button(label=tr("Mit PIN verlängern …"), css_classes=["pill"], halign=Gtk.Align.CENTER, visible=False)
         self.pin.connect("clicked", lambda _k: self.pin_fragen())
+        self.gesperrt = False
         self.demo, self.regel = demo, {} if demo else kind.steuerregel()
         self._anrufknopf()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=6, margin_start=18, margin_end=18, margin_bottom=24)
@@ -78,11 +79,11 @@ class Kindfenster(Anrufer, Adw.ApplicationWindow):
 
     def _hilfe(self):
         """Am Adminplatz lässt sich ändern, wer das Steuern ablehnen darf und wer hier anruft. Dann stimmt auch die Erklärung wieder."""
-        regel = {} if self.demo else kind.steuerregel()
-        if regel != self.regel or not self.hilfe:
+        regel, gesperrt = {} if self.demo else kind.steuerregel(), bool(self.stand.get("limits"))
+        if (regel, gesperrt) != (self.regel, self.gesperrt) or not self.hilfe:
             if self.hilfe:
                 self.box.remove(self.hilfe)
-            self.regel, self.hilfe = regel, erklaerungen(tr("Fragen und Antworten"), fuer_kinder(regel))
+            self.regel, self.gesperrt, self.hilfe = regel, gesperrt, erklaerungen(tr("Fragen und Antworten"), fuer_kinder(regel, gesperrt))
             self.anruf.get_child().set_label(kind.anruftitel(regel))
             self.box.append(self.hilfe)
 
@@ -195,7 +196,8 @@ class Kindfenster(Anrufer, Adw.ApplicationWindow):
         self.knopf.set_visible(regeln)
         self.knopf.set_sensitive(darf)
         self.pin.set_visible(regeln and bool(s.get("pin")))
-        self._hilfe()
+        if s:                       # ohne Antwort bleibt die Erklärung stehen, sonst klappt sie jemandem beim Lesen zu
+            self._hilfe()
         self._mahnen()
         self.ring.queue_draw()
         self.ring.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.zahl.get_label()} {self.einheit.get_label()}"])

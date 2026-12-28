@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from gi.repository import Adw, GLib, Gtk
 
-from . import steuern, zeiten
+from . import sperrliste, sperrseite, steuern, zeiten
 from .bausteine import leeren, text
 from .i18n import tr
 from .kinderappsdialog import anbieten
@@ -71,6 +71,15 @@ class Zeitseite(Gtk.Stack):
         self.von.connect("notify::selected", self._geaendert)
         self.bis.connect("notify::selected", self._geaendert)
         box.append(g)
+
+        self.sperren = Adw.PreferencesGroup(title=tr("Webseiten und Programme"))
+        self.seiten, self.programme = (Adw.ActionRow(title=t, activatable=True, use_markup=False, subtitle_lines=0) for t in (tr("Webseiten"), tr("Programme")))
+        for z, art in ((self.seiten, sperrseite.Webseiten), (self.programme, sperrseite.Programme)):
+            z.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            z.connect("activated", lambda _z, art=art: self._sperren_oeffnen(art))
+            self.sperren.add(z)
+        self.sperrdialog = None
+        box.append(self.sperren)
 
         g = Adw.PreferencesGroup(title=tr("Verlängern am PC des Kindes"), description=tr(
             "Mit einer PIN kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das Kind braucht dafür FamilyTux auf seinem PC."))
@@ -159,7 +168,8 @@ class Zeitseite(Gtk.Stack):
         self.sperre.set_css_classes([] if gesperrt else ["destructive-action"])
         self.weniger.set_sensitive(zeiten.budget(z, heute) > 0)
         m = tr("Das Konto {} hat Administratorrechte. Für Administratoren gilt keine Regel.").format(z.konto) if a.get("child_is_admin") else \
-            tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler or self.b.zeitfehler
+            tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler or self.b.zeitfehler or \
+            (tr("Webseiten lassen sich auf diesem PC gerade nicht sperren: {}").format(a["filter_error"]) if a.get("filter_error") else "")
         self.meldung.set_label(m)
         self.meldung.set_visible(bool(m))
 
@@ -171,6 +181,14 @@ class Zeitseite(Gtk.Stack):
         self.pin_neu.set_label(tr("Ändern …") if z.pin else tr("Festlegen …"))
         self.pin_weg.set_visible(bool(z.pin))
         self.neuer.set_visible(bool(z.version) and z.version != zeiten.DIENST)
+
+        stufe = self.fenster.steuerregeln.stufe(self.b.server)
+        self.sperren.set_description(tr("Ab 18 gibt es hier keine Sperren.") if stufe == steuern.GROSS else "")
+        for zeile, t in ((self.seiten, sperrseite.kurz_seiten(z)), (self.programme, sperrseite.kurz_programme(z))):
+            zeile.set_visible(stufe != steuern.GROSS)
+            zeile.set_subtitle(t if stufe else tr("Dafür fehlt noch, wie alt das Kind ist"))
+        if self.sperrdialog:
+            self.sperrdialog.zeigen()
 
         self.fuellt = True
         self.wer.set_subtitle(kurz(self.fenster.steuerregeln, self.b.server))
@@ -232,6 +250,14 @@ class Zeitseite(Gtk.Stack):
         return " · ".join(t)
 
     # --- Ändern ---
+    def _sperren_oeffnen(self, art):
+        def los():
+            if sperrliste.gilt(self.fenster.steuerregeln.stufe(self.b.server)):
+                self.sperrdialog = art(self)
+                self.sperrdialog.connect("closed", lambda _d: setattr(self, "sperrdialog", None))
+                self.sperrdialog.present(self.fenster)
+        self.fenster.mit_stufe(self.b, self.fenster, los, tr("Weiter"))
+
     def _pin_fragen(self):
         d = Adw.AlertDialog(heading=tr("PIN zum Verlängern"), body=tr("4 bis 8 Ziffern. Gib sie nur Erwachsenen weiter. Nach drei falschen Versuchen gibt es am PC eine Pause, die immer länger wird."))
         feld = Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PIN)

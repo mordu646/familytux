@@ -2,6 +2,18 @@
 
 What changed for users, newest version first.
 
+## 0.16.0 – 2026-12-28
+
+Install this version on your own PC only. It brings the small program and the screen time service to the others by itself.
+
+**New**
+
+- Websites: in the Time tab, under "Websites and programs", you choose whether all sites are open, all except those on your list, or only those on your list. It applies in every browser, but only in the child's account.
+- Programs: switch off individual programs, or let new ones open only after you allow them. What is switched off disappears from the child's app menu and closes if it is started anyway.
+- If something is not open, the other PC says so in a friendly message and names who to ask. You see which blocked site or program was tried and can allow it with one click. FamilyTux does not see which other sites are visited, and the child's window says all of this openly.
+- This only exists for children under 18. From 18 on nothing is blocked.
+- The guide says honestly how the lists can be bypassed.
+
 ## 0.15.0 – 2026-12-28
 
 Install this version on your own PC only. It brings the small program to the others by itself.
