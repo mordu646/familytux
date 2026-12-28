@@ -10,7 +10,7 @@ from .anruf import KLINGELN, Klingel
 from .betreutfenster import erklaerungen, fuer_kinder, hell, orange
 from .bausteine import text
 from .i18n import merken, tr, wert
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
 
 TAKT = 15
 MEHR = 15

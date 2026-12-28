@@ -50,9 +50,12 @@ if ! IFS= read -r schluessel || ! printf '%s\n' "$schluessel" | grep -qxE '[a-z0
     exit 0
 fi
 if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
+    # Fürs Entkoppeln: Nur was hier aufgeht, geht danach wieder zu. Fedora Workstation lässt SSH schon von sich aus durch.
+    firewall-cmd -q --permanent --query-service=ssh || { mkdir -p /etc/familytux; : > /etc/familytux/firewall-war-zu; }
     firewall-cmd -q --add-service=ssh
     firewall-cmd -q --permanent --add-service=ssh
 elif command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then
+    ufw status | grep -qE '^(OpenSSH|22(/tcp)?) ' || { mkdir -p /etc/familytux; : > /etc/familytux/firewall-war-zu; }
     ufw allow OpenSSH >/dev/null
 fi
 # Ein eigenes Konto, damit kein Konto der Familie dafür herhalten muss: ohne Passwort, nicht im Anmeldebildschirm (Systemkonto)

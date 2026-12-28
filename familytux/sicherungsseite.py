@@ -10,7 +10,7 @@ from .bausteine import leeren, text
 from .i18n import tr
 from .sicherung import MINDESTLAENGE, Lauf
 from .verbindung import Fehler
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
 
 CLIENT_ID_ANLEITUNG = "https://rclone.org/drive/#making-your-own-client-id"
 SPEICHERORT = "/root/familytux-"

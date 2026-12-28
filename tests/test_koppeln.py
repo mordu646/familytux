@@ -5,7 +5,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from familytux import koppeln
+from familytux import angebot, koppeln
 from familytux.netzsuche import adresse_lesen
 
 A = "ssh-ed25519 AAAAadminplatz"
@@ -15,7 +15,7 @@ HOST = "ssh-mldsa44-ed25519 AAAAhost"      # eine Art, die FamilyTux nicht kenne
 class Koppeln(unittest.TestCase):
     def setUp(self):
         self.eingetragen, self.gemeldet, self.da = [], [], threading.Event()
-        self.angebot = koppeln.Angebot(self.einrichten, self.melden, 0)
+        self.angebot = angebot.Angebot(self.einrichten, self.melden, 0)
         self.addCleanup(self.angebot.beenden)
 
     def einrichten(self, schluessel, name):
@@ -39,15 +39,15 @@ class Koppeln(unittest.TestCase):
     def test_code_gilt_nur_einmal(self):
         code = self.angebot.code
         self.los(code)
-        with self.assertRaises(koppeln.Fehler):
+        with self.assertRaises(angebot.Fehler):
             self.los(code)
         self.assertEqual(len(self.eingetragen), 1)
 
     def test_nach_fuenf_falschen_ist_schluss(self):
-        for _ in range(koppeln.VERSUCHE):
-            with self.assertRaises(koppeln.Fehler):
+        for _ in range(angebot.VERSUCHE):
+            with self.assertRaises(angebot.Fehler):
                 self.los("AAAAAAAA")
-        with self.assertRaises(koppeln.Fehler):
+        with self.assertRaises(angebot.Fehler):
             self.los(self.angebot.code)
         self.assertEqual(self.eingetragen, [])
         self.assertEqual(self.gemeldet, ["falsch"] * 4 + ["verbraucht"])
@@ -56,14 +56,14 @@ class Koppeln(unittest.TestCase):
 
     def test_abgelaufen(self):
         self.angebot.bis = 0
-        with self.assertRaises(koppeln.Fehler):
+        with self.assertRaises(angebot.Fehler):
             self.los(self.angebot.code)
         self.assertEqual(self.eingetragen, [])
 
     def test_kein_fremder_text_im_schluessel(self):
         for k in (A + "\nssh-ed25519 AAAAboese", 'command="x" ' + A, A + " kommentar"):
             self.angebot.erneuern()
-            with self.assertRaises(koppeln.Fehler):
+            with self.assertRaises(angebot.Fehler):
                 self.los(self.angebot.code, k)
         self.assertEqual(self.eingetragen, [])
 
@@ -95,13 +95,13 @@ class Koppeln(unittest.TestCase):
 
     def test_dazwischen_schluessel_tauschen(self):
         port = self._faelscher(lambda i, z: z.replace(b"AAAAadminplatz", b"AAAAangreifer") if i == 1 else z)
-        with self.assertRaises(koppeln.Fehler):
+        with self.assertRaises(angebot.Fehler):
             koppeln.koppeln("127.0.0.1", port, self.angebot.code, A, "x")
         self.assertEqual(self.eingetragen, [])
 
     def test_dazwischen_host_tauschen(self):
         port = self._faelscher(lambda i, z: z.replace(b"AAAAhost", b"AAAAfremd") if i == 3 else z)
-        with self.assertRaises(koppeln.Fehler):
+        with self.assertRaises(angebot.Fehler):
             koppeln.koppeln("127.0.0.1", port, self.angebot.code, A, "x")
 
     def test_falscher_pc_ohne_code(self):
@@ -116,19 +116,19 @@ class Koppeln(unittest.TestCase):
                 v.readline(), v.readline()
                 v.write(json.dumps({"benutzer": "papa", "ssh_port": 22, "hostschluessel": [HOST]}).encode() + b"\n" + b"0" * 64 + b"\n")
         threading.Thread(target=lauf, daemon=True).start()
-        with self.assertRaises(koppeln.Fehler):
+        with self.assertRaises(angebot.Fehler):
             koppeln.koppeln("127.0.0.1", horcher.getsockname()[1], "ABCDEFGH", A, "x")
 
 
 class Eingaben(unittest.TestCase):
     def test_code_lesen(self):
-        self.assertEqual(koppeln.lesen(" k7qm-2fxp "), "K7QM2FXP")
-        self.assertEqual(koppeln.lesen(koppeln.schoen("K7QM2FXP")), "K7QM2FXP")
+        self.assertEqual(angebot.lesen(" k7qm-2fxp "), "K7QM2FXP")
+        self.assertEqual(angebot.lesen(angebot.schoen("K7QM2FXP")), "K7QM2FXP")
         for t in ("", "K7QM2FX", "K7QM2FXPP", "K7QM2FX0", "K7QM2FXÄ"):
-            self.assertIsNone(koppeln.lesen(t), t)
+            self.assertIsNone(angebot.lesen(t), t)
 
     def test_adresse(self):
-        self.assertEqual(adresse_lesen(" 10.0.0.5 "), ("10.0.0.5", koppeln.PORT))
+        self.assertEqual(adresse_lesen(" 10.0.0.5 "), ("10.0.0.5", angebot.PORT))
         self.assertEqual(adresse_lesen("10.0.0.5:4711"), ("10.0.0.5", 4711))
 
     def test_adresse_nur_bei_passendem_namen(self):

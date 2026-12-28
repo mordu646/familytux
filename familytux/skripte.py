@@ -211,27 +211,114 @@ def mit_passwort(skript, passwort):
     return f"KL_PW={shlex.quote(passwort)}\n{skript}" if passwort and "als_root" in skript else skript
 
 
+# --- das kleine Programm auf dem betreuten PC, siehe klientpaket.py ---
+# Hat hier jemand selbst PCs eingetragen? Dann bleibt das ganze FamilyTux. Braucht root, um in die Ordner der Benutzer zu sehen.
+ADMINPLATZ = r"""
+adminplatz() {
+    getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $6 }' | while read -r h; do
+        grep -qs '"adresse"' "$h/.config/familytux/server.json" && echo ja
+    done | grep -q ja
+}
+"""
+
+KLIENT_LAGE = _ROOT + """
+echo @@paket
+if [ -e /run/ostree-booted ] || ! command -v dnf >/dev/null; then echo keins
+else rpm -q --qf '%{NAME} %{VERSION}\\n' familytux familytux-client 2>/dev/null | grep '^familytux'; fi
+echo @@adminplatz
+als_root sh -c """ + shlex.quote(ADMINPLATZ + "adminplatz && echo ja; true") + """
+echo @@fertig
+"""
+
+# Offene Fenster laufen noch mit den alten Dateien. Sie schließen sich, und mit "neu" gehen sie mit den neuen wieder auf.
+_FENSTER = r"""
+fenster() {
+    for p in /proc/[0-9]*; do
+        z=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)
+        case "$z" in "/usr/bin/python3 -B -m familytux "*) ;; *) continue;; esac
+        nr=$(stat -c %u "$p"); wer=$(id -un "$nr"); kill "${p#/proc/}" 2>/dev/null
+        [ "$1" = neu ] || continue
+        sleep 1
+        runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus \
+            systemd-run --user --collect --quiet /usr/bin/familytux ${z#/usr/bin/python3 -B -m familytux } </dev/null >/dev/null 2>&1
+    done
+}
+"""
+
+
+def klient_einspielen(ort):
+    """Installiert das eben abgelegte Paket. dnf schreibt in eine Datei, damit ein Abriss der Verbindung es nicht mittendrin trifft."""
+    return _ROOT + "als_root sh -c " + shlex.quote("trap '' HUP PIPE\nLC_ALL=C; export LC_ALL" + _FENSTER + r"""
+d=$1; mv "$d/agent" "$d/familytux-client.rpm"
+# Ohne Internet reicht, was schon da ist. Fehlt dann etwas, sagt dnf es.
+dnf install -y "$d/familytux-client.rpm" >"$d/aus" 2>&1 || dnf install -y --disablerepo='*' "$d/familytux-client.rpm" >"$d/aus" 2>&1
+rc=$?
+[ $rc = 0 ] || tail -n 3 "$d/aus" >&2
+rm -rf "$d"
+[ $rc = 0 ] || exit $rc
+fenster neu
+""") + f" sh {shlex.quote(ort)}\n"
+
+
 # --- Entkoppeln ---
-def entkoppeln(schluessel):
-    """Nimmt den eigenen Schlüssel weg. Betreut sonst niemand den PC, gehen auch das Konto und, falls es vorher aus war, SSH wieder."""
-    return _ROOT + "als_root sh -c " + shlex.quote(r"""
+def entkoppeln(schluessel, zeit=False, kinderkonto=""):
+    """Räumt alles weg, was FamilyTux auf den PC gebracht hat, und meldet Stück für Stück, was weg ist und was blieb.
+
+    Betreut noch jemand den PC, geht nur der eigene Schlüssel. Das eigene Konto kommt zuletzt dran: Bricht es vorher ab, lässt sich das
+    Entkoppeln wiederholen. zeit: Der Dienst für die Bildschirmzeit löscht sich gerade. kinderkonto: dieses Konto samt Dateien löschen
+    """
+    return _ROOT + "als_root sh -c " + shlex.quote("trap '' HUP PIPE\nLC_ALL=C; export LC_ALL" + ADMINPLATZ + _FENSTER + r"""
 f=/home/familytux/.ssh/authorized_keys
 [ -f "$f" ] || exit 1
-rest=$(grep -vF " $1 " "$f"); printf '%s' "${rest:+$rest
-}" > "$f"
-[ -z "$rest" ] || { echo bleibt; exit 0; }
+rest=$(grep -vF " $1 " "$f")
+if [ -n "$rest" ]; then
+    printf '%s\n' "$rest" > "$f"
+    echo "@@bleibt andere"; echo @@fertig; exit 0
+fi
+
+# Der Dienst für die Bildschirmzeit löscht sich gerade selbst. Seine eigene Datei nimmt er zuletzt weg.
+if [ "$4" = ja ]; then
+    i=0; while [ -e /usr/local/bin/hearthguard-agent ] && [ $i -lt 45 ]; do sleep 1; i=$((i + 1)); done
+    if [ -e /usr/local/bin/hearthguard-agent ]; then echo "@@offen zeit"; else echo "@@weg zeit"; fi
+fi
+
+if adminplatz; then echo "@@bleibt adminplatz"
+else
+    fenster
+    da=$(rpm -q --qf '%{NAME}\n' familytux familytux-client 2>/dev/null | grep '^familytux')
+    if [ -n "$da" ]; then
+        if dnf remove -y $da >/dev/null 2>&1; then echo "@@weg programm"; else echo "@@offen programm"; fi
+    fi
+    # Merkzettel wie "schon erklärt". Als der Benutzer selbst, denn in seinem Ordner hat root nichts zu suchen.
+    getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' | while read -r k; do
+        runuser -u "$k" -- sh -c 'cd "$(getent passwd "$(id -un)" | cut -d: -f6)/.config/familytux" 2>/dev/null || exit 0
+            rm -f einstellungen.json einladungen.json; cd .. && rmdir familytux' >/dev/null 2>&1
+    done
+fi
+
+if [ -n "$3" ]; then
+    if [ "$(id -u "$3" 2>/dev/null || echo 0)" -ge 1000 ] && ! id -nG "$3" | tr ' ' '\n' | grep -qxE 'wheel|sudo|admin'; then
+        loginctl terminate-user "$3" 2>/dev/null; sleep 2
+        userdel -f -r "$3" >/dev/null 2>&1; rm -f "/var/lib/AccountsService/users/$3"
+    fi
+    if id "$3" >/dev/null 2>&1; then echo "@@offen kind"; else echo "@@weg kind"; fi
+fi
+
 sh -c "$2" sh aus
-rm -f /etc/sudoers.d/familytux-konto
-if [ -e /etc/familytux/ssh-war-aus ]; then
-    systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" 2>&1
-    rm -f /etc/familytux/ssh-war-aus
+if [ -e /etc/familytux/firewall-war-zu ]; then
     if command -v firewall-cmd >/dev/null; then firewall-cmd -q --remove-service=ssh; firewall-cmd -q --permanent --remove-service=ssh
     elif command -v ufw >/dev/null; then ufw delete allow OpenSSH; fi >/dev/null 2>&1
 fi
+if [ -e /etc/familytux/ssh-war-aus ]; then
+    if systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" >/dev/null 2>&1; then echo "@@weg ssh"; else echo "@@offen ssh"; fi
+else echo "@@bleibt ssh"; fi
+rm -f /etc/familytux/ssh-war-aus /etc/familytux/firewall-war-zu /etc/familytux/einladung.json
+rmdir /etc/familytux 2>/dev/null
+rm -f /etc/sudoers.d/familytux-konto
 userdel -f -r familytux 2>/dev/null     # -f, weil das Konto gerade noch angemeldet ist
-id familytux >/dev/null 2>&1 && exit 1
-echo weg
-""") + f" sh {shlex.quote(schluessel)} {shlex.quote(_FERNSITZUNG)}\n"
+if id familytux >/dev/null 2>&1; then echo "@@offen konto"; else echo "@@weg konto"; fi
+echo @@fertig
+""") + f" sh {shlex.quote(schluessel)} {shlex.quote(_FERNSITZUNG)} {shlex.quote(kinderkonto)} {'ja' if zeit else 'nein'}\n"
 
 
 # --- Bildschirmzeit ---

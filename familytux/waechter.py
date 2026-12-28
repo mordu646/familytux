@@ -101,14 +101,3 @@ class Beobachter(GObject.Object):
                 self._system_faellig = 0
                 self._melden(status="fehler", meldung=tr("Antwort nicht verstanden: {}").format(e), fehlerart="sonst")
             self._wecker.wait(pause)
-
-
-def im_hintergrund(arbeit, fertig):
-    """arbeit() im Thread, danach fertig(ergebnis, fehler) im Hauptprogramm."""
-    def lauf():
-        try:
-            r, f = arbeit(), None
-        except Exception as e:
-            r, f = None, e
-        GLib.idle_add(lambda: fertig(r, f) and False)
-    threading.Thread(target=lauf, daemon=True).start()

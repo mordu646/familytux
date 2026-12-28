@@ -4,8 +4,8 @@ Kinder sehen stattdessen kindfenster.py, die Erklärungen darunter kommen auch d
 """
 from gi.repository import Adw, GLib, Gtk
 
-from .bausteine import text
-from .einladungsdialog import Eingeladen, eingeladen
+from .bausteine import pille, text
+from .betreutdialog import Betreutdialog, Eingeladen, eingeladen
 from .i18n import tr
 from .kind import betreut
 
@@ -53,7 +53,7 @@ def fuer_grosse():
         ("channel-secure-symbolic", tr("Was hat sich auf diesem PC geändert?"), tr("Der Fernzugang (SSH) ist an, und es gibt ein eigenes Konto namens „familytux“. Es steht nicht im Anmeldebildschirm und hat kein Passwort, "
                                                                                    "nur der Schlüssel des anderen PCs passt."), None),
         ("application-exit-symbolic", tr("Wie beende ich die Betreuung?"), tr("Am anderen PC in FamilyTux die Seite dieses PCs öffnen, ihn dort entfernen und „Entkoppeln“ wählen. "
-                                                                              "Dabei verschwinden Konto und Schlüssel von diesem PC, deine Dateien bleiben."), None))
+                                                                              "Dabei verschwinden Konto, Schlüssel und dieses Programm von diesem PC, deine Dateien bleiben."), None))
 
 
 def erklaerungen(titel, eintraege):
@@ -97,13 +97,14 @@ class Betreutfenster(Adw.ApplicationWindow):
         box.append(Gtk.Image(icon_name="bid.mordulab.FamilyTux", pixel_size=96))
         if e:
             titel, lage = tr("„{}“ möchte diesen PC betreuen").format(e["von"]), tr("Beide PCs müssen dafür im selben Netz sein, und am anderen muss FamilyTux offen sein.")
+        elif not self.demo and not betreut():
+            titel, lage = tr("Dieser PC wird noch nicht betreut"), tr("Wer ihn betreuen will, braucht FamilyTux auf seinem eigenen PC und den Code von hier. Mit einer Einladung geht es ohne Code.")
         else:
             titel, lage = tr("Dieser PC wird betreut"), tr("Alles ist eingerichtet. Du kannst dieses Fenster schließen.")
         box.append(text(titel, "title-2", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER))
         box.append(text(lage, "dim-label", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER))
-        if e:
-            k = Gtk.Button(label=tr("Koppeln …"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
-            k.connect("clicked", lambda _k: self._koppeln(e))
+        if e or not self.demo and not betreut():
+            k = pille(tr("Koppeln …") if e else tr("Diesen PC betreuen lassen"), lambda: self._koppeln(e))
             box.append(k)
         box.append(erklaerungen(tr("Gut zu wissen"), fuer_grosse()))
         if self.verwaltung:
@@ -113,6 +114,6 @@ class Betreutfenster(Adw.ApplicationWindow):
         self.ansicht.set_content(Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=520), hscrollbar_policy=Gtk.PolicyType.NEVER))
 
     def _koppeln(self, e):
-        d = Eingeladen(e)
+        d = Eingeladen(e) if e else Betreutdialog()
         d.connect("closed", lambda _d: GLib.idle_add(lambda: self.zeigen() and False))
         d.present(self)

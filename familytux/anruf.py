@@ -34,7 +34,7 @@ def zeichen(art, **mehr):
 def warum(grund):
     """Text zu einem Zeichen, das den Anruf beendet"""
     return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet."),
-            "fehlt": tr("Auf dem anderen PC fehlt FamilyTux ab Version 0.11. Installiere dort dieselbe Version wie hier."),
+            "fehlt": tr("Auf dem anderen PC fehlt das kleine Programm von FamilyTux. Unter Fedora kommt es von selbst dorthin, sobald der PC ein paar Minuten online ist."),
             "ablehnen": tr("Der Anruf wurde abgelehnt."),
             "auflegen": tr("Der Anruf ist beendet."),
             "verpasst": tr("Du hast den Anruf verpasst. Ruf einfach zurück."),

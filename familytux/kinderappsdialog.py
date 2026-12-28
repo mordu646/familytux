@@ -4,7 +4,7 @@ from gi.repository import Adw, GLib, GObject, Gtk
 from .auswertung import groesse
 from .i18n import tr
 from .kinderapps import SPIELE
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
 
 
 class Kinderappsdialog(Adw.Dialog):

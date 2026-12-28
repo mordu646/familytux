@@ -6,7 +6,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 from . import appkatalog
 from .bausteine import marke, text
 from .i18n import tr
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
 
 ART = {"dnf": "RPM", "apt": "DEB", "flatpak": "Flatpak"}
 AUF_EINMAL = 40         # so viele Symbole holt eine Anfrage

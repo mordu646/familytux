@@ -7,7 +7,7 @@ from . import zeiten
 from .bausteine import leeren, text
 from .i18n import tr
 from .kinderappsdialog import anbieten
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
 
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 

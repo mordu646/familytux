@@ -1,4 +1,5 @@
 import sys
+from importlib.util import find_spec
 
 from . import kind
 
@@ -6,6 +7,10 @@ from . import kind
 if "--anmeldung" in sys.argv and not kind.warten():
     sys.exit(0)
 
-from .app import main  # noqa: E402
+# Auf einem betreuten PC gibt es nur das kleine Programm, siehe klientpaket.py.
+if find_spec(f"{__package__}.app"):
+    from .app import main
+else:
+    from .klient import main
 
 sys.exit(main())

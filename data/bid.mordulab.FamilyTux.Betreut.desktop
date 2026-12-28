@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FamilyTux
+Comment=Screen time and help from the family
+Comment[de]=Bildschirmzeit und Hilfe von der Familie
+Exec=familytux
+Icon=bid.mordulab.FamilyTux
+Terminal=false
+Categories=Utility;
+Keywords=Family;Familie;Time;Zeit;Help;Hilfe;
+StartupWMClass=bid.mordulab.FamilyTux

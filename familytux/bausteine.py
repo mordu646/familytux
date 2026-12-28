@@ -61,6 +61,12 @@ def text(inhalt="", *klassen, **kw):
     return Gtk.Label(label=inhalt, css_classes=list(klassen), **kw)
 
 
+def pille(titel, tun):
+    k = Gtk.Button(label=titel, css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
+    k.connect("clicked", lambda _k: tun())
+    return k
+
+
 def marke(inhalt, art=""):
     return Gtk.Label(label=inhalt, css_classes=["marke", art] if art else ["marke"])
 

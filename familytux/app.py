@@ -10,29 +10,32 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, __version__, appkatalog, auswertung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
+from . import appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
-from .bausteine import CSS, leeren  # noqa: E402
+from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
 from .demo import SERVER, Demo, DemoKinderapps, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
 from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .einladung import Anfrage, Einladungen  # noqa: E402
-from .einladungsdialog import Eingeladen, Einladungsdialog, eingeladen, zahl_fragen  # noqa: E402
+from .angebot import eigener_schluessel  # noqa: E402
+from .betreutdialog import Betreutdialog, Eingeladen, Helfer, eingeladen  # noqa: E402
+from .einladungsdialog import Einladungsdialog, zahl_fragen  # noqa: E402
 from .netzsuche import Suche  # noqa: E402
 from .verbindung import Server  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
 from .hintergrund import Hintergrundleiste  # noqa: E402
-from .koppeldialog import Betreutdialog, Helfer, Koppeldialog  # noqa: E402
+from .koppeldialog import Koppeldialog  # noqa: E402
 from .nachholen import Nachholliste  # noqa: E402
 from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
-from .waechter import Beobachter, im_hintergrund  # noqa: E402
+from .nebenbei import im_hintergrund  # noqa: E402
+from .waechter import Beobachter  # noqa: E402
 from .kinderapps import Kinderapps  # noqa: E402
 from .betreutfenster import Betreutfenster  # noqa: E402
-from .kindfenster import Kindfenster  # noqa: E402
+from .klient import Klient, starten  # noqa: E402
 from .anruffenster import Anruffenster, mein_name  # noqa: E402
 from .zeiten import DIENST, Zeiten  # noqa: E402
 
@@ -42,6 +45,7 @@ TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "vo
 BREITESTENS = 1280  # so weit wächst das Fenster von selbst, danach wandern die Reiter nach unten
 OBEN = 40           # Platz für die Leiste des Desktops
 ZEIT_TAKT = 60      # Sekunden zwischen zwei Abgleichen der Bildschirmzeit
+SPAETER = 3600      # und bis zum nächsten Versuch, einem PC das kleine Programm zu bringen
 NOCHMAL = 300       # Sekunden bis zum nächsten Versuch, Updates nachzuholen
 # Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
 UNENTBEHRLICH = {"openssh-server", "openssh", "sudo"}
@@ -53,12 +57,13 @@ class Fenster(Adw.ApplicationWindow):
         self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
         self.kinderapps = DemoKinderapps(self.ssh) if demo else Kinderapps(self.ssh)
-        self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=koppeln.eigener_schluessel)
+        self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=eigener_schluessel)
         self.einladungen = Einladungen(None) if demo else Einladungen()
         self._einladungssuche, self._koppelt, self._naechste = None, False, {}
         self._wartet, self._erneuert = set(), set()     # Beobachter: Anfrage läuft, Dienst schon erneuert
         self._anrufe, self._geklingelt = {}, set()      # Beobachter: offenes Fenster, schon gemeldete Anrufe
         self._zeit_wann, self._fragen_da = {}, {}       # Beobachter: nächster Abgleich, (Zeitpunkt, Hinweis) einer offenen Frage
+        self._klient_wann = {}      # (Beobachter, Kinder-PC?): nächste Prüfung des kleinen Programms
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
         self.connect("destroy", lambda _f: self.archiv.sichern())
@@ -187,6 +192,7 @@ class Fenster(Adw.ApplicationWindow):
         b.vorgemerkt = server in self.nachholliste
         b.connect("neu", self._nachholen_pruefen)
         b.connect("neu", self._zeit_abgleichen)
+        b.connect("neu", self._klient_pruefen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
 
@@ -579,7 +585,7 @@ class Fenster(Adw.ApplicationWindow):
                 self._koppeln_frei()
             else:
                 self._zahl_zeigen(nummer, host, anfrage)
-        im_hintergrund(lambda: Anfrage(ip, port, nummer, koppeln.eigener_schluessel()), da)
+        im_hintergrund(lambda: Anfrage(ip, port, nummer, eigener_schluessel()), da)
 
     def _koppeln_frei(self):
         self._koppelt = False
@@ -659,30 +665,91 @@ class Fenster(Adw.ApplicationWindow):
         if b.server.benutzer == Helfer.BENUTZER and b.status == "online":
             self._entkoppeln(b, weg)
             return
-        self._fragen(tr("„{}“ entfernen?").format(b.server.name), tr("Der Eintrag verschwindet nur aus FamilyTux. Am PC ändert sich nichts."),
+        self._fragen(tr("„{}“ entfernen?").format(b.server.name), tr("Der PC ist gerade nicht erreichbar. Der Eintrag verschwindet nur hier, aufgeräumt wird dort nichts. Schalte ihn zum Entkoppeln besser erst ein.")
+                     if b.server.benutzer == Helfer.BENUTZER else tr("Der Eintrag verschwindet nur aus FamilyTux. Am PC ändert sich nichts."),
                      tr("Entfernen"), weg, True)
 
     def _entkoppeln(self, b, weg):
-        """Räumt auch auf dem PC auf: Dienst für die Bildschirmzeit, Schlüssel und Konto."""
-        def arbeit():
-            if self.zeiten.plan(b.server):
-                self.zeiten.entfernen(b.server)
-            self.ssh.ausfuehren(b.server, skripte.entkoppeln(koppeln.eigener_schluessel()), 60)
+        """Räumt auch auf dem PC auf: Bildschirmzeit, Programm, Schlüssel und Konto. Danach steht da, was weg ist und was blieb."""
+        z = self.zeiten.plan(b.server)
+        haken = Gtk.CheckButton(label=tr("Auch das Konto „{}“ löschen, mit allen Dateien darin. Das lässt sich nicht rückgängig machen.").format(z.konto)) if z else None
 
-        def fertig(_r, fehler):
+        def arbeit(kinderkonto):
+            if self.ssh.demo:
+                time.sleep(1.5)
+                return [tr("Das Programm FamilyTux")], [], []
+            if z:
+                self.zeiten.entfernen(b.server)
+            lage = betreuung.entkoppeln(self.ssh, b.server, eigener_schluessel(), bool(z), kinderkonto)
+            # Die offene Verbindung gehört noch dem alten Konto. Nach einem neuen Koppeln wäre sie die falsche.
+            self.ssh.neu_anmelden(b.server)
+            return lage
+
+        def fertig(lage, fehler):
             self.vorgang(b, "")
             if fehler:
                 self.melden(str(fehler))
-            else:
-                weg()
-                self.melden(tr("„{}“ ist entkoppelt.").format(b.server.name))
+                return
+            weg()
+            geloescht, geblieben, offen = lage
+            if z and not (haken and haken.get_active()):
+                geblieben = [tr("Das Konto „{}“ mit allen Dateien").format(z.konto), *geblieben]
+            self._aufgeraeumt(b.server.name, geloescht, [*geblieben, tr("Updates und Programme, die du dort installiert hast")], offen)
 
         def ja():
+            konto = z.konto if haken and haken.get_active() else ""
             self.vorgang(b, tr("Wird entkoppelt …"))
-            im_hintergrund(arbeit, fertig)
-        self._fragen(tr("„{}“ entkoppeln?").format(b.server.name), tr("FamilyTux löscht dort sein Konto und seinen Schlüssel und hebt eine Bildschirmzeit auf. Danach kommst du von hier nicht mehr an den PC."),
-                     tr("Entkoppeln"), ja, True)
+            im_hintergrund(lambda: arbeit(konto), fertig)
+        if haken:
+            haken.get_last_child().set_wrap(True)
+        self._fragen(tr("„{}“ entkoppeln?").format(b.server.name), tr("FamilyTux räumt dort alles wieder weg: das Programm, die Bildschirmzeit, sein Konto und seinen Schlüssel. "
+                     "Das dauert bis zu zwei Minuten. Danach kommst du von hier nicht mehr an den PC."), tr("Entkoppeln"), ja, True, dazu=haken)
 
+    def _aufgeraeumt(self, name, geloescht, geblieben, offen):
+        d = Adw.AlertDialog(heading=tr("„{}“ ist entkoppelt").format(name))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        for titel, symbol, zeilen in ((tr("Das ging nicht, bitte dort von Hand"), "dialog-warning-symbolic", offen), (tr("Entfernt"), "object-select-symbolic", geloescht),
+                                      (tr("Geblieben"), "go-next-symbolic", geblieben)):
+            if zeilen:
+                box.append(text(titel, "heading"))
+            for z in zeilen:
+                reihe = Gtk.Box(spacing=8, margin_bottom=2)
+                reihe.append(Gtk.Image(icon_name=symbol, valign=Gtk.Align.START, margin_top=2))
+                reihe.append(text(z, wrap=True, ellipsize=0, hexpand=True, selectable=symbol == "dialog-warning-symbolic"))
+                box.append(reihe)
+        d.set_extra_child(box)
+        d.add_response("ok", tr("Fertig"))
+        d.present(self)
+
+    # --- das kleine Programm auf dem betreuten PC ---
+    def _klient_pruefen(self, b):
+        """Nach einem Update von FamilyTux bekommt jeder betreute PC das passende kleine Programm von hier. Dort muss niemand etwas tun."""
+        if self.ssh.demo or b.status != "online" or b.vorgang or not b.system or b.system.paket != "dnf":
+            return
+        kinder_pc = bool(self.zeiten.plan(b.server))
+        if time.monotonic() < self._klient_wann.get((b, kinder_pc), 0):
+            return
+        self._klient_wann[b, kinder_pc] = float("inf")
+
+        def geprueft(noetig, fehler):
+            if fehler or not noetig or b not in self.beobachter:
+                if fehler:
+                    self._klient_wann[b, kinder_pc] = time.monotonic() + NOCHMAL
+                return
+            if b.vorgang:           # gleich noch einmal
+                self._klient_wann.pop((b, kinder_pc))
+                return
+            self.vorgang(b, tr("Bringt FamilyTux auf Stand …"))
+            im_hintergrund(lambda: betreuung.einspielen(self.ssh, b.server), fertig)
+
+        def fertig(_r, fehler):
+            if fehler:
+                self._klient_wann[b, kinder_pc] = time.monotonic() + SPAETER
+                self.melden(tr("FamilyTux auf „{}“ ließ sich nicht auf Stand bringen: {}").format(b.server.name, fehler))
+            else:
+                self.melden(tr("FamilyTux auf „{}“ ist jetzt auf demselben Stand wie hier.").format(b.server.name))
+            self.vorgang(b, "")
+        im_hintergrund(lambda: not self.ssh.braucht_passwort(b.server) and betreuung.braucht_neues(self.ssh, b.server, kinder_pc), geprueft)
 
     def terminal(self, b):
         try:
@@ -691,8 +758,8 @@ class Fenster(Adw.ApplicationWindow):
             self.melden(str(f))
 
     # --- Aktionen auf dem PC ---
-    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False, nein_text=""):
-        d = Adw.AlertDialog(heading=titel, body=inhalt)
+    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False, nein_text="", dazu=None):
+        d = Adw.AlertDialog(heading=titel, body=inhalt, extra_child=dazu)
         d.add_response("nein", nein_text or tr("Abbrechen"))
         d.add_response("ja", ja_text)
         d.set_response_appearance("ja", Adw.ResponseAppearance.DESTRUCTIVE if gefahr else Adw.ResponseAppearance.SUGGESTED)
@@ -1064,10 +1131,10 @@ class Fenster(Adw.ApplicationWindow):
         im_hintergrund(lambda: self.ssh.neustarten(b.server, skripte.NEUSTART), fertig)
 
 
-class App(Adw.Application):
-    def __init__(self, demo=False, fuer_kind=False, betreut=False):
-        super().__init__(application_id=APP_ID + (".Demo" if demo else ""), flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-        self.demo, self.fuer_kind, self.betreut = demo, fuer_kind, betreut
+class App(Klient):
+    def __init__(self, demo=False, fuer_kind=False):
+        super().__init__(demo, fuer_kind)
+        self.betreut = "--betreut" in sys.argv
         zeigen = Gio.SimpleAction(name="zeigen")
         zeigen.connect("activate", lambda *_: self.activate())
         self.add_action(zeigen)
@@ -1079,22 +1146,13 @@ class App(Adw.Application):
             self.set_accels_for_action(aktion, [taste])
 
     def do_startup(self):
-        Adw.Application.do_startup(self)
-        css = Gtk.CssProvider()
-        css.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        # Aus dem Quellordner gestartet ist das Symbol noch nicht im System.
-        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(Path(__file__).resolve().parent.parent / "data"))
-        Gtk.Window.set_default_icon_name(APP_ID)
+        Klient.do_startup(self)
         Adw.StyleManager.get_default().set_color_scheme(FARBEN[i18n.farbe()])
 
-    def do_activate(self):
-        (next(iter(self.get_windows()), None) or self._fenster()).present()
-
     def _fenster(self):
-        if self.fuer_kind:
-            return Kindfenster(self, self.demo)
         # Ein betreuter PC ist kein Adminplatz, es sei denn, jemand hat hier selbst schon PCs eingetragen.
+        if self.fuer_kind:
+            return super()._fenster()
         if self.betreut or not self.demo and not verbindung.laden() and (kind.betreut() or eingeladen()):
             return Betreutfenster(self, self.demo, self._verwaltung)
         return Fenster(self, self.demo)
@@ -1106,10 +1164,4 @@ class App(Adw.Application):
 
 
 def main():
-    demo = "--demo" in sys.argv
-    if "--version" in sys.argv:
-        print(__version__)
-        return 0
-    # Auf dem Konto des Kindes ist FamilyTux nur die Anzeige der Restzeit.
-    fuer_kind = "--kind" in sys.argv or not demo and kind.zugang()
-    return App(demo, fuer_kind, "--betreut" in sys.argv).run([a for a in sys.argv if a not in ("--demo", "--kind", "--betreut", "--anmeldung")])
+    return starten(App)

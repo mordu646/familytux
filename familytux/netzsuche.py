@@ -3,7 +3,7 @@ import secrets
 
 from gi.repository import Gio, GLib
 
-from .koppeln import PORT
+from .angebot import PORT
 
 ART = "_familytux._tcp"
 AVAHI = "org.freedesktop.Avahi"

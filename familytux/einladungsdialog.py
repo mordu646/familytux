@@ -1,18 +1,18 @@
-"""Einen PC einladen: der Dialog am Adminplatz und die Frage auf dem eingeladenen PC."""
+"""Einen PC einladen, der Dialog am Adminplatz."""
 import re
 import time
 from pathlib import Path
 
 from gi.repository import Adw, GLib, Gtk
 
-from . import einladung, koppeln
+from . import einladung, klientpaket
+from .angebot import eigener_schluessel
+from .bausteine import pille
 from .i18n import tr
-from .koppeldialog import Betreutdialog, _knopf
-from .netzsuche import Anzeige
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
+from .zusage import schoen
 
 
-# --- Adminplatz ---
 class Einladungsdialog(Adw.Dialog):
     def __init__(self, fenster):
         super().__init__(title=tr("Neuen PC einladen"), content_width=480, content_height=560)
@@ -42,7 +42,7 @@ class Einladungsdialog(Adw.Dialog):
             "Den Namen darfst du dir ausdenken. Er steht nur hier in deiner Liste und muss nicht so lauten wie der PC selbst. "
             "Eine Gruppe brauchst du erst, wenn du viele PCs hast und nach ihnen filtern oder sie gemeinsam aktualisieren willst.")))
         g = Adw.PreferencesGroup()
-        self.ok = _knopf(tr("Datei speichern …"), self._speichern)
+        self.ok = pille(tr("Datei speichern …"), self._speichern)
         self.ok.set_sensitive(False)
         g.add(self.ok)
         seite.add(g)
@@ -85,9 +85,9 @@ class Einladungsdialog(Adw.Dialog):
             if self.fenster.ssh.demo:
                 time.sleep(1.5)
                 return
-            if not einladung.werkzeug_da():
-                einladung.werkzeug_holen()
-            einladung.bauen(ziel, nummer, self.liste.alle[nummer], koppeln.eigener_schluessel(), GLib.get_host_name())
+            if not klientpaket.werkzeug_da():
+                klientpaket.werkzeug_holen()
+            klientpaket.bauen(ziel, einladung.inhalt(nummer, self.liste.alle[nummer], eigener_schluessel(), GLib.get_host_name()))
 
         def fertig(_r, fehler):
             if fehler:
@@ -113,7 +113,7 @@ class Einladungsdialog(Adw.Dialog):
             g.add(z)
         seite.add(g)
         g = Adw.PreferencesGroup()
-        g.add(_knopf(tr("Fertig"), self.close))
+        g.add(pille(tr("Fertig"), self.close))
         seite.add(g)
         self.ansicht.set_content(seite)
 
@@ -121,7 +121,7 @@ class Einladungsdialog(Adw.Dialog):
 def zahl_fragen(fenster, name, zahl, antwort):
     """antwort(True) nur, wenn jemand ausdrücklich Ja sagt"""
     d = Adw.AlertDialog(heading=tr("„{}“ möchte sich koppeln").format(name), body=tr("Steht dort dieselbe Zahl? Dann ist es wirklich der eingeladene PC."),
-                        extra_child=Gtk.Label(label=einladung.schoen(zahl), css_classes=["koppelcode"]))
+                        extra_child=Gtk.Label(label=schoen(zahl), css_classes=["koppelcode"]))
     d.add_response("nein", tr("Nein"))
     d.add_response("ja", tr("Ja, koppeln"))
     d.set_response_appearance("ja", Adw.ResponseAppearance.SUGGESTED)
@@ -130,61 +130,3 @@ def zahl_fragen(fenster, name, zahl, antwort):
     d.connect("response", lambda _d, r: antwort(r == "ja"))
     d.present(fenster)
     return d
-
-
-# --- der eingeladene PC ---
-def eingeladen():
-    """Die Einladung, mit der FamilyTux auf diesen PC kam. Die eigene zählt nicht, falls jemand die Datei am Adminplatz öffnet."""
-    e = einladung.am_pc()
-    return e if e and not (koppeln.SCHLUESSEL.exists() and koppeln.eigener_schluessel() == e["schluessel"]) else None
-
-
-class Eingeladen(Betreutdialog):
-    """Dieselben Schritte wie mit Code, nur ohne Code: Der Adminplatz steht schon in der Einladung."""
-    def __init__(self, e, demo=False):
-        self.e = e
-        super().__init__(demo)
-        self.set_title(tr("Diesen PC koppeln"))
-
-    def _erklaerung(self):
-        return (tr("„{}“ möchte diesen PC betreuen").format(self.e["von"]), tr("Koppeln"),
-                tr("Von dort aus kommen dann Updates, Software und auf Wunsch die Bildschirmzeit. "
-                   "Klick nur auf Koppeln, wenn die Installationsdatei von jemandem kommt, dem du vertraust."))
-
-    def _bereit(self, helfer, fehler):
-        if self.zu:
-            return
-        if fehler:
-            self._aufraeumen()
-            self._anfang(str(fehler))
-            return
-        if not self.demo:
-            angaben = {"benutzer": helfer.benutzer, "ssh_port": helfer.port, "hostschluessel": helfer.host}
-            self.angebot = einladung.Zusage(self.e, angaben, helfer.eintragen, lambda was, wert: GLib.idle_add(lambda: self._gemeldet(was, wert) and False))
-            self.anzeige = Anzeige(GLib.get_host_name(), self.angebot.port, einladung.kennzahl(self.e["nummer"]))
-        self._warten_zeigen()
-
-    def _warten_zeigen(self, hinweis=""):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
-        box.append(_knopf(tr("Noch einmal"), self._neu_melden) if hinweis else Adw.Spinner(height_request=32))
-        self._status("system-users-symbolic", tr("Nicht gekoppelt") if hinweis else tr("Suche „{}“ …").format(self.e["von"]),
-                     hinweis or tr("Dort muss FamilyTux offen sein, und beide PCs müssen im selben Netz sein. Lass dieses Fenster so lange offen."), box)
-
-    def _neu_melden(self):
-        """Der Adminplatz fragt nur, wenn sich ein PC neu im Netz zeigt."""
-        self.anzeige.beenden()
-        self.anzeige = Anzeige(GLib.get_host_name(), self.angebot.port, einladung.kennzahl(self.e["nummer"]))
-        self._warten_zeigen()
-
-    def _gemeldet(self, was, wert):
-        if self.zu:
-            return
-        if was == "zahl":
-            self._status("", tr("Vergleiche die Zahl"), tr("Steht auf „{}“ dieselbe Zahl? Dann bestätige sie dort.").format(self.e["von"]),
-                         Gtk.Label(label=einladung.schoen(wert), css_classes=["koppelcode"]))
-        elif was == "abgelehnt":
-            self._warten_zeigen(tr("Am Adminplatz wurde nicht bestätigt."))
-        elif was == "gekoppelt":
-            super()._gemeldet("gekoppelt")
-        else:
-            super()._gemeldet(wert)

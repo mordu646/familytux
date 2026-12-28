@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.11.0
+Version:        0.12.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -56,7 +56,8 @@ health, updates, software, clean-up, restarts and backups, on one PC or on many
 at once. It works over plain SSH, no extra service runs on the other PCs.
 Only screen time for children puts the small Hearthguard service on their PC.
 An install file made for one PC, or a short code, pairs two PCs without a
-terminal.
+terminal. FamilyTux is installed on one PC only and brings a small window to the
+PCs it looks after by itself.
 
 %prep
 %autosetup
@@ -68,6 +69,9 @@ export CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly GOCACHE=%{_builddir
 for arch in amd64 arm64; do
     GOARCH=$arch go build -trimpath -ldflags "-s -w" -o ../bau/hearthguard-agent-$arch ./cmd/hearthguard-agent
 done
+cd ..
+# The small program for PCs that are looked after. FamilyTux brings it there itself, over SSH or as an invitation.
+/usr/bin/python3 -B -c 'from familytux.klientpaket import bauen; bauen("bau/familytux-client.rpm")'
 
 %install
 install -d %{buildroot}%{_datadir}/%{name}/%{name}
@@ -77,6 +81,8 @@ install -p -m 0644 %{name}/fernsitzung.sh %{buildroot}%{_datadir}/%{name}/%{name
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.policy %{buildroot}%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 install -d %{buildroot}%{_libexecdir}/%{name}
 install -p -m 0755 bau/hearthguard-agent-* %{buildroot}%{_libexecdir}/%{name}/
+install -p -m 0644 bau/familytux-client.rpm %{buildroot}%{_datadir}/%{name}/
+install -D -p -m 0644 data/bid.mordulab.FamilyTux.Betreut.desktop %{buildroot}%{_datadir}/%{name}/klient/bid.mordulab.FamilyTux.Betreut.desktop
 install -d %{buildroot}%{_bindir}
 cat > %{buildroot}%{_bindir}/%{name} <<'EOF'
 #!/bin/sh
@@ -108,6 +114,10 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.12.0-1
+- PCs that are looked after get a small program of their own, FamilyTux keeps it up to date from here
+- Unpairing removes everything FamilyTux brought to the other PC and says what stayed
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.11.0-1
 - Control mouse and keyboard of another PC while viewing its screen
 - Video calls between the PCs

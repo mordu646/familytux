@@ -5,7 +5,7 @@ from . import auswertung, hintergrund, skripte
 from .bausteine import leeren, marke, text
 from .i18n import tr
 from .verbindung import Server, config_hosts
-from .waechter import im_hintergrund
+from .nebenbei import im_hintergrund
 
 
 class ServerDialog(Adw.Dialog):

@@ -242,7 +242,7 @@ class Anruffenster(Adw.ApplicationWindow):
         self.kamera.set_sensitive(False)
         m = self.medien
         an = not m.kamera_an
-        from .waechter import im_hintergrund
+        from .nebenbei import im_hintergrund
         im_hintergrund(lambda: m.kamera(an), lambda *_: self.kamera.set_sensitive(True))
 
     def _geraete(self):
