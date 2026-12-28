@@ -241,7 +241,13 @@ func runningOf(proc string, uid uint32, apps []app) map[int]app {
 		}
 		if helpers.MatchString(filepath.Base(exe)) { // a script: the program is its first argument
 			for i, arg := range strings.SplitN(string(cmd), "\x00", 5) {
-				if a, ok := byExe[arg]; ok && i > 0 && i < 4 {
+				if i == 0 || i > 3 || !strings.HasPrefix(arg, "/") {
+					continue
+				}
+				if real, err := filepath.EvalSymlinks(arg); err == nil {
+					arg = real // Fedora: /usr/local/sbin is a link to bin
+				}
+				if a, ok := byExe[arg]; ok {
 					found[pid] = a
 					break
 				}
