@@ -4,13 +4,14 @@ import time
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Pango
 
-from . import APP_ID, sicherung, ziele
+from . import APP_ID, ordnerwahl, sicherung, ziele
 from .auswertung import groesse
 from .bausteine import leeren, text
 from .i18n import tr
 from .sicherung import MINDESTLAENGE, Lauf
 from .verbindung import Fehler
 from .nebenbei import im_hintergrund
+from .ordnerbaum import Ordnerbaum
 
 CLIENT_ID_ANLEITUNG = "https://rclone.org/drive/#making-your-own-client-id"
 SPEICHERORT = "/root/familytux-"
@@ -531,11 +532,21 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         g.add(self.ziel_wahl)
         box.append(g)
 
-        g = Adw.PreferencesGroup(title=tr("Ordner"), description=tr("Gesichert wird alles darin, mit Eigentümern und Rechten."))
+        g = Adw.PreferencesGroup(title=tr("Persönliche Ordner"), description=tr("Klick auf ein Konto und hak an, was du sichern willst, zum Beispiel Dokumente und Bilder."))
+        self.konten, self.konten_liste = None, Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        g.add(self.konten_liste)
+        box.append(g)
+
+        g = Adw.PreferencesGroup()
+        self.erweitert = Adw.ExpanderRow(title=tr("Erweitert"), subtitle=tr("Systemordner, zum Beispiel für Server"))
+        innen = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12)
+        innen.append(text(tr("Gesichert wird alles darin, mit Eigentümern und Rechten."), "dim-label", wrap=True, ellipsize=Pango.EllipsizeMode.NONE))
         self.ordner_liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        g.add(self.ordner_liste)
-        self.chips = Adw.WrapBox(child_spacing=6, line_spacing=6, margin_top=10)
-        g.add(self.chips)
+        self.chips = Adw.WrapBox(child_spacing=6, line_spacing=6)
+        innen.append(self.ordner_liste)
+        innen.append(self.chips)
+        self.erweitert.add_row(Gtk.ListBoxRow(child=innen, activatable=False, selectable=False))
+        g.add(self.erweitert)
         box.append(g)
 
         self.archiv_gruppe = Adw.PreferencesGroup(title=tr("Vorhandene Sicherungen"))
@@ -601,7 +612,11 @@ class Sicherungsseite(Gtk.ScrolledWindow):
     def _ordner_zeigen(self):
         leeren(self.ordner_liste)
         gewaehlt = self.merk.ordner(self.b.server)
-        for o in gewaehlt:
+        self._konten_zeigen()
+        # Was zu einem der Konten oben gehört, steht dort.
+        system = [o for o in gewaehlt if not any(o.startswith(k.ort + "/") for k in self.konten or ())]
+        self.erweitert.set_subtitle(", ".join(system) or tr("Systemordner, zum Beispiel für Server"))
+        for o in system:
             z = Adw.ActionRow(title=o, use_markup=False)
             k = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text=tr("Nicht mehr sichern"), valign=Gtk.Align.CENTER, css_classes=["flat"])
             k.connect("clicked", lambda _k, o=o: self._ordner_setzen([x for x in self.merk.ordner(self.b.server) if x != o]))
@@ -616,6 +631,35 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                 k = Gtk.Button(child=Adw.ButtonContent(icon_name="list-add-symbolic", label=v), css_classes=["marke-knopf"])
                 k.connect("clicked", lambda _k, v=v: self._ordner_dazu(v))
                 self.chips.append(k)
+
+    def _konten_zeigen(self):
+        leeren(self.konten_liste)
+        ordner, ohne = self.merk.ordner(self.b.server), self.merk.ohne(self.b.server)
+        if not self.konten:
+            z = Adw.ActionRow(title=tr("Suche die Konten dieses PCs …") if self.konten is None else tr("Keine Konten gefunden"), use_markup=False)
+            self.konten_liste.append(z)
+            return
+        for k in self.konten:
+            ganz = any(ordnerwahl.in_ordner(k.ort, o) for o in ordner)
+            z = Adw.ActionRow(title=k.titel, use_markup=False, activatable=k.lesbar and not ganz, subtitle_lines=2,
+                              subtitle=ordnerwahl.kurz(k, ordner, ohne) if k.lesbar or ganz else tr("Dafür fehlt FamilyTux das Recht, siehe Anleitung (F1) unter „Rechte auf den PCs“."))
+            z.add_prefix(Gtk.Image(icon_name="avatar-default-symbolic"))
+            if k.lesbar and not ganz:
+                z.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+                z.connect("activated", lambda _z, k=k: self._konto_waehlen(k))
+            self.konten_liste.append(z)
+
+    def _konto_waehlen(self, k):
+        wahl, *_rest = ordnerwahl.aufteilen(self.merk.ordner(self.b.server), self.merk.ohne(self.b.server), k)
+        if not wahl.ordner:         # beim ersten Mal ist das Übliche schon angehakt
+            wahl.ordner = k.ueblich()
+
+        def fertig(neu):
+            _alt, ordner, ohne = ordnerwahl.aufteilen(self.merk.ordner(self.b.server), self.merk.ohne(self.b.server), k)
+            self.merk.ordner_setzen(self.b.server, ordner + sorted(neu.ordner), ohne + sorted(neu.ohne))
+            self._ordner_zeigen()
+            self.zeigen()
+        Ordnerbaum(self.b.ssh, self.b.server, k, wahl, fertig).present(self.fenster)
 
     def _ordner_dazu(self, eingabe):
         da = self.merk.ordner(self.b.server)
@@ -640,6 +684,13 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                 self.vorschlaege = t.split()
                 self._ordner_zeigen()
         im_hintergrund(lambda: ssh.ausfuehren(server, sicherung.skript_vorschlaege()), fertig)
+
+        def konten(t, fehler):
+            if fehler and self.konten:
+                return              # Dann gilt, was schon da steht.
+            self.konten = [] if fehler else ordnerwahl.konten_lesen(t)
+            self._ordner_zeigen()
+        im_hintergrund(lambda: ssh.ausfuehren(server, ordnerwahl.skript_konten(), 60), konten)
         self.archive_laden()
 
     def _hinweis(self, t, unter=""):
@@ -735,7 +786,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             else:
                 self.ziel_neu(self.sichern)
             return
-        b, ordner = self.b, self.merk.ordner(self.b.server)
+        b, ordner, ohne = self.b, self.merk.ordner(self.b.server), self.merk.ohne(self.b.server)
         if b.vorgang or not ordner:
             return
 
@@ -743,7 +794,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             if not passwort or b.vorgang:
                 return
             self._lauf(tr("„{}“ sichern").format(b.server.name), tr("Sichert …"),
-                       lambda lauf, _d: self.fenster.sicherer(b.ssh, b.server, ordner, passwort, ziel, lauf, self.merk.hinweis), fertig)
+                       lambda lauf, _d: self.fenster.sicherer(b.ssh, b.server, ordner, passwort, ziel, lauf, self.merk.hinweis, ohne), fertig)
 
         def fertig(e):
             self.merk.gesichert(b.server)

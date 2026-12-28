@@ -86,7 +86,7 @@ class Fenster(Adw.ApplicationWindow):
             self.demoziele = {"onedrive": DemoZiel("OneDrive"), "ordner": DemoZiel("/run/media/backup", False)}
             self.merkzettel.ziel_dazu({"art": "onedrive"})
             self.merkzettel.ziel_dazu({"art": "ordner", "pfad": "/run/media/backup"})
-            self.merkzettel.ordner_setzen(SERVER[0], ["/etc", "/home"])
+            self.merkzettel.ordner_setzen(SERVER[0], ["/etc", *(f"/home/familie/{o}" for o in (tr("Dokumente"), tr("Bilder")))])
             self.merkzettel.gesichert(SERVER[0], self.demoziele["onedrive"].liste()[0].zeit)
         else:
             im_hintergrund(sicherung.aufraeumen, lambda *_: None)

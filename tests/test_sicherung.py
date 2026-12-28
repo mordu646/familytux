@@ -83,7 +83,7 @@ class Kreislauf(unittest.TestCase):
     def sichern(self, ordner=("/etc/x y", "/srv"), lauf=None):
         # skript_packen geht über die Standardeingabe, dafür die Wurzel hier austauschen
         echt = s.skript_packen
-        s.skript_packen = lambda o: Hier(self.ort / "alt")._um(echt(o))
+        s.skript_packen = lambda *o: Hier(self.ort / "alt")._um(echt(*o))
         try:
             return s.sichern(Hier(self.ort / "alt"), self.server, list(ordner), "geheim wort", self.ziel, lauf or s.Lauf(), "wie immer")
         finally:

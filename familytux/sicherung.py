@@ -27,7 +27,7 @@ ENDUNG = ".tar.gz.gpg"
 HINWEIS_ENDUNG = ".hinweis.txt"     # liegt unverschlüsselt neben dem Archiv, damit er auch nach dem Verlust dieses Geräts hilft
 MINDESTLAENGE = 10
 ALT_NACH = 7            # Tage, bis die Karte an die nächste Sicherung erinnert
-VORSCHLAEGE = ("/etc/pterodactyl", "/var/lib/pterodactyl", "/etc/letsencrypt", "/etc/nginx", "/var/www", "/srv", "/opt", "/home", "/root")
+VORSCHLAEGE = ("/etc/pterodactyl", "/var/lib/pterodactyl", "/etc/letsencrypt", "/etc/nginx", "/var/www", "/srv", "/opt", "/root")
 GESPERRT = ("/", "/proc", "/sys", "/dev", "/run")
 STUECK = 1 << 20
 RESERVE = 1 << 30       # so viel bleibt auf diesem Gerät immer frei
@@ -108,8 +108,15 @@ class Merkzettel:
     def ordner(self, server):
         return list(self.daten.get("ordner", {}).get(schluessel(server), []))
 
-    def ordner_setzen(self, server, liste):
+    def ohne(self, server):
+        """Was in den gewählten Ordnern nicht mitkommt"""
+        return list(self.daten.get("ohne", {}).get(schluessel(server), []))
+
+    def ordner_setzen(self, server, liste, ohne=None):
+        """Ausnahmen, deren Ordner nicht mehr dabei ist, fallen weg."""
+        ohne = self.ohne(server) if ohne is None else ohne
         self.daten.setdefault("ordner", {})[schluessel(server)] = liste
+        self.daten.setdefault("ohne", {})[schluessel(server)] = [x for x in ohne if any(x.startswith(o + "/") for o in liste)]
         self._sichern()
 
     def zuletzt(self, server):
@@ -157,19 +164,41 @@ def _namen(ordner):
     return " ".join(shlex.quote(o.lstrip("/")) for o in ordner)
 
 
+def persoenlich(ordner):
+    """Liegt er in einem persönlichen Ordner? Dort bestimmt das Konto, was Ordner und was Verweis ist."""
+    return re.match(r"/?(var/)?home/[^/]+/.", ordner) is not None
+
+
+def _eltern(ordner):
+    """Die Ordner zwischen dem persönlichen Ordner und dem gewählten"""
+    aus = []
+    for o in ordner:
+        if persoenlich(o):
+            t = o.strip("/").split("/")
+            aus += ["/".join(t[:i]) for i in range(3 + (t[0] == "var"), len(t))]
+    return list(dict.fromkeys(aus))
+
+
+def _was(ordner, ohne):
+    """Die Ordner für tar. Die darüber kommen ohne Inhalt mit, sonst gehören sie nach dem Wiederherstellen root, und das Konto kommt nicht hinein."""
+    e = _eltern(ordner)
+    return " ".join([*(["--anchored", "--no-wildcards", *("--exclude=" + shlex.quote(o.lstrip("/")) for o in ohne)] if ohne else []), "--directory=/",
+                     *(["--no-recursion", *(shlex.quote(x) for x in e), "--recursion"] if e else []), "--", _namen(ordner)])
+
+
 def skript_vorschlaege():
     return "for o in " + " ".join(VORSCHLAEGE) + '; do [ -d "$o" ] && [ ! -L "$o" ] && echo "$o"; done; true\n'
 
 
-def skript_groesse(ordner):
+def skript_groesse(ordner, ohne=()):
     """tar nach /dev/null liest die Dateien nicht, zählt aber ihre Größe."""
-    return _WURZEL + f"$w /usr/bin/tar --create --file=/dev/null --totals --sparse --directory=/ -- {_namen(ordner)} 2>&1\necho \"@@rc $?\"\n"
+    return _WURZEL + f"$w /usr/bin/tar --create --file=/dev/null --totals --sparse {_was(ordner, ohne)} 2>&1\necho \"@@rc $?\"\n"
 
 
-def skript_packen(ordner):
+def skript_packen(ordner, ohne=()):
     # Der Rückgabewert von tar geht über Kanal 4 an der Pipe vorbei. 1 heißt nur: Dateien haben sich beim Lesen geändert.
     return _WURZEL + f"""exec 3>&1
-rc=$( {{ {{ $w /usr/bin/tar --create --file=- --sparse --checkpoint=1000 --checkpoint-action=echo=@@p%u --directory=/ -- {_namen(ordner)}; echo $? >&4; }} | nice gzip -c >&3; }} 4>&1 ) || exit 3
+rc=$( {{ {{ $w /usr/bin/tar --create --file=- --sparse --checkpoint=1000 --checkpoint-action=echo=@@p%u {_was(ordner, ohne)}; echo $? >&4; }} | nice gzip -c >&3; }} 4>&1 ) || exit 3
 [ "$rc" = 1 ] && echo @@geaendert >&2
 [ "$rc" -le 1 ]
 """
@@ -197,9 +226,14 @@ def befehl_auspacken(ordner, neben="", nicht=()):
         was = " ".join(["--directory=/", f"--one-top-level={shlex.quote(neben.lstrip('/'))}", "--anchored", "--no-wildcards", *(f"--exclude={shlex.quote(o)}" for o in nicht)])
     else:
         was = f"--directory=/ -- {_namen(ordner)}"
+    # In persönlichen Ordnern könnte das Konto einen Ordner durch einen Verweis ersetzt haben, etwa auf /etc. Dorthin darf root nicht schreiben.
+    heikel = not neben and any(persoenlich(o) for o in ordner)
+    oben = " ".join(shlex.quote(x) for x in _eltern(ordner)) if heikel else ""
+    pruefen = f"""if $w /usr/bin/tar --create --file=/dev/null --verbose --no-recursion --directory=/ -- {oben} 2>/dev/null | grep -qv '/$'; then echo @@verweis >&2; exit 8; fi
+""" if oben else ""
     s = _WURZEL + f"""[ "$(id -u)" -eq 0 ] || [ -n "$w" ] || {{ echo 'sudo: tar' >&2; exit 9; }}
-umask 077
-exec $w /usr/bin/tar --extract --verbose --gzip --file=- --preserve-permissions --keep-directory-symlink {was}
+{pruefen}umask 077
+exec $w /usr/bin/tar --extract --verbose --gzip --file=- --preserve-permissions {"" if heikel else "--keep-directory-symlink "}{was}
 """
     return "sh -c " + shlex.quote(s)
 
@@ -209,6 +243,8 @@ def _tar_fehler(text):
     if "sudo:" in t or "permission denied" in t or "keine berechtigung" in t:
         return Fehler(tr("Dem Benutzer fehlt das Recht, diese Ordner zu lesen oder zu schreiben. In der sudo-Regel auf dem PC muss auch "
                          "/usr/bin/tar stehen, siehe Anleitung (F1) unter „Rechte auf den PCs“."), "sudo")
+    if "@@verweis" in t:
+        return Fehler(tr("Ein Ordner auf dem Weg dorthin ist auf dem PC inzwischen nur noch ein Verweis. Stell die Sicherung in einen neuen Ordner wieder her."))
     zeilen = [z for z in text.strip().splitlines() if z.strip() and "@@" not in z and "exit" not in z.lower()]
     fehlt = [z for z in zeilen if "cannot stat" in z.lower()]
     if fehlt:
@@ -362,11 +398,11 @@ class Ergebnis:
     hinweis_fehlt: bool = False     # Archiv ist gespeichert, der Hinweis daneben nicht
 
 
-def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
+def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis="", ohne=()):
     if not ordner:
         raise Fehler(tr("Es ist noch kein Ordner ausgewählt."))
     lauf.melden(tr("Prüfe die Ordner …"), None)
-    text = ssh.ausfuehren(server, skript_groesse(ordner), 300)
+    text = ssh.ausfuehren(server, skript_groesse(ordner, ohne), 300)
     rc = re.search(r"^@@rc (\d+)", text, re.M)
     if not rc or int(rc[1]) > 1:
         raise _tar_fehler(text)
@@ -403,7 +439,7 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
             s = lauf.starten(ssh.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=f_ssh)
             pumpfehler = None
             try:
-                s.stdin.write(skript_packen(ordner).encode())
+                s.stdin.write(skript_packen(ordner, ohne).encode())
                 s.stdin.close()
                 _pumpen(s.stdout, g.stdin, lauf, fortschritt)
                 g.stdin.close()
@@ -430,7 +466,7 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
             raise _tar_fehler(meldung)
         lauf.schritt = tr("Schritt {} von 3").format(2)
         inhalt = lesen(datei, passwort, lauf)
-        fehlend = [o for o in ordner if o.lstrip("/") not in inhalt.ordner]
+        fehlend = [o for o in ordner if not any(o.lstrip("/") == x or o.lstrip("/").startswith(x + "/") for x in inhalt.ordner)]
         if fehlend:
             raise Fehler(tr("Im Archiv fehlen: {}").format(", ".join(fehlend)))
         if inhalt.verweise:

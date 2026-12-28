@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import sicherung, skripte
+from . import ordnerwahl, sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
 from .kinderapps import Daten, Eigene, Kinderapps
@@ -232,7 +232,14 @@ class Demo:
         if skript == skripte.STARTKENNUNG:
             return f"{name}-{self.starts[name]}\n"
         if skript == sicherung.skript_vorschlaege():
-            return "/etc\n/home\n/srv\n"
+            return "/etc\n/srv\n"
+        if skript == ordnerwahl.skript_konten():
+            return _demokonten()
+        if skript.startswith(sicherung._WURZEL) and "--no-wildcards-match-slash" in skript:     # ein Ordner im Baum
+            oben = re.search(r"-- '?(home/[^'\n]*?)'? 2>", skript)[1]
+            return "".join(f"{oben}/{o}/\n" for o in DEMOORDNER.get(oben.rsplit("/", 1)[-1], ()))
+        if "--totals" in skript:
+            return f"Total bytes written: {1_900_000_000 * max(1, skript.count('home/'))} (1,9GiB, 9GiB/s)\n@@rc 0\n"
         if "@@fertig" in skript:        # Katalogsuche
             return self._suche(skript)
         return self._vorschau(name, skript, apt)
@@ -404,7 +411,7 @@ class DemoZiel:
         self.archive = [a for a in self.archive if a.name != name]
 
 
-def demo_sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
+def demo_sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis="", ohne=()):
     for nr, schritt in enumerate((tr("Packe und verschlüssele: {} (ungepackt {})").format("208 MB", "893 MB"), tr("Prüfe das Archiv …"),
                     tr("Lade hoch zu {} …").format(ziel.titel)), 1):
         lauf.schritt = tr("Schritt {} von 3").format(nr)
@@ -429,6 +436,18 @@ class DemoKinderapps(Kinderapps):
 
 DEMOPROGRAMME = {"org.gnome.Nautilus": tr("Dateien"), "com.discordapp.Discord": "Discord", "org.mozilla.firefox": "Firefox", "org.gnome.Calculator": tr("Taschenrechner"), "org.gimp.GIMP": "GIMP",
                  "org.libreoffice.LibreOffice.writer": "LibreOffice Writer", "io.github.Mindustry": "Mindustry", "com.valvesoftware.Steam": "Steam", "org.tuxpaint.Tuxpaint": "Tux Paint", "org.videolan.VLC": "VLC"}
+
+
+DEMOORDNER = {tr("Dokumente"): (tr("Schule"), tr("Steuer"), tr("Rezepte")), tr("Bilder"): (tr("Urlaub"), tr("Geburtstag"), tr("Bildschirmfotos")), tr("Spiele"): (tr("Welten"),)}
+
+
+def _demokonten():
+    arten = (("DESKTOP", tr("Schreibtisch")), ("DOWNLOAD", tr("Downloads")), ("DOCUMENTS", tr("Dokumente")), ("MUSIC", tr("Musik")), ("PICTURES", tr("Bilder")), ("VIDEOS", tr("Videos")))
+    aus = []
+    for k, n in (("lena", "Lena"), ("familie", tr("Familie"))):
+        aus += [f"@@konto\t{k}\t{n}\t/home/{k}", *(f'XDG_{a}_DIR="$HOME/{o}"' for a, o in arten), "@@ordner", f"home/{k}/", *(f"home/{k}/{o}/" for _a, o in arten),
+                f"home/{k}/{tr('Spiele')}/", f"home/{k}/.config/", f"home/{k}/.minecraft/"]
+    return "\n".join(aus) + "\n"
 
 
 class DemoZeiten(Zeiten):
