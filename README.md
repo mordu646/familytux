@@ -6,11 +6,36 @@
 
 FamilyTux itself needs no service on the other PCs. Only if you set up screen time, the [Hearthguard](https://github.com/Woitzi/hearthguard) service is added there.
 
-🇩🇪 [Deutsche Version](README.de.md)
+🇩🇪 [Deutsche Version](README.de.md) · 📖 [Wiki](https://wiki.mordulab.bid)
+
+[![Written in: Python + Go](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/python-go-en.svg)](https://github.com/mordu646/familytux)
+[![License: GPL-3.0](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/gpl-3.0-only-en.svg)](LICENSE)
+[![Buy Me a Coffee: mordu](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/buy-me-a-coffee.svg)](https://buymeacoffee.com/mordu)
 
 ![All PCs at a glance](docs/screenshots/overview.png)
 
 > **Prototype.** Try it on a PC you can do without first.
+> Whoever has your SSH key and password controls the PCs. Please read [Security](#security).
+
+## Install
+
+For Linux with GTK 4 and Libadwaita 1.8 or newer. On Fedora:
+
+```bash
+sudo dnf install git golang python3-gobject python3-cairo gobject-introspection gtk4 libadwaita openssh-clients
+git clone https://github.com/mordu646/familytux.git
+cd familytux
+./install.sh
+```
+
+The script puts the app into `~/.local`, no `sudo` needed. Then open **FamilyTux** from your app menu.
+
+- **Go** (`golang`) is only needed to set up screen time. Everything else works without it.
+- **For backups** you also need `gnupg2`, plus `rclone` for the cloud.
+- **Just looking?** `python3 -m familytux --demo` starts a demo in the cloned folder with four made-up PCs, without installing and without connecting to anything.
+- **To update,** run `git pull` in the cloned folder, then `./install.sh` again.
+
+An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 
 ## What it does
 
@@ -27,21 +52,6 @@ FamilyTux itself needs no service on the other PCs. Only if you set up screen ti
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now.
 
 ![The store of a PC](docs/screenshots/software.png)
-
-## Planned
-
-- Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
-
-## Try it
-
-```sh
-sudo dnf install python3-gobject python3-cairo gobject-introspection gtk4 libadwaita
-git clone https://github.com/mordu646/familytux && cd familytux
-python3 -m familytux --demo   # four made-up PCs, nothing is connected
-./install.sh                  # for your user only, remove with ./uninstall.sh
-```
-
-An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 
 ## Add a PC
 
@@ -78,6 +88,43 @@ If FamilyTux is installed there too, the child sees the time left after logging 
 
 On the page of a PC, click the eye on the left. You see the screen as long as the window is open, but you cannot control it. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
 
+## Security
+
+- FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For PCs paired by code it creates its own key, `~/.ssh/familytux`.
+- Your password for a PC stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
+- Pairing turns on SSH on the other PC and opens it in the firewall. It stays on until you turn it off there.
+- Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
+
+Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## Remove
+
+1. If you set up screen time: open the **Time** tab of that PC and click **Remove screen time from this PC …**. This also lifts all locks. Do this first, FamilyTux is needed for it
+2. On PCs you paired by code: delete the line ending in `familytux` from `~/.ssh/authorized_keys`. If you no longer need SSH there, turn it off with `sudo systemctl disable --now sshd` (Debian and Ubuntu: `ssh`)
+3. In the cloned folder:
+
+```bash
+./uninstall.sh
+```
+
+Your PC list and settings in `~/.config/familytux`, the history in `~/.local/state/familytux` and the key `~/.ssh/familytux` are kept.
+
+## Troubleshooting
+
+**The other PC does not show up.** Both have to be on the same network, and the other PC has to be showing the code. You can also type its address.
+
+**The key is rejected.** Check the user name, then refresh with <kbd>F5</kbd>.
+
+**No picture when viewing the screen.** Somebody has to be logged in there, and the PC needs GNOME.
+
+**Rendering glitches.** Start the app with `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan warnings in the terminal are harmless.
+
+**Something else?** Please open an [issue](https://github.com/mordu646/familytux/issues), ideally with the terminal output. Remove addresses and names first.
+
+## Planned
+
+- Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
+
 ## Dedication
 
 To **[pacmanics](https://github.com/pacmanics)** for [Tuxync](https://github.com/pacmanics/tuxync), which lit the spark, and to **[Woitzi](https://github.com/Woitzi)** for [Hearthguard](https://github.com/Woitzi/hearthguard), which shows how parental controls work on Linux. Thank you for sharing your code.
@@ -85,3 +132,6 @@ To **[pacmanics](https://github.com/pacmanics)** for [Tuxync](https://github.com
 ## License
 
 [GPL-3.0](LICENSE). FamilyTux grew out of [Kleeblatt](https://github.com/mordu646/kleeblatt) ([MIT](LICENSES/Kleeblatt-MIT.txt)).
+
+---
+by **mordu** · [wiki.mordulab.bid](https://wiki.mordulab.bid)

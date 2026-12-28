@@ -1,0 +1,56 @@
+name: Bug report / Fehler melden
+description: Something in FamilyTux does not work / Etwas in FamilyTux funktioniert nicht
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or German, both are fine. Please report security problems [privately](https://github.com/mordu646/familytux/security/policy) instead.
+
+        Danke fürs Melden! Gerne auf Deutsch oder Englisch. Sicherheitslücken bitte [vertraulich](https://github.com/mordu646/familytux/security/policy) melden.
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened? / Was ist passiert?"
+      description: "And what did you expect? / Und was hattest du erwartet?"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "How can I reproduce it? / Wie kann ich es nachstellen?"
+      placeholder: "1. … 2. …"
+  - type: input
+    id: version
+    attributes:
+      label: "Version"
+      description: "Terminal: ~/.local/bin/familytux --version"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Your system / Dein System"
+      placeholder: "Fedora Linux 45, GNOME 51"
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: "System of the other PC / System des anderen PCs"
+      placeholder: "Fedora Linux 45, Debian 13, Ubuntu 24.04"
+  - type: dropdown
+    id: demo
+    attributes:
+      label: "Does it also happen in the demo? / Passiert es auch in der Demo?"
+      description: "Terminal: ~/.local/bin/familytux --demo"
+      options:
+        - "Not tried / Nicht probiert"
+        - "Yes / Ja"
+        - "No / Nein"
+  - type: textarea
+    id: output
+    attributes:
+      label: "Terminal output / Terminal-Ausgabe"
+      description: "Remove addresses and names first, especially those of children! / Bitte vorher Adressen und Namen entfernen, vor allem die von Kindern!"
+      render: text

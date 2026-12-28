@@ -27,6 +27,9 @@
 
   <url type="homepage">https://github.com/mordu646/familytux</url>
   <url type="bugtracker">https://github.com/mordu646/familytux/issues</url>
+  <url type="help">https://wiki.mordulab.bid</url>
+  <url type="donation">https://buymeacoffee.com/mordu</url>
+  <url type="contribute">https://github.com/mordu646/familytux/blob/main/CONTRIBUTING.md</url>
 
   <screenshots>
     <screenshot type="default">

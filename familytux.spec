@@ -89,7 +89,7 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 
 %files
 %license LICENSE LICENSES/Kleeblatt-MIT.txt
-%doc README.md README.de.md
+%doc README.md README.de.md CHANGELOG.md
 %{_bindir}/%{name}
 %{_datadir}/%{name}/
 %{_libexecdir}/%{name}/

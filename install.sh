@@ -7,6 +7,7 @@ python3 -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw
 daten="${XDG_DATA_HOME:-$HOME/.local/share}"
 install -d "$daten/familytux/familytux" "$HOME/.local/bin"
 install -m 644 familytux/*.py "$daten/familytux/familytux/"
+install -m 755 familytux/einrichten.sh "$daten/familytux/familytux/"
 # Der Dienst für die Bildschirmzeit. Ohne Go geht alles außer dem Einrichten eines Kinder-PCs.
 if command -v go >/dev/null; then
     for arch in amd64 arm64; do (cd hearthguard && CGO_ENABLED=0 GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "$daten/familytux/bau/hearthguard-agent-$arch" ./cmd/hearthguard-agent); done

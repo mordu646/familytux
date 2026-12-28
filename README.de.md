@@ -6,11 +6,36 @@
 
 FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmzeit einrichtet, bekommt dort den Dienst von [Hearthguard](https://github.com/Woitzi/hearthguard) dazu.
 
-🇬🇧 [English version](README.md)
+🇬🇧 [English version](README.md) · 📖 [Wiki](https://wiki.mordulab.bid)
+
+[![Geschrieben in: Python + Go](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/python-go-de.svg)](https://github.com/mordu646/familytux)
+[![Lizenz: GPL-3.0](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/gpl-3.0-only-de.svg)](LICENSE)
+[![Buy Me a Coffee: mordu](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/buy-me-a-coffee.svg)](https://buymeacoffee.com/mordu)
 
 ![Alle PCs auf einen Blick](docs/screenshots/de/overview.png)
 
 > **Prototyp.** Probier ihn zuerst an einem PC aus, auf den du verzichten kannst.
+> Wer deinen SSH-Schlüssel und dein Passwort hat, hat die PCs in der Hand. Lies bitte den Abschnitt [Sicherheit](#sicherheit).
+
+## Installation
+
+Für Linux mit GTK 4 und Libadwaita ab 1.8. Unter Fedora:
+
+```bash
+sudo dnf install git golang python3-gobject python3-cairo gobject-introspection gtk4 libadwaita openssh-clients
+git clone https://github.com/mordu646/familytux.git
+cd familytux
+./install.sh
+```
+
+Das Skript legt die App in `~/.local` ab, ohne `sudo`. Öffne danach **FamilyTux** im App-Menü.
+
+- **Go** (`golang`) brauchst du nur, um Bildschirmzeit einzurichten. Alles andere geht auch ohne.
+- **Für Sicherungen** brauchst du zusätzlich `gnupg2`, für die Cloud auch `rclone`.
+- **Nur anschauen?** `python3 -m familytux --demo` startet im geklonten Ordner eine Demo mit vier erfundenen PCs, ohne Installation und ohne Verbindung.
+- **Zum Aktualisieren** im geklonten Ordner `git pull` und danach wieder `./install.sh` ausführen.
+
+Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffentlicht.
 
 ## Was es kann
 
@@ -27,21 +52,6 @@ FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmze
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt.
 
 ![Der Store eines PCs](docs/screenshots/de/software.png)
-
-## Geplant
-
-- Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
-
-## Ausprobieren
-
-```sh
-sudo dnf install python3-gobject python3-cairo gobject-introspection gtk4 libadwaita
-git clone https://github.com/mordu646/familytux && cd familytux
-python3 -m familytux --demo   # vier erfundene PCs, nichts wird verbunden
-./install.sh                  # nur für deinen Benutzer, entfernen mit ./uninstall.sh
-```
-
-Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffentlicht.
 
 ## Einen PC eintragen
 
@@ -78,6 +88,43 @@ Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Rest
 
 Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, solange das Fenster offen ist, steuern kannst du ihn nicht. FamilyTux benutzt dafür die Bildschirmfreigabe von GNOME: Oben rechts leuchtet am anderen PC das orange Zeichen, und ein Klick darauf beendet den Blick. Was dort läuft, steht in [`blick_helfer.py`](familytux/blick_helfer.py). Der andere PC braucht GNOME, Fedora Workstation bringt alles Nötige mit.
 
+## Sicherheit
+
+- FamilyTux ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal. Für PCs, die per Code gekoppelt sind, legt es einen eigenen Schlüssel an: `~/.ssh/familytux`.
+- Dein Passwort für einen PC bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
+- Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Es bleibt an, bis du es dort ausschaltest.
+- Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
+
+Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
+
+## Entfernen
+
+1. Falls du Bildschirmzeit eingerichtet hast: im Reiter **Zeit** dieses PCs auf **Bildschirmzeit von diesem PC entfernen …** klicken. Das hebt auch alle Sperren auf. Mach das zuerst, dafür brauchst du FamilyTux noch
+2. Auf PCs, die du per Code gekoppelt hast: in `~/.ssh/authorized_keys` die Zeile löschen, die auf `familytux` endet. Brauchst du SSH dort nicht mehr, schalte es mit `sudo systemctl disable --now sshd` aus (Debian und Ubuntu: `ssh`)
+3. Im geklonten Ordner:
+
+```bash
+./uninstall.sh
+```
+
+Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.local/state/familytux` und der Schlüssel `~/.ssh/familytux` bleiben erhalten.
+
+## Hilfe bei Problemen
+
+**Der andere PC taucht nicht auf.** Beide müssen im selben Netz sein, und der andere PC muss gerade den Code anzeigen. Du kannst auch seine Adresse eintippen.
+
+**Der Schlüssel wird abgelehnt.** Prüfe den Benutzer und frage danach mit <kbd>F5</kbd> neu ab.
+
+**Kein Bild beim Blick auf den Bildschirm.** Dort muss jemand angemeldet sein, und der PC braucht GNOME.
+
+**Grafikfehler.** Starte die App mit `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan-Warnungen im Terminal sind harmlos.
+
+**Etwas anderes?** Melde es gern als [Issue](https://github.com/mordu646/familytux/issues), am besten mit der Ausgabe aus dem Terminal. Entferne vorher Adressen und Namen.
+
+## Geplant
+
+- Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
+
 ## Widmung
 
 Für **[pacmanics](https://github.com/pacmanics)** und [Tuxync](https://github.com/pacmanics/tuxync), das den Funken gezündet hat, und für **[Woitzi](https://github.com/Woitzi)** und [Hearthguard](https://github.com/Woitzi/hearthguard), das zeigt, wie Kinderschutz unter Linux geht. Danke, dass ihr euren Code teilt.
@@ -85,3 +132,6 @@ Für **[pacmanics](https://github.com/pacmanics)** und [Tuxync](https://github.c
 ## Lizenz
 
 [GPL-3.0](LICENSE). FamilyTux ist aus [Kleeblatt](https://github.com/mordu646/kleeblatt) entstanden ([MIT](LICENSES/Kleeblatt-MIT.txt)).
+
+---
+by **mordu** · [wiki.mordulab.bid](https://wiki.mordulab.bid)
