@@ -1,0 +1,112 @@
+"""Dateien zwischen dem Adminplatz und einem anderen PC, über die SSH-Verbindung. Kein GTK, damit es sich testen lässt.
+
+Was drüben passiert, steht in datei_helfer.py.
+"""
+import json
+import os
+
+from .datei_helfer import RESERVE, STUECK, ablegen
+from .i18n import tr
+from .verbindung import Fehler
+
+
+def _warum(grund):
+    return {"platz": tr("Auf der Festplatte ist nicht genug Platz."),
+            "abgebrochen": tr("Die Übertragung wurde abgebrochen."),
+            "abgelehnt": tr("Am anderen PC wurde abgelehnt, oder es hat niemand geantwortet."),
+            "weg": tr("Das gibt es dort nicht mehr."),
+            "rechte": tr("Das darf dieses Konto dort nicht lesen."),
+            "niemand": tr("Gerade ist an diesem PC niemand angemeldet.")}.get(grund, tr("Die Verbindung ist abgerissen."))
+
+
+def _antwort(p):
+    """Die nächste Zeile von drüben"""
+    try:
+        a = json.loads(p.stdout.readline())
+    except ValueError:
+        a = {"fehler": "leitung"}
+    if a.get("fehler"):
+        raise Fehler(_warum(a["fehler"]))
+    return a
+
+
+class Uebertragung:
+    """Eine Datei. Läuft in einem eigenen Thread, abbrechen() darf von überall kommen."""
+    def __init__(self, ssh, server):
+        self.ssh, self.server, self.p, self.zu = ssh, server, None, False
+
+    def abbrechen(self):
+        self.zu = True
+        if self.p:
+            self.p.kill()
+
+    def _los(self, art, angaben):
+        self.p = self.ssh.datei(self.server, art, json.dumps(angaben))
+        if self.zu:
+            self.p.kill()
+        return self.p
+
+    def _fertig(self):
+        for f in (self.p.stdin, self.p.stdout):
+            try:
+                f.close()
+            except OSError:
+                pass
+        if self.p.poll() is None:
+            self.p.terminate()
+        self.p.wait()
+
+    def _versuchen(self, tun):
+        try:
+            return tun()
+        except (Fehler, BrokenPipeError):
+            if self.zu:
+                raise Fehler(_warum("abgebrochen")) from None
+            raise
+        finally:
+            if self.p:
+                self._fertig()
+
+    def schicken(self, pfad, hinweis, fortschritt):
+        """Liefert den Namen, unter dem die Datei drüben in den Downloads liegt."""
+        def tun():
+            with open(pfad, "rb") as f:
+                groesse = os.fstat(f.fileno()).st_size
+                p = self._los("nehmen", {"name": os.path.basename(pfad), "groesse": groesse, "hinweis": hinweis})
+                _antwort(p)
+                da = 0
+                try:
+                    while da < groesse:
+                        daten = f.read(min(STUECK, groesse - da))
+                        if not daten:       # wurde gerade kürzer
+                            raise Fehler(tr("Die Datei hat sich beim Übertragen geändert."))
+                        p.stdin.write(daten)
+                        p.stdin.flush()
+                        da += len(daten)
+                        fortschritt(da, groesse)
+                except BrokenPipeError:     # Drüben steht, warum.
+                    pass
+                return _antwort(p)["name"]
+        return self._versuchen(tun)
+
+    def holen(self, pfad, ordner, hinweis, fortschritt):
+        """pfad: vom Ordner des angemeldeten Kontos aus. Liefert den Namen, unter dem die Datei hier in ordner liegt."""
+        def tun():
+            p = self._los("geben", {"pfad": pfad, "hinweis": hinweis})
+            a = _antwort(p)
+            platz = os.statvfs(ordner)
+            if platz.f_bavail * platz.f_frsize < a["groesse"] + RESERVE:
+                raise Fehler(_warum("platz"))
+            name = ablegen(ordner, a["name"], a["groesse"], p.stdout.read1, lambda n: fortschritt(n, a["groesse"]))
+            if name is None:
+                raise Fehler(_warum("leitung"))
+            p.wait()            # erst danach steht der Hinweis am anderen PC
+            return name
+        return self._versuchen(tun)
+
+    def liste(self, pfad=None, frage=None, konto=""):
+        """(Ordner, Einträge). Ohne pfad der Ordner für Downloads. frage: vorher am anderen PC um Erlaubnis bitten, außer bei konto"""
+        def tun():
+            a = _antwort(self._los("liste", {"pfad": pfad, "frage": frage, "konto": konto}))
+            return a["pfad"], a["liste"]
+        return self._versuchen(tun)

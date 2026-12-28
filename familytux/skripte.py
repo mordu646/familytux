@@ -329,6 +329,7 @@ if [ -e /etc/familytux/ssh-war-aus ]; then
 else echo "@@bleibt ssh"; fi
 rm -f /var/cache/dnf5daemon-server/@commandline-*/packages/*FamilyTux-*.rpm    # die Einladung, von GNOME Software aufgehoben
 rm -f /etc/familytux/ssh-war-aus /etc/familytux/firewall-war-zu /etc/familytux/einladung.json /etc/familytux/steuern
+rm -rf /var/lib/familytux
 rmdir /etc/familytux 2>/dev/null
 rm -f /etc/sudoers.d/familytux-konto
 userdel -f -r familytux 2>/dev/null     # -f, weil das Konto gerade noch angemeldet ist
@@ -393,7 +394,8 @@ mit_eingabe() {
 def steuerregel(zettel):
     """Legt auf dem PC ab, wer dort das Steuern ablehnen darf. Lesen darf es jeder, ändern nur root."""
     return _ROOT + "als_root sh -c " + shlex.quote("""mkdir -p /etc/familytux && printf '%s\\n' "$1" > /etc/familytux/steuern.neu &&
-chmod 644 /etc/familytux/steuern.neu && mv /etc/familytux/steuern.neu /etc/familytux/steuern""") + f" sh {shlex.quote(zettel)}\n"
+chmod 644 /etc/familytux/steuern.neu && mv /etc/familytux/steuern.neu /etc/familytux/steuern &&
+mkdir -p -m 755 /var/lib/familytux && mkdir -p /var/lib/familytux/rufen && chmod 1777 /var/lib/familytux/rufen""") + f" sh {shlex.quote(zettel)}\n"
 
 
 def blick(nummer, regel=""):
@@ -421,6 +423,16 @@ done
 """
 
 
+def datei(art, angaben):
+    """Startet datei_helfer.py als der Benutzer, der gerade am Bildschirm sitzt. Ein- und Ausgabe gehören dann der Datei."""
+    helfer = Path(__file__).with_name("datei_helfer.py").read_text()
+    return _ROOT + _MIT_EINGABE + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(
+        "mit_eingabe", f'/usr/bin/python3 -I -c "$helfer" {shlex.quote(art)} {shlex.quote(angaben)}') + """echo '{"fehler": "niemand"}'
+exit
+}
+"""
+
+
 # --- Videoanruf ---
 FAMILYTUX = "/usr/share/familytux"
 
@@ -436,6 +448,32 @@ def anruf(art, name, regel=""):
 exit
 }}
 """
+
+
+def ruf_warten(bekannt):
+    """Endet, sobald dort jemand ohne Bildschirmzeit klingelt oder auflegt, spätestens nach einer knappen Minute, siehe kind.py.
+    Jeder darf in diesen Ordner schreiben, darum zählt nur eine frische Datei, die wirklich dem Konto im Namen gehört."""
+    return f"bekannt={shlex.quote(bekannt)}" + r"""
+i=0
+while :; do
+    ruf=
+    for f in /var/lib/familytux/rufen/[0-9]*-[0-9]*; do
+        [ -f "$f" ] && [ ! -L "$f" ] || continue
+        n=${f##*/}
+        case "$n" in *[!0-9-]*) continue;; esac
+        set -- $(stat -c '%u %Y' "$f" 2>/dev/null)
+        [ "$1" = "${n%%-*}" ] && [ $(($(date +%s) - ${2:-0})) -lt 60 ] && ruf=$n
+    done
+    [ "$ruf" != "$bekannt" ] || [ $i -ge 25 ] && break
+    sleep 2; i=$((i + 1))
+done
+echo "@@ruf $ruf"
+"""
+
+
+def ruf_ablehnen(ruf):
+    """Der Ordner darüber gehört root, darum kann dort niemand etwas unterschieben."""
+    return _ROOT + "als_root sh -c " + shlex.quote("""printf '%s\n' "$1" > /var/lib/familytux/nein && chmod 644 /var/lib/familytux/nein""") + f" sh {shlex.quote(ruf)}\n"
 
 
 # --- Pakete ---

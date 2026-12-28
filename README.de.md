@@ -50,6 +50,8 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, Verlängern per PIN, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
 - **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen. Ob man das Steuern dort ablehnen kann, richtet sich nach einer Altersstufe
+- **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen
+- **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
 
@@ -78,7 +80,7 @@ Ist FamilyTux auf dem anderen PC schon installiert, geht es auch per Code:
 
 ![Der andere PC zeigt den Code](docs/screenshots/de/pairing.png)
 
-Ist es ein Kinder-PC, fragt FamilyTux danach gleich weiter: Es legt auf Wunsch ein Konto ohne Administratorrechte an und richtet die Bildschirmzeit ein.
+Danach fragt FamilyTux, wer den PC benutzt und wie du dort heißt. Ist es ein Kind, geht es gleich weiter: Es legt auf Wunsch ein Konto ohne Administratorrechte an und richtet die Bildschirmzeit ein.
 
 Beide PCs müssen im selben Netz sein. Der Code gilt zehn Minuten und nur einmal. Beide PCs prüfen damit gegenseitig, dass niemand dazwischensitzt, und tauschen dann nur öffentliche Schlüssel aus. Wie das geht, steht in [`koppeln.py`](familytux/koppeln.py).
 
@@ -108,11 +110,13 @@ Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, so
 
 Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichten wählst du, wer den anderen PC benutzt, und das entscheidet, ob man dort ablehnen kann: unter 12 nicht, von 12 bis 17 zweimal am Tag und beim dritten Mal geht es trotzdem, ab 18 gilt ein Nein. Am anderen PC steht in einfachen Worten, welche Regel gilt, und die Stufe änderst du später im Reiter **Zeit** oder mit dem Knopf in diesem Fenster. Hinweis: Das orange Zeichen von GNOME lässt die andere Seite immer beenden, du kannst aber einfach neu starten.
 
+**Dateien:** Zieh eine Datei in dieses Fenster oder klick auf den Knopf dafür. Sie landet in den Downloads des Kontos, das dort angemeldet ist, und gehört ihm. Der Knopf daneben holt eine Datei von dort, aus dem persönlichen Ordner dieses Kontos. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene müssen zustimmen, bevor du ihre Dateien siehst. Was dort läuft, steht in [`datei_helfer.py`](familytux/datei_helfer.py).
+
 ## Videoanruf
 
 ![Ein Videoanruf in der Demo](docs/screenshots/de/call.png)
 
-Auf der Seite eines PCs links auf den Hörer klicken. Der Anruf erscheint am anderen PC im Vollbild und ist nicht zu übersehen. Er richtet sich nach derselben Altersstufe wie das Steuern: unter 12 geht er sofort auf, von 12 bis 17 kann man zweimal am Tag ablehnen, ab 18 gilt ein Nein. Kamera und Mikrofon am anderen PC gehen erst nach einem deutlichen **Annehmen** an und mit dem Auflegen wieder aus. Ein Kind ruft mit **Eltern anrufen** in seinem Fenster an, wenn die Bildschirmzeit eingerichtet ist. Bild und Ton laufen nur über die SSH-Verbindung. Der andere PC braucht dafür Fedora.
+Auf der Seite eines PCs links auf den Hörer klicken. Der Anruf erscheint am anderen PC im Vollbild und ist nicht zu übersehen. Er richtet sich nach derselben Altersstufe wie das Steuern: unter 12 geht er sofort auf, von 12 bis 17 kann man zweimal am Tag ablehnen, ab 18 gilt ein Nein. Kamera und Mikrofon am anderen PC gehen erst nach einem deutlichen **Annehmen** an und mit dem Auflegen wieder aus. Auch von dort aus kann man dich anrufen: Kinder in ihrem Fenster, wenn die Bildschirmzeit eingerichtet ist, Erwachsene, wenn sie dort FamilyTux öffnen. Auf dem Knopf steht dein Name, zum Beispiel **Papa anrufen**. FamilyTux muss dafür bei dir offen sein. Bild und Ton laufen nur über die SSH-Verbindung. Der andere PC braucht dafür Fedora.
 
 ## Sicherheit
 
@@ -155,7 +159,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 ## Geplant
 
-- Namen, die zum Verhältnis passen, beim Einrichten gewählt, damit am anderen PC „Papa anrufen“ oder „Enkel anrufen“ steht
+- Listen, die Webseiten und Programme sperren oder erlauben, nur für Konten von Kindern unter 18
 - Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
 - Sicherungen der persönlichen Ordner, auswählbar in einer Baumansicht
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)

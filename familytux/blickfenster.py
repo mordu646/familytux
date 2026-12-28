@@ -2,8 +2,8 @@
 from gi.repository import Adw, Gdk, GLib, Gtk
 
 from .bausteine import text
+from . import dateifenster, steuern
 from .blick import Blick, anteil, taste
-from . import steuern
 from .i18n import merken, tr, wert
 
 
@@ -21,7 +21,8 @@ def oeffnen(fenster, b):
     else:
         fenster._fragen(tr("Auf den Bildschirm schauen?"), tr(
             "Du siehst den Bildschirm von „{}“, solange das Fenster offen ist. Am PC dort leuchtet dann oben rechts ein oranges Zeichen, "
-            "und ein Klick darauf beendet den Blick.\n\nErklär deinem Kind vorher einmal, was das Zeichen bedeutet. FamilyTux zeigt es ihm auf seinem PC auch selbst.").format(b.server.name),
+            "und ein Klick darauf beendet den Blick.").format(b.server.name) + "\n\n" + (tr("Sag vorher einmal Bescheid, was das Zeichen bedeutet.") if fenster.steuerregeln.erwachsen(b.server) else
+            tr("Erklär deinem Kind vorher einmal, was das Zeichen bedeutet. FamilyTux zeigt es ihm auf seinem PC auch selbst.")),
             tr("Ansehen"), ja)
 
 
@@ -65,10 +66,14 @@ class Blickfenster(Adw.Window):
         kopf.pack_end(wer)
         kopf.pack_end(self.gross)
         kopf.pack_end(self.wechseln)
-        self.ansicht = Adw.ToolbarView(content=self.stapel)
+        self.dateien = dateifenster.Dateileiste(self)
+        kopf.pack_start(self.dateien.schicken)
+        kopf.pack_start(self.dateien.holen)
+        self.ansicht = Adw.ToolbarView(content=self.dateien.ablage(self.stapel))
         self.ansicht.add_top_bar(kopf)
         self.hinweis = text(tr("Am anderen PC leuchtet gerade das orange Zeichen."), "dim-label", "caption", xalign=.5, margin_top=6, margin_bottom=6)
         self.ansicht.add_bottom_bar(self.hinweis)
+        self.ansicht.add_bottom_bar(self.dateien)
         self.set_content(self.ansicht)
         # Beim Steuern gehen die Tasten hinüber, bevor FamilyTux sie als eigene Kürzel versteht.
         tasten = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
@@ -77,8 +82,15 @@ class Blickfenster(Adw.Window):
         self.add_controller(tasten)
         self._maus()
         self.connect("notify::is-active", lambda *_: self.is_active() or self._alles_los())
-        self.connect("close-request", lambda _f: self._stoppen() or False)
+        self.connect("close-request", lambda _f: self._schliessen())
         self.starten()
+
+    def _schliessen(self):
+        if self.dateien.laeuft():
+            self.dateien.schliessen_fragen()
+            return True
+        self._stoppen()
+        return False
 
     def _maus(self):
         weg = Gtk.EventControllerMotion()
@@ -196,7 +208,7 @@ class Blickfenster(Adw.Window):
 
     def _regel(self, weiter):
         r, plan = self.fenster.steuerregeln, self.fenster.zeiten.plan(self.b.server)
-        return steuern.regel(r.stufe(self.b.server), r.nein(self.b.server, "steuern"), plan.konto if plan else "", weiter)
+        return steuern.regel(r.stufe(self.b.server), r.nein(self.b.server, "steuern"), plan.konto if plan else "", weiter, r.name(self.b.server))
 
     def _gefragt(self, sekunden):
         if sekunden:

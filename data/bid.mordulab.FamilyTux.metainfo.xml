@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.15.0" date="2026-12-28">
+      <description>
+        <p>You choose who uses a PC and what you are called there: its button then says “Call Dad” or “Call Grandson”. PCs of adults no longer show anything about children or screen time, and adults can call from there, too. In the window with the screen of the other PC, you can now send and get files.</p>
+        <p xml:lang="de">Du wählst, wer einen PC benutzt und wie du dort heißt: Auf dem Knopf steht dann „Papa anrufen“ oder „Enkel anrufen“. An PCs von Erwachsenen steht nichts mehr von Kindern und Bildschirmzeit, und auch sie können von dort aus anrufen. Im Fenster mit dem Bildschirm des anderen PCs kannst du jetzt Dateien schicken und holen.</p>
+      </description>
+    </release>
     <release version="0.14.0" date="2026-12-28">
       <description>
         <p>Taking control and video calls now follow an age tier you choose at setup. Under 12 cannot refuse, 12 to 17 can say no twice a day, and from 18 a no is a no. A call appears full screen and cannot be missed, and the child's camera and microphone only turn on after a clear Accept. Searching, installing updates and cleaning up can be queued and start on their own.</p>

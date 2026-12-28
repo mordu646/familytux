@@ -2,6 +2,17 @@
 
 What changed for users, newest version first.
 
+## 0.15.0 – 2026-12-28
+
+Install this version on your own PC only. It brings the small program to the others by itself.
+
+**New**
+
+- You choose who uses a PC (a child, grandparents, partner, another adult) and what you are called there. The other PC then says "Call Dad" or "Call Grandson", and your name also appears when you call or take control. PCs that are already paired keep "Call parents" until you change it in the Overview or the Time tab.
+- PCs of adults have no Time tab and no texts about children. A no always counts there.
+- Adults can call you from their PC, even without screen time set up.
+- Files: drag them into the window with the screen of the other PC, or use the button. They land in the Downloads of whoever is logged in there. With "Get a file" you fetch one from their home folder. The other PC shows a notice each time, and adults are asked before you can look through their files.
+
 ## 0.14.0 – 2026-12-28
 
 Install this version on your own PC only. It brings the small program to the others by itself.

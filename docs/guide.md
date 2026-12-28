@@ -72,7 +72,13 @@ FamilyTux has to be open on both PCs.
 
 ## 4. Screen time for a child
 
-After pairing, FamilyTux asks whether this is a child's PC. If you choose **Yes, set up**, it is about the **child's** account, not yours:
+After pairing, FamilyTux asks who uses the PC and what you are called there. Click a suggestion such as "Dad" or type your own. The other PC then says **Call Dad**, for example. You can change it later in the PC's **Overview** under **Who uses this PC?**.
+
+<img src="screenshots/who.png" width="420" alt="Who uses the PC, how old is the child and what are you called there">
+
+If your grandparents, your partner or other adults use it, you are done here. There is no screen time for them, and a no always counts. Carry on with [step 6](#6-helping-and-calling).
+
+If you chose **A child**, it is now about the **child's** account, not yours:
 
 - **Does the child already have an account of its own?** Then choose it.
 - **Not yet?** Choose **Create a new account** and enter the child's name and a new password. The child logs in with it from now on.
@@ -98,7 +104,7 @@ After logging in, a small bright window opens with the time left and answers to 
 - **15 more minutes, please** sends you a question. You answer yes or no on your PC, FamilyTux has to be open for that.
 - A warning appears five minutes and one minute before the end. With a PIN, two more minutes remain to type it.
 - When you look at the screen with the eye, an orange sign lights up there at the top right. Explain it to the child once.
-- **Call parents** rings on your PC.
+- **Call Dad** (or whatever you are called there) rings on your PC. FamilyTux has to be open there.
 
 ## 6. Helping and calling
 
@@ -119,6 +125,12 @@ Click the PC in the overview. On the left there are three buttons for this:
 | 18 and older | asks, and a no counts | rings, and a no counts |
 
 If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for that day, and once you were able to control or call, counting starts over. Other accounts on the child's PC are always asked like adults. You can change the tier in the **Time** tab or in the window with the screen (the button with the people).
+
+**Sending and getting files:** drag a file from your PC into the window with the screen and drop it. Or click the button with the arrow at the top. It is then in the **Downloads** there. A whole folder cannot be sent as it is: right-click it first and choose **Compress**. The button next to it gets a file from there into your Downloads. The other PC shows a notice each time, and adults are asked first whether you may see their files.
+
+![Getting a file: the folder on the other PC](screenshots/files.png)
+
+**Being called:** adults can call you, too. They open FamilyTux there and click **Call Grandson**, or whatever you are called there.
 
 This is what a call looks like for the child before accepting. It can already see and hear you, but you see and hear nothing from there yet:
 
@@ -142,12 +154,12 @@ In the **Updates** tab you search for and install updates for the other PC, and 
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.14.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.15.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, screen time, viewing, control and video calls |
-| Fedora Workstation 45 with GNOME | only in a test environment | new in 0.14.0: age tiers for control and calls, queued actions |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control and video calls |
+| Fedora Workstation 45 with GNOME | only in a test environment | new in 0.15.0: sending and getting files, calls from an adult's PC, names of your own. From 0.14.0: age tiers for control, calls from age 12 |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

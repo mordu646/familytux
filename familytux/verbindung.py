@@ -213,6 +213,16 @@ class SSH:
             pass
         return p
 
+    def datei(self, server, art, angaben):
+        """Nimmt eine Datei entgegen oder gibt eine heraus. Wer liest und schreibt, steht in dateien.py."""
+        p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        try:
+            p.stdin.write(self._eingabe(server, skripte.datei(art, angaben)).encode())
+            p.stdin.flush()
+        except BrokenPipeError:
+            pass
+        return p
+
     def anruf(self, server, art, name, regel=""):
         """Startet das Fenster für den Anruf am anderen PC. Über Ein- und Ausgabe laufen Bild und Ton, siehe anruf.py."""
         p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)

@@ -12,11 +12,31 @@ from .pfade import SERVERLISTE
 DATEI = SERVERLISTE.with_name("steuern.json")
 KLEIN, TEENIE, GROSS = STUFEN = ("klein", "teenie", "gross")
 FREI = 2                # so oft am Tag darf ein Teenager ablehnen
+KIND = "kind"
+WER = (KIND, "grosseltern", "partner", "erwachsen")      # wer den anderen PC benutzt. Für alle außer dem Kind gilt immer GROSS
+LAENGE = 24             # so lang darf der Name höchstens sein, mit dem man dort angesprochen wird
 WARTEN = {TEENIE: 30, GROSS: 60}        # Sekunden bis zum Ende der Frage
 
 
 def name(stufe):
     return {KLEIN: tr("Unter 12"), TEENIE: tr("12 bis 17"), GROSS: tr("Ab 18")}[stufe]
+
+
+def wer_name(wer):
+    return {KIND: tr("Ein Kind"), "grosseltern": tr("Großeltern"), "partner": tr("Partner oder Partnerin"), "erwachsen": tr("Jemand anderes, erwachsen")}[wer]
+
+
+def vorschlaege(wer):
+    """Wie man dort heißen könnte"""
+    return {KIND: (tr("Mama"), tr("Papa"), tr("Oma"), tr("Opa")),
+            "grosseltern": (tr("Enkel"), tr("Enkelin"), tr("Schwiegersohn"), tr("Schwiegertochter")),
+            "partner": ()}.get(wer, (tr("Admin"),))
+
+
+def sauber(name):
+    """Der Name steht dort in Fenstern und Meldungen. Zeichen, die darin eine eigene Bedeutung haben, fallen weg."""
+    n = "".join(c for c in name.replace("&", "+") if c.isprintable() and c not in "<>")
+    return " ".join(n.split())[:LAENGE].strip()
 
 
 def erklaerung(stufe):
@@ -25,10 +45,13 @@ def erklaerung(stufe):
             GROSS: tr("Dort wird vorher gefragt. Ein Nein gilt, und ohne Antwort passiert nichts.")}[stufe]
 
 
-def _ablauf(stufe, nein, weiter):
-    """Was am anderen PC steht. frage: Titel, Text, Ja, Nein. danach: ohne Antwort trotzdem beginnen. hinweis: Titel, Text, Knopf"""
+def _ablauf(stufe, nein, weiter, name=""):
+    """Was am anderen PC steht. frage: Titel, Text, Ja, Nein. danach: ohne Antwort trotzdem beginnen. hinweis: Titel, Text, Knopf
+    name: wie die betreuende Person dort heißt. Er steht immer so da, dass er sich nicht beugen muss."""
     titel, beenden = tr("Dieser PC wird gerade ferngesteuert"), tr("Beenden")
-    wer = tr("Jemand aus deiner Familie bewegt gerade Maus und Tastatur, zum Beispiel um dir zu helfen.")
+    wer = tr("Maus und Tastatur werden gerade von {} bewegt, zum Beispiel um dir zu helfen.").format(name) if name else \
+        tr("Jemand aus deiner Familie bewegt gerade Maus und Tastatur, zum Beispiel um dir zu helfen.")
+    darf = tr("Fernsteuerung durch {} zulassen?").format(name) if name else tr("Darf jemand aus deiner Familie steuern?")
     if stufe == KLEIN:
         return {"hinweis": [titel, wer + " " + tr("Gleich bist du wieder dran."), ""]}
     if stufe == TEENIE:
@@ -36,11 +59,11 @@ def _ablauf(stufe, nein, weiter):
         if noch <= 0:
             return {"hinweis": [titel, wer + " " + tr("Du hast heute schon zweimal abgelehnt, darum geht es diesmal ohne Frage los."), ""]}
         wie_oft = tr("Das geht heute noch einmal.") if noch == 1 else tr("Das geht heute noch zweimal.")
-        a = {"frage": [tr("Darf jemand aus deiner Familie steuern?"), tr("Es geht um Maus und Tastatur. Passt es gerade nicht, klick auf „Ablehnen“.") + " " + wie_oft + " " +
+        a = {"frage": [darf, tr("Es geht um Maus und Tastatur. Passt es gerade nicht, klick auf „Ablehnen“.") + " " + wie_oft + " " +
                        tr("Ohne Antwort geht es in {} Sekunden los.").format(WARTEN[stufe]), tr("Zulassen"), tr("Ablehnen")],
              "hinweis": [titel, wer + " " + tr("„Beenden“ zählt als Ablehnen.") + " " + wie_oft, beenden]}
     else:
-        a = {"frage": [tr("Darf jemand aus deiner Familie steuern?"), tr("Es geht um Maus und Tastatur, zum Beispiel um dir zu helfen. Ohne dein Ja passiert nichts."),
+        a = {"frage": [darf, tr("Es geht um Maus und Tastatur, zum Beispiel um dir zu helfen. Ohne dein Ja passiert nichts."),
                        tr("Zulassen"), tr("Ablehnen")],
              "hinweis": [titel, wer + " " + tr("Willst du das nicht, klick auf „Beenden“."), beenden]}
     a |= {"warten": WARTEN[stufe], "danach": stufe == TEENIE}
@@ -49,9 +72,9 @@ def _ablauf(stufe, nein, weiter):
     return a
 
 
-def regel(stufe, nein=0, konto="", weiter=False):
+def regel(stufe, nein=0, konto="", weiter=False, name=""):
     """Für blick_helfer.py. Er weiß, wer dort gerade angemeldet ist, und nimmt den passenden Teil."""
-    return json.dumps({"konto": konto, "gilt": _ablauf(stufe, nein, weiter), "sonst": _ablauf(GROSS, 0, weiter)})
+    return json.dumps({"konto": konto, "gilt": _ablauf(stufe, nein, weiter, name), "sonst": _ablauf(GROSS, 0, weiter)})
 
 
 def anrufregel(stufe, nein=0, konto=""):
@@ -64,9 +87,9 @@ def anrufregel(stufe, nein=0, konto=""):
     return json.dumps({"konto": konto, "gilt": art(stufe), "sonst": art(GROSS)})
 
 
-def merkzettel(stufe, konto=""):
+def merkzettel(stufe, konto="", wer="", name=""):
     """Liegt auf dem betreuten PC, damit dort jeder nachlesen kann, was gilt, siehe kind.steuerregel."""
-    return json.dumps({"stufe": stufe, "konto": konto})
+    return json.dumps({"stufe": stufe, "konto": konto, "wer": wer, "name": name})
 
 
 class Steuerregeln:
@@ -91,15 +114,35 @@ class Steuerregeln:
         """Leer, solange niemand gewählt hat"""
         return self._von(server).get("stufe", "")
 
-    def setzen(self, server, stufe):
-        if stufe != self.stufe(server):
-            self.alle[self._wer(server)] = {"stufe": stufe, "dort": self._von(server).get("dort", "")}
+    def wer(self, server):
+        """Wer den PC benutzt. Leer, solange niemand gewählt hat"""
+        w = self._von(server)
+        return w["wer"] if w.get("wer") in WER else KIND if w.get("stufe") in (KLEIN, TEENIE) else ""
+
+    def erwachsen(self, server):
+        return self.wer(server) not in ("", KIND)
+
+    def name(self, server):
+        """Wie die betreuende Person dort heißt, zum Beispiel Papa"""
+        n = self._von(server).get("name", "")
+        return sauber(n) if isinstance(n, str) else ""
+
+    def setzen(self, server, stufe, wer=None, name=None):
+        """Ohne wer und name bleibt beides, wie es war."""
+        wer = self.wer(server) if wer is None else wer
+        name = self.name(server) if name is None else sauber(name)
+        stufe = GROSS if wer not in ("", KIND) else stufe
+        if (stufe, wer, name) != (self.stufe(server), self.wer(server), self.name(server)):
+            alt = self._von(server)
+            # Ein neuer Name ändert nichts daran, wie oft heute schon abgelehnt wurde.
+            zaehler = {k: alt[k] for k in ("nein", "tag") if k in alt} if stufe == alt.get("stufe") else {}
+            self.alle[self._wer(server)] = {"stufe": stufe, "wer": wer, "name": name, "dort": alt.get("dort", "")} | zaehler
             self._sichern()
 
     def offen(self, server, konto):
         """Der Merkzettel, den der PC noch nicht hat, sonst leer"""
         w = self._von(server)
-        zettel = merkzettel(w["stufe"], konto) if w else ""
+        zettel = merkzettel(w["stufe"], konto, self.wer(server), self.name(server)) if w else ""
         return zettel if zettel != w.get("dort", "") else ""
 
     def angekommen(self, server, zettel):

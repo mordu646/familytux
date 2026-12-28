@@ -72,7 +72,13 @@ FamilyTux muss dabei auf beiden PCs offen sein.
 
 ## 4. Bildschirmzeit für ein Kind
 
-Nach dem Koppeln fragt FamilyTux, ob es ein Kinder-PC ist. Bei **Ja, einrichten** geht es um das Konto **des Kindes**, nicht um deins:
+Nach dem Koppeln fragt FamilyTux, wer den PC benutzt und wie du dort heißt. Klick auf einen Vorschlag wie „Papa“ oder tipp etwas Eigenes ein. Am anderen PC steht dann zum Beispiel **Papa anrufen**. Ändern kannst du das später in der **Übersicht** des PCs unter **Wer benutzt diesen PC?**.
+
+<img src="screenshots/de/who.png" width="420" alt="Wer benutzt den PC, wie alt ist das Kind und wie heißt du dort">
+
+Sitzen dort deine Großeltern, dein Partner oder andere Erwachsene, bist du hier fertig. Bildschirmzeit gibt es für sie nicht, und ein Nein gilt bei ihnen immer. Weiter geht es dann bei [Schritt 6](#6-helfen-und-anrufen).
+
+Hast du **Ein Kind** gewählt, geht es jetzt um das Konto **des Kindes**, nicht um deins:
 
 - **Hat das Kind schon ein eigenes Konto?** Dann wähl es aus.
 - **Hat es noch keins?** Wähl **Neues Konto anlegen** und gib den Namen des Kindes und ein neues Passwort ein. Damit meldet sich das Kind künftig an.
@@ -98,7 +104,7 @@ Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und A
 - **Noch 15 Minuten bitte** schickt dir eine Frage. Du antwortest auf deinem PC mit Ja oder Nein, FamilyTux muss dafür offen sein.
 - Fünf Minuten und eine Minute vor dem Ende kommt eine Warnung. Mit PIN bleiben danach noch zwei Minuten, um sie einzugeben.
 - Schaust du mit dem Auge auf den Bildschirm, leuchtet dort oben rechts ein oranges Zeichen. Erklär es dem Kind einmal.
-- **Eltern anrufen** klingelt bei dir.
+- **Papa anrufen** (oder wie du dort heißt) klingelt bei dir. FamilyTux muss dafür bei dir offen sein.
 
 ## 6. Helfen und anrufen
 
@@ -119,6 +125,12 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 | Ab 18 | wird gefragt, und ein Nein gilt | klingelt, und ein Nein gilt |
 
 Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nur für den Tag, und sobald du einmal steuern oder anrufen konntest, wird wieder von vorn gezählt. Andere Konten auf dem PC des Kindes werden immer wie Erwachsene gefragt. Ändern kannst du die Stufe im Reiter **Zeit** oder im Fenster mit dem Bildschirm (Knopf mit den Personen).
+
+**Dateien schicken und holen:** Zieh eine Datei von deinem PC in das Fenster mit dem Bildschirm und lass sie los. Oder klick oben auf den Knopf mit dem Pfeil. Sie liegt dann dort in den **Downloads**. Ein ganzer Ordner geht nicht am Stück: Klick ihn vorher mit rechts an und wähl **Komprimieren**. Mit dem Knopf daneben holst du eine Datei von dort in deine Downloads. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden vorher gefragt, ob du ihre Dateien sehen darfst.
+
+![Eine Datei holen: der Ordner am anderen PC](screenshots/de/files.png)
+
+**Angerufen werden:** Auch Erwachsene können dich anrufen. Sie öffnen dort FamilyTux und klicken auf **Enkel anrufen**, oder wie du dort heißt.
 
 So sieht ein Anruf beim Kind aus, bevor es annimmt. Es sieht und hört dich schon, du siehst und hörst noch nichts von dort:
 
@@ -142,12 +154,12 @@ Im Reiter **Updates** suchst und installierst du Updates für den anderen PC und
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.14.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.15.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Bildschirmzeit, Blick, Steuern und Videoanruf |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | neu in 0.14.0: Altersstufen beim Steuern und Anrufen, Einreihen von Aktionen |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern und Videoanruf |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | neu in 0.15.0: Dateien schicken und holen, Anrufen vom PC eines Erwachsenen, eigene Namen. Aus 0.14.0: Altersstufen beim Steuern, Anrufe ab 12 Jahren |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

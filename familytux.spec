@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.14.0
+Version:        0.15.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -114,6 +114,11 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.15.0-1
+- You choose who uses a PC and what you are called there, so its button says "Call Dad" instead of "Call parents"
+- PCs of adults have no screen time and no texts for children, and adults can call from their PC, too
+- Files can be sent and fetched in the window with the screen of the other PC
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.14.0-1
 - Taking control and video calls now follow an age tier chosen at setup: under 12 cannot refuse, 12 to 17 can decline twice a day, 18 and older decide every time
 - An incoming call is shown full screen and unmissable; the child's camera and microphone only turn on after a big Accept

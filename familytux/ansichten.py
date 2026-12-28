@@ -3,7 +3,7 @@ import time
 
 from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
-from . import auswertung, skripte
+from . import auswertung, skripte, stufenwahl
 from .auswertung import dauer, groesse
 from .bausteine import Messbalken, Verlauf, leeren, marke, text
 from .herkunft import SELBST
@@ -260,7 +260,7 @@ class ServerSeite(Adw.NavigationPage):
         self.reiter.add_titled_with_icon(beides, "software", tr("Software"), "system-software-install-symbolic")
         self.reiter.add_titled_with_icon(self.dienste, "dienste", tr("Dienste"), "emblem-system-symbolic")
         self.zeit = Zeitseite(b, fenster)
-        self.reiter.add_titled_with_icon(self.zeit, "zeit", tr("Zeit"), "alarm-symbolic")
+        self.zeit_reiter = self.reiter.add_titled_with_icon(self.zeit, "zeit", tr("Zeit"), "alarm-symbolic")
         self.sicherung = Sicherungsseite(b, fenster)
         self.reiter.add_titled_with_icon(self.sicherung, "sicherung", tr("Sicherung"), "drive-harddisk-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
@@ -352,6 +352,10 @@ class ServerSeite(Adw.NavigationPage):
         self.zeilen = {k: eigenschaft(tr(k)) for k in
                        ("Betriebssystem", "Kernel", "Laufzeit", "Last", "RAM", "Verbindung zu diesem Gerät",
                         "Internet vom PC aus", "Am Bildschirm", "Zertifikate", "Neustart", "Fehlgeschlagene Dienste")}
+        self.wer = Adw.ActionRow(title=tr("Wer benutzt diesen PC?"), css_classes=["property"], activatable=True, use_markup=False)
+        self.wer.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self.wer.connect("activated", lambda _z: self.fenster.stufe_waehlen(self.b, self.fenster))
+        g.add(self.wer)
         for z in self.zeilen.values():
             g.add(z)
         box.append(g)
@@ -479,6 +483,14 @@ class ServerSeite(Adw.NavigationPage):
         self._kurven_zeigen()
         self.sicherung.zeigen()
         self.zeit.zeigen()
+        regeln = self.fenster.steuerregeln
+        self.wer.set_subtitle(stufenwahl.kurz(regeln, b.server))
+        # Erwachsene haben keine Bildschirmzeit, also braucht ihr PC auch den Reiter nicht.
+        sichtbar = not regeln.erwachsen(b.server) or bool(self.fenster.zeiten.plan(b.server))
+        if sichtbar != self.zeit_reiter.get_visible():
+            if not sichtbar and self.reiter.get_visible_child_name() == "zeit":
+                self.reiter.set_visible_child_name("uebersicht")
+            self.zeit_reiter.set_visible(sichtbar)
         self.blick.set_sensitive(b.status == "online")
         self.anruf.set_sensitive(b.status == "online")
         z = self.zeilen

@@ -74,6 +74,7 @@ class Fenster(Adw.ApplicationWindow):
         self.sammellaeufe = set()
         self.nachholliste = Nachholliste(None) if demo else Nachholliste()
         self.steuerregeln = steuern.Steuerregeln(None) if demo else steuern.Steuerregeln()
+        self._rufe, self._ruf_wartet = {}, set()       # Klingeln an PCs ohne Bildschirmzeit, siehe _ruf_warten
         self._stufe_laeuft = set()  # Beobachter, deren Regel gerade auf den PC geschrieben wird
         self._gefragt = {}          # vorgemerkte PCs, die schon dran waren, mit dem Hinweis auf das fehlende Passwort
         self.gruppe = ""            # Filter der Übersicht, leer = alle
@@ -195,6 +196,7 @@ class Fenster(Adw.ApplicationWindow):
         b.connect("neu", self._zeit_abgleichen)
         b.connect("neu", self._klient_pruefen)
         b.connect("neu", self._steuerregel_pruefen)
+        b.connect("neu", self._ruf_warten)
         b.connect("neu", self._schlange_pruefen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
@@ -556,8 +558,8 @@ class Fenster(Adw.ApplicationWindow):
             self._sichern()
             self.melden(tr("{} ist verbunden.").format(s.name))
             if not self.zeiten.plan(s):
-                self._fragen(tr("Ist „{}“ ein Kinder-PC?").format(s.name), tr("Dann legst du jetzt gleich fest, wie lange dein Kind am Tag daran darf. "
-                             "Das geht auch später im Reiter „Zeit“."), tr("Ja, einrichten"), lambda: self._kinder_pc(s), nein_text=tr("Nein"))
+                b = next(b for b in self.beobachter if b.server is s)
+                self.stufe_waehlen(b, self, lambda: None if self.steuerregeln.erwachsen(s) else self._kinder_pc(s), tr("Weiter"))
         return dazu
 
     def hinzufuegen(self):
@@ -988,22 +990,22 @@ class Fenster(Adw.ApplicationWindow):
             self._benachrichtigen("zeitfrage-" + b.server.name, titel, b.server.name, ((tr("Ja"), "app.zeit-ja", ziel), (tr("Nein"), "app.zeit-nein", ziel)))
 
     # --- Steuern und Anrufen nach Alter ---
-    def stufe_setzen(self, b, stufe):
-        """Legt fest, wer an diesem PC sitzt und ob sich Steuern und Anrufe dort ablehnen lassen."""
-        self.steuerregeln.setzen(b.server, stufe)
+    def stufe_setzen(self, b, stufe, wer=None, name=None):
+        """Legt fest, wer an diesem PC sitzt, wie man dort heißt und ob sich Steuern und Anrufe dort ablehnen lassen."""
+        self.steuerregeln.setzen(b.server, stufe, wer, name)
         self._steuerregel_pruefen(b)
         b.emit("neu")
 
-    def stufe_waehlen(self, b, fenster):
-        """Fragt nach der Stufe, ohne gleich etwas zu starten (Knopf im Blick-Fenster)."""
-        stufenwahl.fragen(fenster, b.server.name, self.steuerregeln.stufe(b.server), lambda s: self.stufe_setzen(b, s), tr("Übernehmen"))
+    def stufe_waehlen(self, b, fenster, dann=lambda: None, knopf=""):
+        """Fragt, wer den PC benutzt, danach kommt dann()."""
+        stufenwahl.fragen(fenster, b.server, self.steuerregeln, lambda *w: (self.stufe_setzen(b, *w), dann()), knopf or tr("Übernehmen"), bool(self.zeiten.plan(b.server)))
 
     def mit_stufe(self, b, fenster, dann, knopf):
         """Ist für diesen PC noch keine Stufe gewählt, erst fragen, dann dann() aufrufen."""
         if self.steuerregeln.stufe(b.server):
             dann()
             return
-        stufenwahl.fragen(fenster, b.server.name, "", lambda s: (self.stufe_setzen(b, s), dann()), knopf)
+        self.stufe_waehlen(b, fenster, dann, knopf)
 
     def _steuerregel_pruefen(self, b):
         """Legt auf dem betreuten PC ab, wer dort ablehnen darf, damit es dort jeder nachlesen kann. Nur wenn nötig und ohne Passwortabfrage."""
@@ -1047,7 +1049,7 @@ class Fenster(Adw.ApplicationWindow):
                         p.terminate()
                         p.wait()
                 f.stecken(p.stdout, p.stdin, danach=danach)
-            im_hintergrund(lambda: self.ssh.anruf(b.server, art, mein_name(), self._anrufregel(b)), da)
+            im_hintergrund(lambda: self.ssh.anruf(b.server, art, self.steuerregeln.name(b.server) or mein_name(), self._anrufregel(b)), da)
         return verbinden
 
     def _anruffenster(self, b, art, verbinden, abgelehnt=None):
@@ -1063,6 +1065,23 @@ class Fenster(Adw.ApplicationWindow):
                 f.nachher = lambda grund: self._anruf_vorbei(b, f, grund)       # vor dem ersten Zeichen von drüben, das kommt erst über GTK
             self.mit_stufe(b, fenster or self, lambda: self.mit_rechten([b], los), tr("Anrufen"))
 
+    def _ruf_warten(self, b):
+        """Ohne Bildschirmzeit gibt es dort keinen Dienst, der sich meldet. Dann hält hier eine offene SSH-Verbindung nach einem Klingeln Ausschau."""
+        if self.ssh.demo or b in self._ruf_wartet or b.status != "online" or not self.steuerregeln.erwachsen(b.server) or \
+                b.server.benutzer != Helfer.BENUTZER or self.zeiten.plan(b.server):
+            return
+        self._ruf_wartet.add(b)
+        bekannt = self._rufe.get(b, "")
+
+        def fertig(text, fehler):
+            self._ruf_wartet.discard(b)
+            if b not in self.beobachter or fehler:
+                return              # die nächste Messung versucht es wieder
+            self._rufe[b] = text.partition("@@ruf")[2].strip()
+            self._anruf_annehmen(b)
+            self._ruf_warten(b)
+        im_hintergrund(lambda: self.ssh.ausfuehren(b.server, skripte.ruf_warten(bekannt), 80), fertig)
+
     def _anruf_vorbei(self, b, f, grund):
         """Merkt sich ein Nein, das zählt. Hat dort niemand abgelehnt und wurde hier aufgelegt, zählt es wieder von vorn. Liefert einen Satz dazu."""
         r, schluss = self.steuerregeln, f.leitung.schluss_info if f.leitung else {}
@@ -1074,18 +1093,24 @@ class Fenster(Adw.ApplicationWindow):
         return ""
 
     def _anruf_annehmen(self, b):
-        """Das Kind klingelt. Das Fenster kommt für jeden Anruf nur einmal."""
-        wann = self.zeiten.anruf(b.server)
+        """Dort klingelt jemand. Das Fenster kommt für jeden Anruf nur einmal."""
+        ueber_dienst = self.zeiten.anruf(b.server)
+        wann = ueber_dienst or self._rufe.get(b, "")
         f = self._anrufe.get(b)
         if not wann and f and f.art == "rein":
-            f.beendet("verpasst")   # Das Kind hat wieder aufgelegt.
+            f.beendet("verpasst")   # Dort wurde wieder aufgelegt.
         if not wann or wann in self._geklingelt or self._anruf_offen(b):
             return
         self._geklingelt.add(wann)
         verbinden = self._anruf_verbinden(b, "rueckruf")
 
         def antworten(ja, dann=lambda: None):
-            im_hintergrund(lambda: self.zeiten.anruf_antworten(b.server, wann, ja), lambda _r, _f: dann())
+            if ueber_dienst:
+                im_hintergrund(lambda: self.zeiten.anruf_antworten(b.server, wann, ja), lambda _r, _f: dann())
+            elif ja:
+                dann()              # Der Rückruf räumt das Klingeln dort weg.
+            else:
+                im_hintergrund(lambda: self.ssh.ausfuehren(b.server, skripte.ruf_ablehnen(wann)), lambda *_: None)
         self._anruffenster(b, "rein", lambda f: antworten(True, lambda: verbinden(f)), lambda: antworten(False))
 
     def _zeit_vergessen(self, b):

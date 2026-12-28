@@ -1,12 +1,16 @@
 """Vier erfundene PCs für `familytux --demo`. Hier wird nichts verbunden und nichts ausgeführt."""
+import json
 import math
+import os
 import random
+import re
 import subprocess
 import sys
-import re
+import tempfile
 import time
 from collections import Counter
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
@@ -190,6 +194,7 @@ class Demo:
         self.dazu = {s.name: {} for s in SERVER}        # in dieser Sitzung installiert
         self.weg = {s.name: set() for s in SERVER}
         self.starts = Counter()
+        self.ordner = None
 
     # In der Demo braucht nichts ein Passwort.
     def braucht_passwort(self, server):
@@ -360,6 +365,19 @@ class Demo:
         """Ein gemalter Bildschirm, auf dem sich etwas bewegt."""
         self._da(server)
         return subprocess.Popen([sys.executable, "-c", BLICK, str(nummer)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def datei(self, server, art, angaben):
+        """Derselbe Helfer wie auf einem echten PC, nur in einem Ordner mit ein paar erfundenen Dateien und ohne Meldung"""
+        self._da(server)
+        if not self.ordner:
+            self.ordner = tempfile.TemporaryDirectory(prefix="familytux-demo-")
+            for name, kb in (("Downloads/Bastelbogen.pdf", 840), ("Downloads/Minispiel.zip", 5200), ("Bilder/Pinguin.png", 310), ("Dokumente/Referat Wale.odt", 92)):
+                p = Path(self.ordner.name) / name
+                p.parent.mkdir(exist_ok=True)
+                p.write_bytes(bytes(kb * 1024))
+        a = json.loads(angaben) | {"hinweis": None, "frage": None}
+        return subprocess.Popen([sys.executable, "-I", str(Path(__file__).with_name("datei_helfer.py")), art, json.dumps(a)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, env={**os.environ, "HOME": self.ordner.name, "XDG_CONFIG_HOME": self.ordner.name})
 
     def anruf(self, server, art, name, regel=""):
         self._da(server)

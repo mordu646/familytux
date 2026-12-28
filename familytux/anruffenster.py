@@ -102,7 +102,7 @@ class Anruffenster(Adw.ApplicationWindow):
             else:
                 self.wecker = GLib.timeout_add_seconds(anruf.KLINGELN + 15, lambda: self._abgelaufen("verpasst"))
         if art == "rein" and not self.regel.get("sofort"):
-            self.meldung = Meldung(tr("{} ruft an").format(name), tr("Kamera und Mikrofon gehen erst an, wenn du annimmst."),
+            self.meldung = Meldung(tr("Anruf von {}").format(name), tr("Kamera und Mikrofon gehen erst an, wenn du annimmst."),
                                    ((tr("Annehmen"), self.annehmen), (tr("Ablehnen"), self.ablehnen)))
         elif art == "raus":
             self.klingel = anruf.Klingel("phone-outgoing-calling")
@@ -116,7 +116,7 @@ class Anruffenster(Adw.ApplicationWindow):
         box.append(Adw.Avatar(size=128, text=self.name, show_initials=True, halign=Gtk.Align.CENTER))
         mitte = {"xalign": .5, "wrap": True, "ellipsize": 0, "justify": Gtk.Justification.CENTER}
         box.append(text(self.name, "title-1", **mitte))
-        self.lage = text(tr("ruft dich an") if rein else tr("Verbinde …"), "title-4", **mitte)
+        self.lage = text(tr("Videoanruf für dich") if rein else tr("Verbinde …"), "title-4", **mitte)
         box.append(self.lage)
         box.append(text(tr("Kamera und Mikrofon sind noch aus. Sie gehen erst an, wenn du annimmst.") if rein else
                         tr("Kamera und Mikrofon sind noch aus. Sie gehen an, sobald der Anruf drüben aufgeht."), "dim-label", **mitte))
@@ -167,10 +167,10 @@ class Anruffenster(Adw.ApplicationWindow):
             leiste.append(k)
         if self.regel.get("sofort"):
             k.set_visible(False)
-            leiste.append(text(tr("{} legt auf, wenn ihr fertig seid.").format(self.name), "dim-label"))
+            leiste.append(text(tr("Hier lässt sich nicht auflegen. Der Anruf endet, wenn drüben aufgelegt wird."), "dim-label"))
         # Solange hier niemand angenommen hat, ist nur die Gegenseite zu sehen und zu hören.
         self.annehmen_leiste = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=18, halign=Gtk.Align.CENTER, visible=False)
-        self.annehmen_leiste.append(text(tr("{} ruft dich an. Klick auf „Annehmen“, dann gehen deine Kamera und dein Mikrofon an, und ihr könnt reden.").format(self.name),
+        self.annehmen_leiste.append(text(tr("Anruf von {}. Klick auf „Annehmen“, dann gehen deine Kamera und dein Mikrofon an, und ihr könnt reden.").format(self.name),
                                          "title-4", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER))
         wahl = Gtk.Box(spacing=24, halign=Gtk.Align.CENTER)
         for titel, tun, klasse in ((tr("Annehmen"), self.annehmen, "annehmen"), (tr("Ablehnen"), self.ablehnen, "auflegen")):
@@ -398,11 +398,7 @@ def angerufen(ein, aus, art, name, regel=""):
         # Ohne eigenes Annehmen geht es nur los, wenn an diesem PC gerade jemand selbst angerufen hat. Das weiß der Dienst hier, nicht der Anrufer.
         selbst = False
         if art == "rueckruf":
-            try:
-                selbst = kind.zugang() and kind.anrufen().get("answer") == "yes"
-                kind.anrufen("stop")
-            except (OSError, ValueError):
-                pass
+            selbst = kind.ruft_gerade()
         f = Anruffenster(a, name, "gleich" if selbst else "rein", regel=None if selbst else gilt)
         f.stecken(ein, aus, anfangen=True)
         f.leitung.melden("annehmen" if selbst else "klingelt")

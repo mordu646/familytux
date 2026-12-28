@@ -1,13 +1,11 @@
 """Kleines Fenster für das Kind: wie viel Zeit noch da ist und ein Knopf für "noch 15 Minuten"."""
 import math
-import time
 from datetime import datetime, timedelta, timezone
 
 from gi.repository import Adw, GLib, Gtk
 
 from . import kind
-from .anruf import KLINGELN, Klingel
-from .betreutfenster import erklaerungen, fuer_kinder, hell, orange
+from .betreutfenster import Anrufer, erklaerungen, fuer_kinder, hell, orange
 from .bausteine import text
 from .i18n import merken, tr, wert
 from .nebenbei import im_hintergrund
@@ -39,7 +37,7 @@ class DemoDienst:
         return dict(self.stand)
 
 
-class Kindfenster(Adw.ApplicationWindow):
+class Kindfenster(Anrufer, Adw.ApplicationWindow):
     def __init__(self, app, demo=False):
         super().__init__(application=app, title=tr("Meine Zeit"), default_width=400, default_height=680)
         self.set_size_request(300, 440)
@@ -62,18 +60,16 @@ class Kindfenster(Adw.ApplicationWindow):
         self.knopf.connect("clicked", lambda _k: self.holen(MEHR))
         self.pin = Gtk.Button(label=tr("Mit PIN verlängern …"), css_classes=["pill"], halign=Gtk.Align.CENTER, visible=False)
         self.pin.connect("clicked", lambda _k: self.pin_fragen())
-        self.anruf = Gtk.Button(child=Adw.ButtonContent(icon_name="call-start-symbolic", label=tr("Eltern anrufen")), css_classes=["pill"], halign=Gtk.Align.CENTER)
-        self.anruf.connect("clicked", lambda _k: self.anrufen())
-        self.klingelt = None
+        self.demo, self.regel = demo, {} if demo else kind.steuerregel()
+        self._anrufknopf()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=6, margin_start=18, margin_end=18, margin_bottom=24)
         for w in (lage, self.heute, self.knopf, self.pin, self.antwort, self.anruf):
             box.append(w)
-        self.box, self.hilfe, self.stufe = box, None, None
+        self.box, self.hilfe = box, None
         self._hilfe()
         ansicht = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=520), hscrollbar_policy=Gtk.PolicyType.NEVER))
         ansicht.add_top_bar(Adw.HeaderBar())
         self.set_content(ansicht)
-        self.demo = demo
         self.connect("map", lambda _f: GLib.idle_add(self._erklaeren))
         self.holen()
         uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.wartet or self.holen() or True)
@@ -81,12 +77,13 @@ class Kindfenster(Adw.ApplicationWindow):
         self.connect("destroy", lambda _f: GLib.source_remove(uhr))
 
     def _hilfe(self):
-        """Die Eltern können ändern, wer das Steuern ablehnen darf. Dann stimmt auch die Erklärung wieder."""
-        stufe = kind.steuerregel().get("stufe", "")
-        if stufe != self.stufe:
+        """Am Adminplatz lässt sich ändern, wer das Steuern ablehnen darf und wer hier anruft. Dann stimmt auch die Erklärung wieder."""
+        regel = {} if self.demo else kind.steuerregel()
+        if regel != self.regel or not self.hilfe:
             if self.hilfe:
                 self.box.remove(self.hilfe)
-            self.stufe, self.hilfe = stufe, erklaerungen(tr("Fragen und Antworten"), fuer_kinder(stufe))
+            self.regel, self.hilfe = regel, erklaerungen(tr("Fragen und Antworten"), fuer_kinder(regel))
+            self.anruf.get_child().set_label(kind.anruftitel(regel))
             self.box.append(self.hilfe)
 
     def _erklaeren(self):
@@ -94,8 +91,8 @@ class Kindfenster(Adw.ApplicationWindow):
         if wert("zeichen_erklaert"):
             return
         d = Adw.AlertDialog(heading=tr("Gut zu wissen"), extra_child=orange(), body=tr(
-            "Manchmal schauen deine Eltern kurz auf deinen Bildschirm, zum Beispiel um dir zu helfen. Dann siehst du oben rechts dieses orange Zeichen. "
-            "Ohne das Zeichen schaut niemand zu. Wenn du darauf klickst, ist der Blick vorbei."))
+            "Manchmal ist dein Bildschirm kurz bei {} zu sehen, zum Beispiel um dir zu helfen. Dann siehst du oben rechts dieses orange Zeichen. "
+            "Ohne das Zeichen schaut niemand zu. Wenn du darauf klickst, ist der Blick vorbei.").format(kind.bei(self.regel)))
         d.add_response("ok", tr("Verstanden"))
         d.connect("response", lambda *_: None if self.demo else merken(zeichen_erklaert=True))
         d.present(self)
@@ -110,7 +107,7 @@ class Kindfenster(Adw.ApplicationWindow):
     def pin_fragen(self, fehler=""):
         if self.pindialog:
             return
-        d = self.pindialog = Adw.AlertDialog(heading=tr("15 Minuten mehr"), body=fehler or tr("Für Eltern: Gib die PIN ein."))
+        d = self.pindialog = Adw.AlertDialog(heading=tr("15 Minuten mehr"), body=fehler or tr("Für Erwachsene: Gib die PIN ein."))
         feld = Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
         d.set_extra_child(feld)
         d.add_response("nein", tr("Abbrechen"))
@@ -137,62 +134,6 @@ class Kindfenster(Adw.ApplicationWindow):
         d.connect("response", antwort)
         d.set_focus(feld)
         d.present(self)
-
-    def anrufen(self):
-        """Klingelt am Adminplatz. Nimmt dort jemand an, öffnet sich das Fenster für den Anruf von selbst."""
-        rufen = (lambda was: {"at": "demo"} if was == "start" else {}) if self.demo else kind.anrufen
-        self.anruf.set_sensitive(False)
-
-        def schluss(titel, inhalt):
-            self.klingelt = None
-            self.anruf.set_sensitive(True)
-            d = Adw.AlertDialog(heading=titel, body=inhalt)
-            d.add_response("ok", tr("Verstanden"))
-            d.present(self)
-
-        def gestartet(a, fehler):
-            if fehler or not a:
-                schluss(tr("Anrufen geht gerade nicht"), tr("Sag deinen Eltern Bescheid. Vielleicht braucht FamilyTux auf ihrem Computer ein Update."))
-                return
-            klang = Klingel("phone-outgoing-calling")
-            d = self.klingelt = Adw.AlertDialog(heading=tr("Es klingelt bei deinen Eltern …"), body=tr(
-                "Wenn sie annehmen, öffnet sich ein Fenster, und deine Kamera und dein Mikrofon gehen an. Bis dahin sind sie aus."))
-            d.add_response("aus", tr("Auflegen"))
-            d.set_response_appearance("aus", Adw.ResponseAppearance.DESTRUCTIVE)
-            lage = {"zu": False, "bis": time.monotonic() + KLINGELN}
-
-            def zu(antwort):
-                if lage["zu"]:
-                    return
-                lage["zu"] = True
-                klang.stopp()
-                d.force_close()
-                self.klingelt = None
-                self.anruf.set_sensitive(True)
-                if antwort == "no":
-                    schluss(tr("Gerade geht es nicht"), tr("Deine Eltern können gerade nicht sprechen. Versuch es später noch einmal."))
-                elif antwort == "keiner":
-                    schluss(tr("Es geht niemand ran"), tr("Vielleicht ist der Computer deiner Eltern aus. Versuch es später noch einmal."))
-                if antwort in ("aus", "keiner"):
-                    im_hintergrund(lambda: rufen("stop"), lambda *_: None)
-
-            def nachsehen():
-                if lage["zu"]:
-                    return False
-                if time.monotonic() > lage["bis"]:
-                    zu("keiner")
-                    return False
-
-                def gesehen(a, fehler):
-                    if not fehler and (not a or a.get("answer")):
-                        zu(a.get("answer", "yes"))      # Leer heißt: angenommen, und das Fenster für den Anruf hat übernommen.
-                if not self.demo:
-                    im_hintergrund(lambda: rufen(""), gesehen)
-                return True
-            d.connect("response", lambda *_: zu("aus"))
-            d.present(self)
-            GLib.timeout_add(700, nachsehen)
-        im_hintergrund(lambda: rufen("start"), gestartet)
 
     def _mahnen(self):
         """Fünf Minuten vor dem Ende und wenn die Zeit um ist nach vorn, solange noch jemand die PIN eingeben kann."""
@@ -248,7 +189,7 @@ class Kindfenster(Adw.ApplicationWindow):
         if regeln and s.get("logout"):
             t = tr("Die Zeit ist um. Um {} wirst du abgemeldet.").format(kind.uhrzeit(s["logout"]))
         self.heute.set_label(t)
-        antwort, darf = kind.bitte(s, datetime.now(timezone.utc)) if regeln else ("", False)
+        antwort, darf = kind.bitte(s, datetime.now(timezone.utc), kind.bei(self.regel)) if regeln else ("", False)
         self.antwort.set_label(antwort)
         self.antwort.set_visible(bool(antwort))
         self.knopf.set_visible(regeln)

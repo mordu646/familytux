@@ -50,6 +50,8 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Screen time for children:** a daily limit, allowed times, bonus time, more time by PIN, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
 - **View the screen:** at the press of a button, with mouse and keyboard if you like, over SSH and without an extra service. The other PC always shows it. Whether control can be refused there follows an age tier you choose
+- **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there
+- **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
 - **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
 
@@ -78,7 +80,7 @@ If FamilyTux is already installed on the other PC, a code works too:
 
 ![The other PC shows the code](docs/screenshots/pairing.png)
 
-If it is a child's PC, FamilyTux carries on from there: it can create an account without administrator rights and set up screen time.
+FamilyTux then asks who uses the PC and what you are called there. If it is a child, it carries on from there: it can create an account without administrator rights and set up screen time.
 
 Both PCs have to be on the same network. The code is valid for ten minutes and only once. Both PCs use it to check that nobody sits in between, and then only exchange public keys. How that works is in [`koppeln.py`](familytux/koppeln.py).
 
@@ -108,11 +110,13 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 
 **Control** at the top of the window takes over mouse and keyboard. At setup you choose who uses the other PC, and that decides whether it can be refused there: under 12 cannot refuse, 12 to 17 can say no twice a day and the third time it goes ahead, from 18 a no is a no. The other PC shows in plain words which rule applies, and you can change the tier later in the **Time** tab or with the button in this window. Note: GNOME's orange sign always lets the other side end it, but you can simply start again.
 
+**Files:** drag a file into this window, or click the button for it. It lands in the Downloads of whoever is logged in there and belongs to them. The button next to it gets a file from there, from that account's home folder. The other PC shows a notice each time, and adults have to agree before you see their files. What runs there is in [`datei_helfer.py`](familytux/datei_helfer.py).
+
 ## Video call
 
 ![A video call in the demo](docs/screenshots/call.png)
 
-On the page of a PC, click the receiver on the left. The call appears full screen on the other PC and cannot be missed. It follows the same age tier as taking control: under 12 it opens at once, 12 to 17 can decline twice a day, from 18 a no is a no. The other PC's camera and microphone only turn on after a clear **Accept**, and turn off again when the call ends. A child calls with **Call parents** in its window if screen time is set up. Picture and sound only travel over the SSH connection. The other PC needs Fedora for this.
+On the page of a PC, click the receiver on the left. The call appears full screen on the other PC and cannot be missed. It follows the same age tier as taking control: under 12 it opens at once, 12 to 17 can decline twice a day, from 18 a no is a no. The other PC's camera and microphone only turn on after a clear **Accept**, and turn off again when the call ends. Whoever uses the other PC can call you, too: children in their window once screen time is set up, adults after opening FamilyTux there. The button carries your name, for example **Call Dad**. FamilyTux has to be open on your PC for that. Picture and sound only travel over the SSH connection. The other PC needs Fedora for this.
 
 ## Security
 
@@ -155,7 +159,7 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 ## Planned
 
-- Names that fit the relationship, chosen at setup, so the other PC says "Call Dad" or "Call grandson"
+- Lists that block or allow websites and programs, only for accounts of children under 18
 - Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
 - Backups of the personal folders, picked from a folder tree
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)

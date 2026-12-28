@@ -109,7 +109,7 @@ DE = [
      "Am anderen PC leuchtet dabei immer das orange Zeichen von GNOME, das lässt sich nicht abschalten. Ein Klick darauf beendet den Blick.\n\n"
      "Steuern: Oben im Fenster übernimmst du Maus und Tastatur. Am anderen PC steht dabei immer ein Hinweis. "
      "Den Knopf mit den Punkten brauchst du statt der Super-Taste, die bleibt bei dir. Zeichen, die es auf der Tastatur des anderen PCs nicht gibt, kommen nicht an, zum Beispiel ü bei einer englischen.\n\n"
-     "Ob man es dort ablehnen kann, hängt davon ab, wer an dem PC sitzt. Das wählst du beim Einrichten der Bildschirmzeit oder beim ersten Steuern, ändern kannst du es im Reiter „Zeit“ oder mit dem Knopf mit den Personen über dem Bild:\n\n"
+     "Ob man es dort ablehnen kann, hängt davon ab, wer an dem PC sitzt. Das wählst du beim Einrichten der Bildschirmzeit oder beim ersten Steuern, ändern kannst du es in der Übersicht des PCs oder mit dem Knopf mit den Personen über dem Bild:\n\n"
      "• Unter 12: Es beginnt sofort und lässt sich nicht ablehnen\n"
      "• 12 bis 17: Es wird gefragt. Zweimal am Tag geht ein Nein, beim dritten Mal beginnt es trotzdem\n"
      "• Ab 18: Es wird gefragt, und ein Nein gilt\n\n"
@@ -117,6 +117,7 @@ DE = [
      "• Es muss jemand angemeldet sein, und der PC braucht GNOME\n"
      "• Hat er mehrere Bildschirme, wechselst du mit dem Knopf oben rechts\n"
      "• Vollbild mit F11, zurück und schließen mit Esc\n\n"
+     "Dateien: Zieh sie in dieses Fenster, oder klick auf den Knopf mit dem Pfeil. Sie landen dort in den Downloads des angemeldeten Kontos. Der Knopf daneben holt eine Datei von dort. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden gefragt, bevor du ihre Dateien siehst.\n\n"
      "Die Bilder kommen über die SSH-Verbindung, gespeichert wird nichts."),
     ("Videoanruf",
      "Der Hörer links auf der Seite eines PCs ruft dort an, im Fenster mit dem Bildschirm gibt es ihn auch. Am anderen PC füllt der Anruf den ganzen Bildschirm. "
@@ -124,7 +125,8 @@ DE = [
      "Ob man ablehnen kann, richtet sich nach derselben Altersstufe wie beim Steuern. Unter 12 Jahren geht der Anruf sofort auf, bei Jugendlichen nach dem zweiten Nein oder wenn niemand reagiert. Dann sieht und hört man dich dort schon, du aber noch nichts von drüben.\n\n"
      "• Oben im Bild steht immer, ob deine Kamera und dein Mikrofon an sind. Beides lässt sich einzeln ausschalten\n"
      "• Auflegen können beide Seiten, danach ist alles wieder aus. Ging der Anruf ungefragt auf, legst nur du auf\n"
-     "• Ein Kind ruft dich mit „Eltern anrufen“ in seinem Fenster an. Das geht, wenn dort die Bildschirmzeit eingerichtet ist und FamilyTux bei dir offen ist\n"
+     "• Von dort aus kann man dich auch anrufen, solange FamilyTux bei dir offen ist: ein Kind in seinem Fenster, wenn die Bildschirmzeit eingerichtet ist, Erwachsene, wenn sie dort FamilyTux öffnen\n"
+     "• Wie du dort heißt, zum Beispiel „Papa anrufen“, legst du in der Übersicht des PCs unter „Wer benutzt diesen PC?“ fest\n"
      "• Der andere PC braucht Fedora. Das kleine Programm dafür kommt von hier, dort musst du nichts installieren\n"
      "• Hört ihr euch doppelt, hilft das Paket gstreamer1-plugins-bad-free oder ein Kopfhörer\n\n"
      "Bild und Ton laufen nur über die SSH-Verbindung zwischen den beiden PCs, gespeichert wird nichts."),
@@ -268,7 +270,7 @@ EN = [
      "GNOME's orange sign is always lit on the other PC while you do, it cannot be turned off. A click on it stops the viewing.\n\n"
      "Control: at the top of the window you take over mouse and keyboard. The other PC always shows a notice meanwhile. "
      "Use the button with the dots instead of the Super key, which stays with you. Characters that the other PC's keyboard does not have do not arrive, for example ü on an English one.\n\n"
-     "Whether it can be declined there depends on who uses the PC. You choose that when setting up screen time or when you first take control, and change it in the “Time” tab or with the button with the people above the picture:\n\n"
+     "Whether it can be declined there depends on who uses the PC. You choose that when setting up screen time or when you first take control, and change it in the PC's Overview or with the button with the people above the picture:\n\n"
      "• Under 12: it starts at once and cannot be declined\n"
      "• 12 to 17: it asks. A no works twice a day, the third time it starts anyway\n"
      "• 18 and older: it asks, and a no counts\n\n"
@@ -276,6 +278,7 @@ EN = [
      "• Somebody has to be logged in, and the PC needs GNOME\n"
      "• If it has several screens, switch with the button at the top right\n"
      "• Full screen with F11, back and close with Esc\n\n"
+     "Files: drag them into this window, or click the button with the arrow. They land in the Downloads of the account logged in there. The button next to it gets a file from there. The other PC shows a notice each time, and adults are asked before you see their files.\n\n"
      "The pictures come over the SSH connection, nothing is stored."),
     ("Video call",
      "The receiver on the left of a PC's page calls that PC, and it is also in the window with the screen. On the other PC, the call fills the whole screen. "
@@ -283,7 +286,8 @@ EN = [
      "Whether it can be declined follows the same age tier as taking control. Under 12 the call opens at once, for teenagers after the second no or if nobody reacts. They can then already see and hear you, but you get nothing from there yet.\n\n"
      "• The top of the picture always says whether your camera and microphone are on. You can turn off each of them\n"
      "• Both sides can hang up, and then everything is off again. If the call opened without being accepted, only you hang up\n"
-     "• A child calls you with “Call parents” in its window. This works if screen time is set up there and FamilyTux is open on your PC\n"
+     "• They can call you from there, too, while FamilyTux is open on your PC: a child in its window if screen time is set up, adults after opening FamilyTux there\n"
+     "• What you are called there, such as “Call Dad”, is set in the PC's Overview under “Who uses this PC?”\n"
      "• The other PC needs Fedora. The small program for this comes from here, there is nothing to install there\n"
      "• If you hear yourselves twice, the package gstreamer1-plugins-bad-free or headphones help\n\n"
      "Picture and sound only travel over the SSH connection between the two PCs, nothing is stored."),

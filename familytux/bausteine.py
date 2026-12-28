@@ -29,6 +29,8 @@ progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
 .restzahl { font-size: 56px; font-weight: 800; }
 .saeule { background: var(--accent-bg-color); border-radius: 4px 4px 0 0; }
 .koppelcode { font-family: monospace; font-size: 40px; font-weight: 800; letter-spacing: 3px; }
+.ablage { background: alpha(var(--window-bg-color), .92); border: 3px dashed var(--accent-bg-color); }
+.vorschlag { padding: 4px 14px; min-height: 0; font-weight: normal; }
 .leiste { padding: 8px 12px; border-top: 1px solid alpha(currentColor, .15); }
 .werkzeugleiste { padding: 8px 6px; border-right: 1px solid alpha(currentColor, .12); background: var(--headerbar-bg-color); }
 .werkzeugleiste button { padding: 0; }
