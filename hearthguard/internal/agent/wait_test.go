@@ -70,14 +70,21 @@ func TestLogoutOnTime(t *testing.T) {
 	a.Now = func() time.Time { return clk.Now() }
 	a.Handle(want(clk, protocol.Desired{Rules: protocol.ChildRules{LimitSeconds: 1}}))
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	done := make(chan struct{})
+	defer func() { // Run may still be saving into the test's directory
+		cancel()
+		<-done
+	}()
 	go func() {
 		for ctx.Err() == nil {
 			time.Sleep(20 * time.Millisecond)
 			clk.Add(20 * time.Millisecond)
 		}
 	}()
-	go a.Run(ctx) // checks every 15 seconds otherwise
+	go func() {
+		a.Run(ctx) // checks every 15 seconds otherwise
+		close(done)
+	}()
 	for begin := time.Now(); sys.SessionActive(0); time.Sleep(20 * time.Millisecond) {
 		if time.Since(begin) > 6*time.Second {
 			t.Fatal("not logged out in time")
