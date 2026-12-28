@@ -37,6 +37,8 @@ def main():
     r = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True)
     da = [os.path.basename(p) for p in glob.glob(os.environ["XDG_RUNTIME_DIR"] + "/wayland-*") if not p.endswith(".lock")]
     heim = pwd.getpwuid(os.getuid()).pw_dir      # Von sudo kommt noch der Ordner von root mit.
+    for k in ("LC_ALL", "LC_MESSAGES", "LANGUAGE"):       # FamilyTux fragt PCs auf Englisch ab, das Fenster spricht die Sprache des Kindes.
+        os.environ.pop(k, None)
     os.environ |= {"LANG": sprache()} | umgebung(r.stdout, da) | {"HOME": heim}
     os.chdir(heim)
     from . import anruf
