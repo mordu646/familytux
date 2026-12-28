@@ -16,14 +16,18 @@ def _bus():
 
 class Anzeige:
     """Macht diesen PC im Heimnetz sichtbar, bis beenden() kommt."""
-    def __init__(self, name, port):
+    def __init__(self, name, port, einladung=""):
+        """einladung: kennzahl() der Einladung, mit der dieser PC sich meldet"""
+        zusatz = [f"einladung={einladung}".encode()] if einladung else []
         self.gruppe = None
         try:
             self.bus = _bus()
             self.gruppe, = self.bus.call_sync(*SERVER, "EntryGroupNew", None, None, 0, 3000, None).unpack()
-            for n in (name, f"{name} {secrets.token_hex(2)}"):      # der Name kann im Netz schon vergeben sein
+            neu = f"{name} {secrets.token_hex(2)}"
+            # Der Name kann im Netz schon vergeben sein. Mit Einladung immer ein neuer, sonst übersieht Avahi eine zweite Anmeldung kurz nach der ersten.
+            for n in (neu,) if einladung else (name, neu):
                 try:
-                    self._rufen("AddService", GLib.Variant("(iiussssqaay)", (-1, -1, 0, n, ART, "", "", port, [])))
+                    self._rufen("AddService", GLib.Variant("(iiussssqaay)", (-1, -1, 0, n, ART, "", "", port, zusatz)))
                     break
                 except GLib.Error:
                     continue
@@ -44,8 +48,12 @@ class Anzeige:
 
 
 class Suche:
-    """gefunden(name, host, ip, port) und weg(name) kommen im Hauptprogramm an."""
-    def __init__(self, gefunden, weg):
+    """gefunden(name, host, ip, port) und weg(name) kommen im Hauptprogramm an.
+
+    Eingeladene PCs meldet nur eingeladen(kennzahl, host, ip, port), sie zeigen ja keinen Code.
+    """
+    def __init__(self, gefunden, weg, eingeladen=lambda *_: None):
+        self.eingeladen = eingeladen
         self.gefunden, self.weg, self.pfad, self.abo, self.frueh = gefunden, weg, None, 0, []
         try:
             self.bus = _bus()
@@ -79,7 +87,12 @@ class Suche:
         except GLib.Error:
             return
         if self.abo:
-            self.gefunden(w[2], w[5], w[7], w[8])
+            zusatz = [bytes(z).decode(errors="replace").partition("=") for z in w[9]]
+            kennung = next((wert for name, _, wert in zusatz if name == "einladung"), "")
+            if kennung:
+                self.eingeladen(kennung, w[5], w[7], w[8])
+            else:
+                self.gefunden(w[2], w[5], w[7], w[8])
 
     def beenden(self):
         if self.abo:

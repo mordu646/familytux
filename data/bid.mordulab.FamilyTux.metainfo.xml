@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.8.0" date="2026-12-28">
+      <description>
+        <p>Invite a PC: FamilyTux makes an install file that belongs to you. After installing it, both PCs show the same number and you confirm it.</p>
+        <p xml:lang="de">Einen PC einladen: FamilyTux macht dir eine Installationsdatei, die genau zu dir gehört. Nach dem Installieren zeigen beide PCs dieselbe Zahl, und du bestätigst sie.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-27">
       <description>
         <p>Set up a child's PC in one go: after pairing, FamilyTux offers to create an account for the child and to limit the screen time.</p>

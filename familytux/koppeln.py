@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from .i18n import tr
+from .verbindung import Server
 
 PORT = 47147
 ZEICHEN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"    # ohne I, O, 0 und 1, die verwechselt man
@@ -227,3 +228,12 @@ def bekannt_machen(adresse, port, hostschluessel, datei=None):
     alt = datei.read_text() if datei.exists() else ""
     with open(os.open(datei, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "w") as f:
         f.write(("\n" if alt and not alt.endswith("\n") else "") + "".join(f"{wer} {k}\n" for k in hostschluessel))
+
+
+def eintragen(name, gruppe, host, a):
+    """Macht aus den geprüften Angaben eines gekoppelten PCs einen Eintrag für die Übersicht."""
+    adresse = beste_adresse(host, a["adresse"])
+    bekannt_machen(adresse, a["ssh_port"], a["hostschluessel"])
+    s = Server(name, adresse, a["benutzer"], 0 if a["ssh_port"] == 22 else a["ssh_port"], str(SCHLUESSEL), gruppe)
+    s.pruefen()
+    return s

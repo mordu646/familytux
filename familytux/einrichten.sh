@@ -61,4 +61,5 @@ printf '%s familytux\n' "$schluessel" | runuser -u "$wer" -- sh -c '
     [ -z "$(tail -c1 authorized_keys)" ] || echo >> authorized_keys
     printf "%s\n" "$z" >> authorized_keys' sh "$heim" >/dev/null 2>&1 || { zurueck; ende schluessel; }
 command -v restorecon >/dev/null && restorecon -R "$heim/.ssh" >/dev/null 2>&1
+rm -f /etc/familytux/einladung.json     # eine Einladung gilt nur einmal
 echo "@@fertig"

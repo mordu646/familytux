@@ -29,12 +29,15 @@ def _knopf(titel, tun):
 
 # --- Adminplatz ---
 class Koppeldialog(Adw.Dialog):
-    def __init__(self, dazu, von_hand, demo=False):
-        """dazu(Server) übernimmt den gekoppelten PC, von_hand() öffnet das Formular ohne Code"""
+    def __init__(self, dazu, von_hand, einladen, demo=False):
+        """dazu(Server) übernimmt den gekoppelten PC, von_hand() öffnet das Formular ohne Code, einladen() macht eine Installationsdatei"""
         super().__init__(title=tr("PC hinzufügen"), content_width=480, content_height=660)
         self.dazu, self.demo = dazu, demo
         self.funde, self.auswahl, self.laeuft = {}, None, False     # Name: (Host, IP, Port, Zeile, Haken)
         seite = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(description=tr("Am einfachsten: eine Installationsdatei, die genau zu dir gehört. Der andere PC braucht nur einen Doppelklick."))
+        g.add(_knopf(tr("Neuen PC einladen …"), lambda: (self.close(), einladen())))
+        seite.add(g)
         seite.add(self._schritte())
 
         self.netz = Adw.PreferencesGroup(title=tr("PCs in deinem Netz"))
@@ -87,9 +90,9 @@ class Koppeldialog(Adw.Dialog):
         self.connect("closed", lambda _d: self.suche and self.suche.beenden())
 
     def _schritte(self):
-        g = Adw.PreferencesGroup(title=tr("Am anderen PC"))
+        g = Adw.PreferencesGroup(title=tr("Oder mit einem Code"), description=tr("Wenn FamilyTux am anderen PC schon installiert ist:"))
         for i, (titel, dazu) in enumerate((
-                (tr("FamilyTux installieren und öffnen"), ""),
+                (tr("FamilyTux dort öffnen"), ""),
                 (tr("Auf „Diesen PC betreuen lassen“ klicken"), tr("Das steht auch links unten in den Einstellungen.")),
                 (tr("Den Code hier eintippen"), "")), 1):
             z = Adw.ActionRow(title=titel, subtitle=dazu)
@@ -146,11 +149,7 @@ class Koppeldialog(Adw.Dialog):
                 time.sleep(2)
                 return Server(name, host or ziel, "familie", 0, "", gruppe)
             a = koppeln.koppeln(ziel, port, code, koppeln.eigener_schluessel(), GLib.get_host_name())
-            adresse = koppeln.beste_adresse(host, a["adresse"])
-            koppeln.bekannt_machen(adresse, a["ssh_port"], a["hostschluessel"])
-            s = Server(name, adresse, a["benutzer"], 0 if a["ssh_port"] == 22 else a["ssh_port"], str(koppeln.SCHLUESSEL), gruppe)
-            s.pruefen()
-            return s
+            return koppeln.eintragen(name, gruppe, host, a)
 
         def fertig(server, fehler):
             self._beschaeftigt(False)
@@ -258,10 +257,14 @@ class Betreutdialog(Adw.Dialog):
             liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
             liste.append(wahl)
             box.append(liste)
-        box.append(_knopf(tr("Code anzeigen"), lambda: self._vorbereiten(self.konten[wahl.get_selected()])))
-        self._status("system-users-symbolic", tr("Diesen PC betreuen lassen"),
-                     tr("Wer den Code eingibt, kann diesen PC danach aus der Ferne pflegen: Updates, Software, Neustart und Sicherungen. "
-                        "Gib ihn also nur jemandem, dem du vertraust."), box)
+        titel, knopf, inhalt = self._erklaerung()
+        box.append(_knopf(knopf, lambda: self._vorbereiten(self.konten[wahl.get_selected()])))
+        self._status("system-users-symbolic", titel, inhalt, box)
+
+    def _erklaerung(self):
+        return tr("Diesen PC betreuen lassen"), tr("Code anzeigen"), tr(
+            "Wer den Code eingibt, kann diesen PC danach aus der Ferne pflegen: Updates, Software, Neustart und Sicherungen. "
+            "Gib ihn also nur jemandem, dem du vertraust.")
 
     def _vorbereiten(self, konto):
         self._status("system-users-symbolic", tr("Einen Moment …"), tr("Gleich fragt der PC nach dem Passwort eines Administrators."),

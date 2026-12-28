@@ -10,12 +10,12 @@ DE = [
      "dieses Geräts. Auf den PCs läuft dafür kein eigener Dienst.\n\n"
      "Gedacht ist es für Fedora, Debian und Ubuntu. Überwacht wird nur, solange die App läuft."),
     ("Schnellstart",
-     "1. Auf dem anderen PC FamilyTux installieren, öffnen und auf „Diesen PC betreuen lassen“ klicken. Er fragt nach dem Passwort "
-     "eines Administrators und zeigt dann einen Code\n"
-     "2. Hier in FamilyTux auf + klicken (Strg+N), den PC auswählen und den Code eintippen\n"
+     "1. Hier in FamilyTux auf + klicken (Strg+N), dann auf „Neuen PC einladen …“, und die Installationsdatei speichern\n"
+     "2. Auf dem anderen PC installieren, FamilyTux öffnen, auf „Koppeln“ klicken und hier die Zahl bestätigen\n"
      "3. Karte anklicken: Details, Updates, Software und Dienste\n\n"
-     "Beide PCs müssen dafür im selben Netz sein. Der Code gilt zehn Minuten und nur einmal. FamilyTux schaltet auf dem anderen PC SSH ein "
+     "Beide PCs müssen dafür im selben Netz sein. FamilyTux schaltet auf dem anderen PC SSH ein "
      "und hinterlegt dort einen eigenen Schlüssel dieses Geräts.\n\n"
+     "Ist FamilyTux am anderen PC schon installiert, geht es auch per Code: dort auf „Diesen PC betreuen lassen“ klicken und den Code hier eintippen. Er gilt zehn Minuten und nur einmal.\n\n"
      "Server und PCs mit eigenem SSH-Zugang trägst du über „Ohne Code eintragen …“ ein."),
     ("Übersicht lesen",
      "• Grüner Punkt: Der PC antwortet\n"
@@ -57,6 +57,13 @@ DE = [
      "Ab drei Wochen vor dem Ablauf warnt es. Let's Encrypt erneuert normalerweise schon 30 Tage vorher, "
      "eine Warnung heißt also: Die Erneuerung klappt nicht.\n\n"
      "Liefert ein Webserver mehrere Seiten aus, siehst du nur das Standardzertifikat."),
+    ("Einen PC einladen",
+     "Mit „Neuen PC einladen …“ (über + oder Strg+N) macht dir FamilyTux eine Installationsdatei für genau einen PC. "
+     "Dort installieren, FamilyTux öffnen, auf „Koppeln“ klicken und hier bestätigen, dass beide dieselbe Zahl zeigen.\n\n"
+     "• Beide PCs müssen im selben Netz sein, und FamilyTux muss auf beiden laufen\n"
+     "• Die Datei gilt sieben Tage und nur einmal. Zurückziehen kannst du sie im selben Fenster\n"
+     "• Sind die Zahlen verschieden, sag Nein: Dann ist es nicht der eingeladene PC\n"
+     "• Ein Geheimnis steht nicht in der Datei, sie darf also ruhig auf einem USB-Stick liegen"),
     ("Verlauf und Benachrichtigungen",
      "Die Kurven reichen bis zu 30 Tage zurück. Aufgezeichnet wird auf diesem Gerät und nur, solange FamilyTux läuft.\n\n"
      "FamilyTux meldet sich, wenn ein PC verschwindet, ein Dienst ausfällt, der Speicher zu 90 % voll ist oder ein "
@@ -120,13 +127,14 @@ DE = [
      "• Grafikfehler: mit GSK_RENDERER=cairo starten"),
     ("Dateien und Pfade",
      "~/.config/familytux/server.json – Geräteliste\n"
+     "~/.config/familytux/einladungen.json – offene Einladungen\n"
      "~/.config/familytux/nachholen.json – PCs mit vorgemerkten Updates\n"
      "~/.config/familytux/zeiten.json – Regeln und gezählte Bildschirmzeit\n"
      "~/.config/familytux/einstellungen.json – Sprache, Darstellung und Größe der Leiste\n"
      "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
      "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
      "~/.local/state/familytux/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
-     "~/.ssh/familytux – der Schlüssel für PCs, die per Code gekoppelt sind, geheim halten\n"
+     "~/.ssh/familytux – der Schlüssel für gekoppelte PCs, geheim halten\n"
      "~/.ssh/ – deine anderen Schlüssel, FamilyTux überlässt sie ganz dem ssh-Programm"),
 ]
 
@@ -136,12 +144,12 @@ EN = [
      "No extra service runs on the PCs.\n\n"
      "It is made for Fedora, Debian and Ubuntu. Monitoring only happens while the app is running."),
     ("Quick start",
-     "1. On the other PC, install and open FamilyTux and click “Have this PC looked after”. It asks for an administrator's password "
-     "and then shows a code\n"
-     "2. Here in FamilyTux, click + (Ctrl+N), choose the PC and type the code\n"
+     "1. Here in FamilyTux, click + (Ctrl+N), then “Invite a new PC …”, and save the install file\n"
+     "2. Install it on the other PC, open FamilyTux, click “Pair” and confirm the number here\n"
      "3. Click its card: details, updates, software and services\n\n"
-     "Both PCs have to be on the same network. The code is valid for ten minutes and only once. FamilyTux turns on SSH on the other PC "
+     "Both PCs have to be on the same network. FamilyTux turns on SSH on the other PC "
      "and stores a key of this device there.\n\n"
+     "If FamilyTux is already installed on the other PC, a code works too: click “Have this PC looked after” there and type the code here. It is valid for ten minutes and only once.\n\n"
      "Servers and PCs with their own SSH access go in through “Add without a code …”."),
     ("Reading the overview",
      "• Green dot: the PC answers\n"
@@ -184,6 +192,13 @@ EN = [
      "It warns from three weeks before expiry. Let's Encrypt normally renews 30 days ahead, "
      "so a warning means that the renewal is not working.\n\n"
      "If a web server hosts several sites, you only see the default certificate."),
+    ("Inviting a PC",
+     "“Invite a new PC …” (through + or Ctrl+N) makes an install file for exactly one PC. "
+     "Install it there, open FamilyTux, click “Pair” and confirm here that both show the same number.\n\n"
+     "• Both PCs have to be on the same network, and FamilyTux has to run on both\n"
+     "• The file is valid for seven days and only once. You can withdraw it in the same window\n"
+     "• If the numbers differ, say no: then it is not the invited PC\n"
+     "• The file contains no secret, so it may well sit on a USB stick"),
     ("History and notifications",
      "The charts go back up to 30 days. Values are recorded on this device and only while FamilyTux is running.\n\n"
      "FamilyTux notifies you when a PC disappears, a service fails, storage is 90 % full or a certificate is expiring. "
@@ -248,13 +263,14 @@ EN = [
      "• Rendering glitches: start with GSK_RENDERER=cairo"),
     ("Files and paths",
      "~/.config/familytux/server.json – PC list\n"
+     "~/.config/familytux/einladungen.json – open invitations\n"
      "~/.config/familytux/nachholen.json – PCs with scheduled updates\n"
      "~/.config/familytux/zeiten.json – rules and counted screen time\n"
      "~/.config/familytux/einstellungen.json – language, appearance and toolbar size\n"
      "~/.config/familytux/sicherung.json – backup folders and destination\n"
      "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"
      "~/.local/state/familytux/verlauf.db – history of readings, 90 days at most\n"
-     "~/.ssh/familytux – the key for PCs paired by code, keep it secret\n"
+     "~/.ssh/familytux – the key for paired PCs, keep it secret\n"
      "~/.ssh/ – your other keys, FamilyTux leaves them entirely to the ssh program"),
 ]
 

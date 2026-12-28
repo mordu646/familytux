@@ -2,8 +2,10 @@
 
 What changed for users, newest version first.
 
-## Unreleased
+## 0.8.0 – 2026-12-28
 
+- Invite a PC: FamilyTux makes an install file that belongs to you. After installing it on the other PC, both show the same number and you confirm it, as with Bluetooth.
+- An invitation is valid for seven days and only once, contains no secret and can be withdrawn.
 - Pairing also works on PCs where FamilyTux was installed with `install.sh`. A helper script was missing there.
 - `uninstall.sh` also removes the screen time service that `install.sh` built.
 

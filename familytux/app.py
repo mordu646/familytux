@@ -16,6 +16,10 @@ from .archiv import Archiv, DemoArchiv  # noqa: E402
 from .demo import SERVER, Demo, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
 from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
+from .einladung import Anfrage, Einladungen, am_pc  # noqa: E402
+from .einladungsdialog import Eingeladen, Einladungsdialog, zahl_fragen  # noqa: E402
+from .netzsuche import Suche  # noqa: E402
+from .verbindung import Server  # noqa: E402
 from .melder import Melder  # noqa: E402
 from .sammeldialog import Sammeldialog  # noqa: E402
 from .hintergrund import Hintergrundleiste  # noqa: E402
@@ -44,6 +48,8 @@ class Fenster(Adw.ApplicationWindow):
         self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
         self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=koppeln.eigener_schluessel)
+        self.einladungen = Einladungen(None) if demo else Einladungen()
+        self._einladungssuche, self._koppelt, self._naechste = None, False, {}
         self._zeit_wann, self._fragen_da = {}, {}       # Beobachter: nächster Abgleich, (Zeitpunkt, Hinweis) einer offenen Frage
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
@@ -123,6 +129,18 @@ class Fenster(Adw.ApplicationWindow):
         self.nav.connect("notify::visible-page", lambda *_: self._werkzeuge_zeigen())
         self._werkzeuge_zeigen()
         self.set_default_size(1060, self._hoechstens(max(760, self.werkzeuge.hoehe())))
+        self.einladungen_suchen()
+        if self._eingeladen_von():
+            GLib.idle_add(self.betreuen_lassen)
+
+    def _eingeladen_von(self):
+        """Die Einladung, mit der FamilyTux auf diesen PC kam. Die eigene zählt nicht, falls jemand die Datei am Adminplatz öffnet."""
+        e = None if self.ssh.demo else am_pc()
+        return e if e and not (koppeln.SCHLUESSEL.exists() and koppeln.eigener_schluessel() == e["schluessel"]) else None
+
+    def betreuen_lassen(self):
+        e = self._eingeladen_von()
+        (Eingeladen(e) if e else Betreutdialog(self.ssh.demo)).present(self)
 
     def _hoechstens(self, hoehe):
         """Nicht höher als der Bildschirm, auf dem das Fenster steht. Vor dem Öffnen zählt der kleinste."""
@@ -255,7 +273,7 @@ class Fenster(Adw.ApplicationWindow):
     # --- Menü ---
     def _aktionen(self):
         for name, tun in (
-                ("neu", self.hinzufuegen), ("betreut", lambda: Betreutdialog(self.ssh.demo).present(self)), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
+                ("neu", self.hinzufuegen), ("betreut", self.betreuen_lassen), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
                 ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
                 ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten)):
@@ -494,7 +512,8 @@ class Fenster(Adw.ApplicationWindow):
             self.nachholliste.behalten([b.server for b in self.beobachter])
         self._karten_bauen()
 
-    def hinzufuegen(self):
+    def _dazu(self):
+        """Übernimmt einen frisch gekoppelten PC."""
         def dazu(s):
             alt = next((b for b in self.beobachter if b.server.adresse == s.adresse), None)
             if alt:         # neu gekoppelt, der bisherige Eintrag bekommt den neuen Zugang
@@ -509,7 +528,78 @@ class Fenster(Adw.ApplicationWindow):
             if not self.zeiten.plan(s):
                 self._fragen(tr("Ist „{}“ ein Kinder-PC?").format(s.name), tr("Dann legst du jetzt gleich fest, wie lange dein Kind am Tag daran darf. "
                              "Das geht auch später im Reiter „Zeit“."), tr("Ja, einrichten"), lambda: self._kinder_pc(s), nein_text=tr("Nein"))
-        Koppeldialog(dazu, lambda: self.bearbeiten(None), self.ssh.demo).present(self)
+        return dazu
+
+    def hinzufuegen(self):
+        Koppeldialog(self._dazu(), lambda: self.bearbeiten(None), lambda: Einladungsdialog(self).present(self), self.ssh.demo).present(self)
+
+    # --- Einladungen ---
+    def einladungen_suchen(self):
+        """Hält im Netz Ausschau, solange eine Einladung offen ist. Das macht Avahi, FamilyTux selbst wartet nur."""
+        if self._einladungssuche:
+            self._einladungssuche.beenden()
+            self._einladungssuche = None
+        offen = self.einladungen.offen()
+        if self.ssh.demo and offen:
+            GLib.timeout_add(6000, lambda: self._zahl_zeigen(next(iter(offen)), "laptop.local", None) and False)
+        elif offen:
+            self._einladungssuche = Suche(lambda *_: None, lambda _n: None, self._eingeladener)
+
+    def _eingeladener(self, kennung, host, ip, port):
+        nummer = self.einladungen.zu(kennung)
+        if not nummer or ":" in ip:
+            return
+        if self._koppelt:       # eine Frage nach der anderen
+            self._naechste[kennung] = (host, ip, port)
+            return
+        self._koppelt = True
+
+        def da(anfrage, fehler):
+            if fehler:
+                self.melden(str(fehler))
+                self._koppeln_frei()
+            else:
+                self._zahl_zeigen(nummer, host, anfrage)
+        im_hintergrund(lambda: Anfrage(ip, port, nummer, koppeln.eigener_schluessel()), da)
+
+    def _koppeln_frei(self):
+        self._koppelt = False
+        if self._naechste:
+            kennung = next(iter(self._naechste))
+            self._eingeladener(kennung, *self._naechste.pop(kennung))
+
+    def _zahl_zeigen(self, nummer, host, anfrage):
+        e = self.einladungen.offen().get(nummer)
+        if not e:       # gerade zurückgezogen
+            self._koppeln_frei()
+            return
+        titel = tr("„{}“ möchte sich koppeln").format(e["name"])
+        self._benachrichtigen("einladung", titel, tr("Vergleiche die Zahl in FamilyTux."))
+
+        def antwort(ja):
+            self.get_application().withdraw_notification("einladung")
+            if not ja:
+                if anfrage:
+                    im_hintergrund(anfrage.nein, lambda *_: None)
+                self._koppeln_frei()
+                return
+            im_hintergrund(arbeit, fertig)
+
+        def arbeit():
+            if not anfrage:
+                return Server(e["name"], host, "familie", 0, "", e["gruppe"])
+            return koppeln.eintragen(e["name"], e["gruppe"], host, anfrage.ja())
+
+        def fertig(server, fehler):
+            if fehler:
+                self.melden(str(fehler))
+            else:
+                self.einladungen.weg(nummer)
+                self._dazu()(server)
+                self.einladungen_suchen()
+            self._koppeln_frei()
+        zahl_fragen(self, e["name"], anfrage.zahl if anfrage else "274815", antwort)
+        self.present()
 
     def _kinder_pc(self, server):
         for b in self.beobachter:

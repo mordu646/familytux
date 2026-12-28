@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.7.0
+Version:        0.8.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -20,6 +20,7 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  appstream
 BuildRequires:  gnupg2
 BuildRequires:  tar
+BuildRequires:  rpm-build
 
 Requires:       python3 >= 3.11
 Requires:       python3-gobject
@@ -31,6 +32,8 @@ Requires:       openssh-clients
 # Pairing by code: a PC that is to be looked after turns on its SSH server
 Requires:       polkit
 Recommends:     openssh-server
+# Invitations: builds the install file for another PC
+Recommends:     rpm-build
 Recommends:     avahi
 # Viewing the screen of this PC (already part of Fedora Workstation)
 Recommends:     pipewire-gstreamer
@@ -49,7 +52,8 @@ FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place:
 health, updates, software, clean-up, restarts and backups, on one PC or on many
 at once. It works over plain SSH, no extra service runs on the other PCs.
 Only screen time for children puts the small Hearthguard service on their PC.
-A short code pairs two PCs without a terminal.
+An install file made for one PC, or a short code, pairs two PCs without a
+terminal.
 
 %prep
 %autosetup
@@ -100,6 +104,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.8.0-1
+- Invite a PC with its own install file and confirm the same number on both
+
 * Sun Dec 27 2026 mordu <mordu646@users.noreply.github.com> - 0.7.0-1
 - Set up a child's PC in one go: pair, create the account, limit screen time
 
