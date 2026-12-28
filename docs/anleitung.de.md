@@ -128,7 +128,7 @@ Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nu
 
 **Dateien schicken und holen:** Zieh eine Datei von deinem PC in das Fenster mit dem Bildschirm und lass sie los. Oder klick oben auf den Knopf mit dem Pfeil. Sie liegt dann dort in den **Downloads**. Ein ganzer Ordner geht nicht am Stück: Klick ihn vorher mit rechts an und wähl **Komprimieren**. Mit dem Knopf daneben holst du eine Datei von dort in deine Downloads. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden vorher gefragt, ob du ihre Dateien sehen darfst.
 
-![Eine Datei holen: der Ordner am anderen PC](screenshots/de/files.png)
+<img src="screenshots/de/files.png" width="420" alt="Eine Datei holen: der Ordner am anderen PC">
 
 **Angerufen werden:** Auch Erwachsene können dich anrufen. Sie öffnen dort FamilyTux und klicken auf **Enkel anrufen**, oder wie du dort heißt.
 

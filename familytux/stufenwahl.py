@@ -11,6 +11,12 @@ class Stufenzeile(Adw.ComboRow):
     """Wie alt ist das Kind? Darunter steht, was die Wahl bedeutet."""
     def __init__(self, stufe=""):
         super().__init__(title=tr("Wie alt ist das Kind?"), model=Gtk.StringList.new([steuern.name(s) for s in steuern.STUFEN]), subtitle_lines=0)
+        # Neben der langen Erklärung würde GNOME die Auswahl sonst auf „Unt…“ kürzen.
+        ganz = Gtk.SignalListItemFactory()
+        ganz.connect("setup", lambda _f, i: i.set_child(Gtk.Label(xalign=1)))
+        ganz.connect("bind", lambda _f, i: i.get_child().set_label(i.get_item().get_string()))
+        self.set_list_factory(self.get_factory())
+        self.set_factory(ganz)
         self.connect("notify::selected", lambda *_: self._zeigen())
         # Leer, solange niemand gewählt hat
         self.set_selected(steuern.STUFEN.index(stufe) if stufe else Gtk.INVALID_LIST_POSITION)

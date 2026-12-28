@@ -128,7 +128,7 @@ If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for t
 
 **Sending and getting files:** drag a file from your PC into the window with the screen and drop it. Or click the button with the arrow at the top. It is then in the **Downloads** there. A whole folder cannot be sent as it is: right-click it first and choose **Compress**. The button next to it gets a file from there into your Downloads. The other PC shows a notice each time, and adults are asked first whether you may see their files.
 
-![Getting a file: the folder on the other PC](screenshots/files.png)
+<img src="screenshots/files.png" width="420" alt="Getting a file: the folder on the other PC">
 
 **Being called:** adults can call you, too. They open FamilyTux there and click **Call Grandson**, or whatever you are called there.
 
