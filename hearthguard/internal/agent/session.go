@@ -48,6 +48,8 @@ type SessionStatus struct {
 	PinFrom *time.Time `json:"pin_from,omitempty"`
 	// Logout: the time is up, the session ends then unless the PIN is typed.
 	Logout *time.Time `json:"logout,omitempty"`
+	// Call: the child's own call and the answer to it.
+	Call *protocol.Call `json:"call,omitempty"`
 }
 
 // SessionRequest: minutes the child asks for (0 = only show the state).
@@ -55,6 +57,8 @@ type SessionRequest struct {
 	Ask int `json:"ask"`
 	// Pin typed by a parent: 15 more minutes if it is right.
 	Pin string `json:"pin,omitempty"`
+	// Call: "start" rings at the main PC, "stop" gives up.
+	Call string `json:"call,omitempty"`
 	// Wait, Rev: like in protocol.Request.
 	Wait int    `json:"wait,omitempty"`
 	Rev  string `json:"rev,omitempty"`
@@ -127,6 +131,10 @@ func (a *Agent) HandleSession(req SessionRequest) (st SessionStatus) {
 	local := a.clock(now)
 	today := protocol.Day(local)
 	st = SessionStatus{Rules: a.restricted() && !a.st.Rules.Office}
+	if req.Call != "" {
+		a.sessionCall(req.Call, now)
+	}
+	st.Call = a.currentCall(now)
 	defer func() { a.announce(); st.Rev = a.rev }()
 	if !st.Rules {
 		return st

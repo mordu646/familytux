@@ -1,4 +1,5 @@
 """Fenster und Aktionen."""
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -32,6 +33,7 @@ from .waechter import Beobachter, im_hintergrund  # noqa: E402
 from .kinderapps import Kinderapps  # noqa: E402
 from .betreutfenster import Betreutfenster  # noqa: E402
 from .kindfenster import Kindfenster  # noqa: E402
+from .anruffenster import Anruffenster, mein_name  # noqa: E402
 from .zeiten import DIENST, Zeiten  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
@@ -55,6 +57,7 @@ class Fenster(Adw.ApplicationWindow):
         self.einladungen = Einladungen(None) if demo else Einladungen()
         self._einladungssuche, self._koppelt, self._naechste = None, False, {}
         self._wartet, self._erneuert = set(), set()     # Beobachter: Anfrage läuft, Dienst schon erneuert
+        self._anrufe, self._geklingelt = {}, set()      # Beobachter: offenes Fenster, schon gemeldete Anrufe
         self._zeit_wann, self._fragen_da = {}, {}       # Beobachter: nächster Abgleich, (Zeitpunkt, Hinweis) einer offenen Frage
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
@@ -790,6 +793,7 @@ class Fenster(Adw.ApplicationWindow):
             b.zeitfehler = str(fehler) if fehler else ""
             self._zeit_frage(b)
             if b in self.beobachter:
+                self._anruf_annehmen(b)
                 b.emit("neu")
                 if not fehler:
                     self._dienst_erneuern(b)
@@ -852,6 +856,55 @@ class Fenster(Adw.ApplicationWindow):
             self.hinweise.add_toast(hinweis)
             ziel = GLib.Variant("(ss)", (b.server.name, neu))
             self._benachrichtigen("zeitfrage-" + b.server.name, titel, b.server.name, ((tr("Ja"), "app.zeit-ja", ziel), (tr("Nein"), "app.zeit-nein", ziel)))
+
+    # --- Videoanruf ---
+    def _anruf_offen(self, b):
+        f = self._anrufe.get(b)
+        if f and f.get_visible() and not f.fertig:
+            f.present()
+            return True
+        return False
+
+    def _anruf_verbinden(self, b, art):
+        def verbinden(f):
+            def da(p, fehler):
+                if fehler:
+                    f.beendet("abgerissen")
+                    return
+
+                def danach():
+                    try:
+                        p.wait(1)
+                    except subprocess.TimeoutExpired:
+                        p.terminate()
+                        p.wait()
+                f.stecken(p.stdout, p.stdin, danach=danach)
+            im_hintergrund(lambda: self.ssh.anruf(b.server, art, mein_name()), da)
+        return verbinden
+
+    def _anruffenster(self, b, art, verbinden, abgelehnt=None):
+        f = self._anrufe[b] = Anruffenster(self.get_application(), b.server.name, art, verbinden, abgelehnt,
+                                           **({"medien": self.ssh.medien} if self.ssh.demo else {}))
+        f.present()
+
+    def anrufen(self, b):
+        if not self._anruf_offen(b):
+            self.mit_rechten([b], lambda _gut: self._anruffenster(b, "raus", self._anruf_verbinden(b, "klingeln")))
+
+    def _anruf_annehmen(self, b):
+        """Das Kind klingelt. Das Fenster kommt für jeden Anruf nur einmal."""
+        wann = self.zeiten.anruf(b.server)
+        f = self._anrufe.get(b)
+        if not wann and f and f.art == "rein":
+            f.beendet("verpasst")   # Das Kind hat wieder aufgelegt.
+        if not wann or wann in self._geklingelt or self._anruf_offen(b):
+            return
+        self._geklingelt.add(wann)
+        verbinden = self._anruf_verbinden(b, "rueckruf")
+
+        def antworten(ja, dann=lambda: None):
+            im_hintergrund(lambda: self.zeiten.anruf_antworten(b.server, wann, ja), lambda _r, _f: dann())
+        self._anruffenster(b, "rein", lambda f: antworten(True, lambda: verbinden(f)), lambda: antworten(False))
 
     def _zeit_vergessen(self, b):
         self._zeit_wann.pop(b, None)

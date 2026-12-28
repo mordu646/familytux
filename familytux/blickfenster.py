@@ -37,7 +37,7 @@ def hinweis():
 class Blickfenster(Adw.Window):
     def __init__(self, fenster, b):
         super().__init__(title=tr("Blick auf {}").format(b.server.name), default_width=1000, default_height=640, application=fenster.get_application())
-        self.set_size_request(360, 300)
+        self.set_size_request(620, 400)
         self.fenster, self.b, self.nummer, self.monitore = fenster, b, 0, 1
         self.blick, self.lauf, self.neu = None, 0, None
         self.steuern, self.unten, self.rad = False, {}, [0, 0]      # unten: was gerade gedrückt ist
@@ -62,6 +62,9 @@ class Blickfenster(Adw.Window):
         kopf = Adw.HeaderBar(title_widget=self.titel)
         kopf.pack_start(self.steuerknopf)
         kopf.pack_start(self.suche)
+        anrufen = Gtk.Button(icon_name="call-start-symbolic", tooltip_text=tr("Videoanruf starten"))
+        anrufen.connect("clicked", lambda _k: fenster.anrufen(b))
+        kopf.pack_end(anrufen)
         kopf.pack_end(self.gross)
         kopf.pack_end(self.wechseln)
         self.ansicht = Adw.ToolbarView(content=self.stapel)

@@ -8,6 +8,8 @@ import time
 from collections import Counter
 from datetime import datetime, timedelta
 
+import cairo
+
 from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
@@ -109,7 +111,68 @@ while True:
 """
 
 
+ANRUF = """
+import json, struct, sys, time
+def raus(**z):
+    d = json.dumps(z).encode(); sys.stdout.buffer.write(struct.pack(">cI", b"J", len(d)) + d); sys.stdout.buffer.flush()
+raus(art="klingelt"); time.sleep(3); raus(art="annehmen"); raus(art="geraete", kamera=True, mikro=True)
+while sys.stdin.buffer.read(1):
+    pass
+"""
+
+
+class DemoMedien:
+    """Zwei gemalte Gesichter. In der Demo bleiben die echte Kamera und das echte Mikrofon aus."""
+    def __init__(self, _senden, fern, eigen, geaendert):
+        self.geaendert, self.kamera_da, self.mikro_da, self.kamera_an, self.mikro_an = geaendert, True, True, True, True
+        fern(640, 480, self._gesicht((.95, .75, .45), (.35, .2, .1), (.55, .78, .9)))
+        eigen(640, 480, self._gesicht((.85, .65, .5), (.15, .15, .2), (.75, .7, .6)))
+
+    @staticmethod
+    def _gesicht(haut, haar, wand):
+        f = cairo.ImageSurface(cairo.FORMAT_RGB24, 640, 480)
+        c = cairo.Context(f)
+
+        def rund(farbe, x, y, b, h, von=0, bis=2 * math.pi):
+            c.set_source_rgb(*reversed(farbe))      # Cairo legt Blau zuerst ab, GTK will Rot zuerst.
+            c.save()
+            c.translate(x, y)
+            c.scale(b, h)
+            c.arc(0, 0, 1, von, bis)
+            c.restore()
+            c.fill()
+        c.set_source_rgb(*reversed(wand))
+        c.paint()
+        rund((.25, .45, .7), 320, 500, 190, 130)
+        rund(haar, 320, 210, 125, 140)
+        rund(haut, 320, 240, 100, 120)
+        rund(haar, 320, 190, 112, 90, math.pi)
+        for x in (285, 355):
+            rund((.1, .1, .1), x, 235, 10, 13)
+        rund((.7, .2, .2), 320, 285, 38, 26, 0, math.pi)
+        f.flush()
+        return bytes(f.get_data())
+
+    def kamera(self, an):
+        self.kamera_an = an
+        self.geaendert()
+
+    def mikro(self, an):
+        self.mikro_an = an
+        self.geaendert()
+
+    def ganzes_bild(self):
+        pass
+
+    def empfangen(self, art, daten):
+        pass
+
+    def schliessen(self):
+        pass
+
+
 class Demo:
+    medien = DemoMedien
     demo = True
 
     def __init__(self):
@@ -291,6 +354,10 @@ class Demo:
         """Ein gemalter Bildschirm, auf dem sich etwas bewegt."""
         self._da(server)
         return subprocess.Popen([sys.executable, "-c", BLICK, str(nummer)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def anruf(self, server, art, name):
+        self._da(server)
+        return subprocess.Popen([sys.executable, "-c", ANRUF], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
     def terminal(self, server):
         raise Fehler(tr("In der Demo gibt es kein Terminal."))

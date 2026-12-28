@@ -26,7 +26,7 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
-DIENST = "0.9.0-familytux.3"      # die Version in hearthguard/, erst sie kennt die PIN
+DIENST = "0.9.0-familytux.4"      # die Version in hearthguard/, erst sie kennt den Anruf
 PIN_RUNDEN = 300_000
 WARTEN = 50             # Sekunden, so lange hält der Dienst eine Antwort zurück, wenn sich nichts ändert
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
@@ -247,6 +247,15 @@ class Zeiten:
         """None = doch nicht"""
         um = "" if minuten is None else (datetime.now().astimezone() + timedelta(minutes=minuten)).replace(microsecond=0).isoformat()
         return self.aendern(server, aus_um=um)
+
+    def anruf(self, server):
+        """Klingelt das Kind gerade? Die Uhrzeit, die den Anruf kennzeichnet, oder leer"""
+        return ((self.lage(server) or {}).get("call") or {}).get("at", "")
+
+    def anruf_antworten(self, server, wann, ja):
+        z = self.plan(server)
+        a = self.stand[z.geraet] = self._rufen(server, {"device_id": z.geraet, "answer_call": {"at": wann, "granted": ja}})
+        return a
 
     def antworten(self, server, ja):
         """Die Frage des Kindes nach mehr Zeit"""

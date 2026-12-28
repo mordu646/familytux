@@ -20,7 +20,7 @@ func (a *Agent) revision() string {
 		logout = a.logoutAt.Unix()
 	}
 	b, _ := json.Marshal([]any{a.st.Configured, a.st.Rules, a.st.Bonus, a.st.BlockedDay, a.st.Pin, a.st.Ask,
-		a.st.Locked, a.st.ShutdownAt, a.active, a.childAdm, a.off(), logout})
+		a.st.Locked, a.st.ShutdownAt, a.active, a.childAdm, a.off(), logout, a.call})
 	h := fnv.New64a()
 	h.Write(b)
 	return fmt.Sprintf("%016x", h.Sum64())

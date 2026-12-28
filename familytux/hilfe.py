@@ -105,12 +105,23 @@ DE = [
      "Das Zählen und Sperren übernimmt der Dienst von Hearthguard, den Woitzi geschrieben hat. Er läuft auf dem PC des Kindes auch ohne dein Gerät weiter. "
      "Die Namen der Spiele fragt FamilyTux beim Steam-Shop ab und schickt dafür nur die Nummer des Spiels."),
     ("Blick auf den Bildschirm",
-     "Das Auge links auf der Seite eines PCs zeigt dir seinen Bildschirm, nur zum Ansehen und nur, solange das Fenster offen ist. "
+     "Das Auge links auf der Seite eines PCs zeigt dir seinen Bildschirm, und zwar nur, solange das Fenster offen ist. "
      "Am anderen PC leuchtet dabei immer das orange Zeichen von GNOME, das lässt sich nicht abschalten. Ein Klick darauf beendet den Blick.\n\n"
+     "Steuern: Oben im Fenster übernimmst du Maus und Tastatur. Am anderen PC steht dann ein Hinweis, und „Beenden“ stoppt es dort sofort. "
+     "Den Knopf mit den Punkten brauchst du statt der Super-Taste, die bleibt bei dir. Zeichen, die es auf der Tastatur des anderen PCs nicht gibt, kommen nicht an, zum Beispiel ü bei einer englischen.\n\n"
      "• Es muss jemand angemeldet sein, und der PC braucht GNOME\n"
      "• Hat er mehrere Bildschirme, wechselst du mit dem Knopf oben rechts\n"
      "• Vollbild mit F11, zurück und schließen mit Esc\n\n"
      "Die Bilder kommen über die SSH-Verbindung, gespeichert wird nichts."),
+    ("Videoanruf",
+     "Der Hörer links auf der Seite eines PCs ruft dort an, im Fenster mit dem Bildschirm gibt es ihn auch. Am anderen PC klingelt es, und jemand nimmt an oder lehnt ab. "
+     "Kamera und Mikrofon bleiben auf beiden Seiten aus, bis angenommen wird.\n\n"
+     "• Oben im Bild steht immer, ob deine Kamera und dein Mikrofon an sind. Beides lässt sich einzeln ausschalten\n"
+     "• Auflegen können beide Seiten, danach ist alles wieder aus\n"
+     "• Ein Kind ruft dich mit „Eltern anrufen“ in seinem Fenster an. Das geht, wenn dort die Bildschirmzeit eingerichtet ist und FamilyTux bei dir offen ist\n"
+     "• Auf beiden PCs muss FamilyTux installiert sein, ab Version 0.11\n"
+     "• Hört ihr euch doppelt, hilft das Paket gstreamer1-plugins-bad-free oder ein Kopfhörer\n\n"
+     "Bild und Ton laufen nur über die SSH-Verbindung zwischen den beiden PCs, gespeichert wird nichts."),
     ("Rechte auf den PCs",
      "Gekoppelte PCs bekommen ein eigenes Konto namens familytux. Es hat kein Passwort, steht nicht im Anmeldebildschirm und lässt sich nur mit dem Schlüssel "
      "dieses Geräts benutzen. Damit darf es dort alles. Verschlüssle also dein Gerät und sperr den Bildschirm, wenn du weggehst. "
@@ -247,12 +258,23 @@ EN = [
      "Counting and locking is done by the Hearthguard service, written by Woitzi. It keeps running on the child's PC without your device. "
      "FamilyTux looks up the names of games in the Steam store and only sends the number of the game."),
     ("View the screen",
-     "The eye on the left of a PC's page shows you its screen, only for viewing and only as long as the window is open. "
+     "The eye on the left of a PC's page shows you its screen, but only as long as the window is open. "
      "GNOME's orange sign is always lit on the other PC while you do, it cannot be turned off. A click on it stops the viewing.\n\n"
+     "Control: at the top of the window you take over mouse and keyboard. The other PC then shows a notice, and “Stop” ends it there at once. "
+     "Use the button with the dots instead of the Super key, which stays with you. Characters that the other PC's keyboard does not have do not arrive, for example ü on an English one.\n\n"
      "• Somebody has to be logged in, and the PC needs GNOME\n"
      "• If it has several screens, switch with the button at the top right\n"
      "• Full screen with F11, back and close with Esc\n\n"
      "The pictures come over the SSH connection, nothing is stored."),
+    ("Video call",
+     "The receiver on the left of a PC's page calls that PC, and it is also in the window with the screen. The other PC rings, and somebody accepts or declines. "
+     "Camera and microphone stay off on both sides until the call is accepted.\n\n"
+     "• The top of the picture always says whether your camera and microphone are on. You can turn off each of them\n"
+     "• Both sides can hang up, and then everything is off again\n"
+     "• A child calls you with “Call parents” in its window. This works if screen time is set up there and FamilyTux is open on your PC\n"
+     "• FamilyTux has to be installed on both PCs, version 0.11 or later\n"
+     "• If you hear yourselves twice, the package gstreamer1-plugins-bad-free or headphones help\n\n"
+     "Picture and sound only travel over the SSH connection between the two PCs, nothing is stored."),
     ("Permissions on the PCs",
      "Paired PCs get an account of their own called familytux. It has no password, does not show up on the login screen and only works with this device's key. "
      "It may do anything there. So encrypt your device and lock its screen when you leave. "

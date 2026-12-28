@@ -1,4 +1,5 @@
 """Auf den Bildschirm eines anderen PCs schauen. Kein GTK, damit es sich testen lässt."""
+import contextlib
 import json
 import queue
 import threading
@@ -95,7 +96,9 @@ class Blick:
                 self.p.stdin.write(b"".join(json.dumps(x).encode() + b"\n" for x in alle or [("da",)]))
                 self.p.stdin.flush()
             except (OSError, ValueError):
-                return
+                break
+        with contextlib.suppress(OSError, ValueError):      # der Rest im Puffer hat keinen Empfänger mehr
+            self.p.stdin.close()
 
     def beenden(self):
         self.zu = True

@@ -15,6 +15,8 @@ Especially important are cases like these:
 - FamilyTux runs commands on a PC that you did not start
 - somebody on the network can get through pairing without knowing the code or without the number being confirmed
 - the screen of a PC can be viewed without the orange sign appearing there
+- a PC can be controlled without the notice appearing there
+- a camera or microphone turns on without somebody accepting the call or starting it
 - a child's account can change its rules, lift a lock or gain administrator rights through the screen time service
 - passwords, keys or cloud credentials are stored or sent unprotected
 

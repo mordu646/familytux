@@ -48,6 +48,8 @@ type Request struct {
 	// AnswerAsk: answer to Status.Ask (only with DeviceID). Extra time is sent as a bonus
 	// in Desired.
 	AnswerAsk *AskAnswer `json:"answer_ask,omitempty"`
+	// AnswerCall: answer to Status.Call (only with DeviceID, added by FamilyTux).
+	AnswerCall *AskAnswer `json:"answer_call,omitempty"`
 	// Wait: hold the answer back until something else than Rev applies, at most this many
 	// seconds (added by FamilyTux). So a question arrives at once, without asking all the time.
 	Wait int    `json:"wait,omitempty"`
@@ -62,6 +64,12 @@ type Ask struct {
 	At      time.Time `json:"at"` // also identifies the question
 	Minutes int       `json:"minutes"`
 	Answer  string    `json:"answer,omitempty"` // "yes", "no", empty = open
+}
+
+// Call: the child rings at the main PC (added by FamilyTux).
+type Call struct {
+	At     time.Time `json:"at"`               // also identifies the call
+	Answer string    `json:"answer,omitempty"` // "yes", "no", empty = ringing
 }
 
 type AskAnswer struct {
@@ -129,6 +137,8 @@ type Status struct {
 	Load *Load `json:"load,omitempty"`
 	// Ask: the child asks for more time and waits for an answer.
 	Ask *Ask `json:"ask,omitempty"`
+	// Call: the child is ringing right now.
+	Call *Call `json:"call,omitempty"`
 	// PinSet: a PIN has arrived. PinBonus: extra seconds per day given by PIN, on top of
 	// Desired.Bonus; PinUntil: the time window does not apply until then; PinUsed: the last
 	// extensions; PinWrong: wrong attempts since.

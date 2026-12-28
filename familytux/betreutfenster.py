@@ -32,6 +32,10 @@ def fuer_kinder():
                                                                                  "Danach meldet dich der Computer ab. Morgen hast du wieder neue Zeit."), None),
         ("screen-shared-symbolic", tr("Schaut mir jemand zu?"), tr("Nur wenn du oben rechts dieses orange Zeichen siehst. Dann schaut jemand kurz auf deinen Bildschirm, zum Beispiel um dir zu helfen. "
                                                                    "Klickst du darauf, ist der Blick vorbei."), orange),
+        ("input-mouse-symbolic", tr("Die Maus bewegt sich von allein"), tr("Dann hilft dir gerade jemand aus deiner Familie von einem anderen Computer aus. Oben steht dabei ein Hinweis. "
+                                                                           "Klickst du dort auf „Beenden“, hört es sofort auf."), None),
+        ("call-start-symbolic", tr("Wie rufe ich meine Eltern an?"), tr("Klick auf „Eltern anrufen“. Dann klingelt es auf ihrem Computer. Wenn sie annehmen, könnt ihr euch sehen und hören. "
+                                                                        "Rufen sie dich an, entscheidest du: Erst wenn du auf „Annehmen“ klickst, gehen Kamera und Mikrofon an."), None),
         ("system-software-install-symbolic", tr("Ich möchte ein neues Programm"), tr("Frag deine Eltern. Sie können es von ihrem Computer aus für dich installieren, du musst nichts tun."), None),
         ("dialog-question-symbolic", tr("Etwas klappt nicht"), tr("Du kannst hier nichts kaputt machen. Hol deine Eltern oder starte den Computer einmal neu."), None))
 
@@ -42,6 +46,8 @@ def fuer_grosse():
                                                          "Du musst dafür nichts tun und kannst den PC benutzen wie immer."), None),
         ("screen-shared-symbolic", tr("Schaut mir jemand zu?"), tr("Nur wenn oben rechts dieses orange Zeichen steht. Dann ist dein Bildschirm auf dem anderen PC zu sehen, zum Beispiel wenn du Hilfe brauchst. "
                                                                    "Ein Klick darauf beendet das sofort."), orange),
+        ("input-mouse-symbolic", tr("Kann jemand meinen PC steuern?"), tr("Ja, um dir zu helfen. Solange das so ist, steht oben ein Hinweis, und mit „Beenden“ ist dort sofort Schluss."), None),
+        ("call-start-symbolic", tr("Was passiert bei einem Videoanruf?"), tr("Es klingelt, und du entscheidest. Kamera und Mikrofon gehen erst an, wenn du auf „Annehmen“ klickst, und mit dem Auflegen wieder aus."), None),
         ("alarm-symbolic", tr("Für wen gilt die Bildschirmzeit?"), tr("Nur für das Konto des Kindes. Dein eigenes Konto hat keine Zeitgrenze. Meldet sich das Kind an, sieht es hier seine Restzeit."), None),
         ("software-update-available-symbolic", tr("Updates und neue Programme"), tr("Die kommen vom anderen PC aus. Selbst installieren kannst du trotzdem, mit dem Passwort eines Administrators."), None),
         ("channel-secure-symbolic", tr("Was hat sich auf diesem PC geändert?"), tr("Der Fernzugang (SSH) ist an, und es gibt ein eigenes Konto namens „familytux“. Es steht nicht im Anmeldebildschirm und hat kein Passwort, "

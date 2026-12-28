@@ -26,7 +26,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.9.0-familytux.3"
+const Version = "0.9.0-familytux.4"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often
@@ -106,8 +106,9 @@ type Agent struct {
 	lastBoot    string        // boot ID and uptime at the last tick
 	lastUp      time.Duration
 	active      bool
-	hadTime     bool      // time was left at the last check of this session
-	logoutAt    time.Time // the time is up, the session ends then (see waitForPin)
+	hadTime     bool           // time was left at the last check of this session
+	call        *protocol.Call // see call.go
+	logoutAt    time.Time      // the time is up, the session ends then (see waitForPin)
 	game        string
 	lockSure    bool            // the account lock has already been set/checked during this run
 	gamePID     int             // process ID of the last game found
@@ -338,6 +339,9 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 	if req.AnswerAsk != nil && req.DeviceID != "" {
 		a.answerAsk(req.AnswerAsk)
 	}
+	if req.AnswerCall != nil && req.DeviceID != "" {
+		a.answerCall(req.AnswerCall, now)
+	}
 	switch d := req.Desired; {
 	case a.st.Removing && !uninstall:
 		// is being removed right now
@@ -417,6 +421,7 @@ func (a *Agent) status(now time.Time) protocol.Status {
 		Totals: maps.Clone(a.st.Totals), GamesToday: maps.Clone(a.st.Games[protocol.Day(a.clock(now))]),
 		ShutdownAt: a.st.ShutdownAt, ShutdownDone: a.st.ShutdownDone,
 		Ask:    a.openAsk(now),
+		Call:   a.openCall(now),
 		PinSet: a.st.Pin.Hash != nil, PinBonus: maps.Clone(a.st.Pin.Bonus), PinUntil: a.st.Pin.Until,
 		PinUsed: slices.Clone(a.st.Pin.Used), PinWrong: a.st.Pin.Wrong,
 		EmergencyOff: a.off(), Info: sysInfo("", up),

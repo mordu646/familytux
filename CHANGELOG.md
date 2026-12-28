@@ -2,6 +2,23 @@
 
 What changed for users, newest version first.
 
+## 0.11.0 – 2026-12-28
+
+Install this version on both PCs.
+
+**New**
+
+- Control another PC while you view its screen: one click takes over mouse and keyboard. The other PC shows a notice the whole time and can stop it at once.
+- Video calls between your PC and the others, in both directions. It rings, and camera and microphone only turn on when somebody accepts. Picture and sound travel straight between the two PCs over SSH.
+
+**Fixed**
+
+- Updates for Flatpak apps were not found on a normal Fedora Workstation, because FamilyTux may not ask Fedora's own Flatpak source without administrator rights. It now asks with them, and one source that fails no longer hides the others. The Updates tab says which one failed and why.
+
+**Clearer**
+
+- The terminal of another PC starts with a line that says which PC you are on.
+
 ## 0.10.0 – 2026-12-28
 
 The first test on real PCs brought these changes. Install this version on both PCs.

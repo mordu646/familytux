@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.10.0
+Version:        0.11.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -38,6 +38,9 @@ Recommends:     avahi
 # Viewing the screen of this PC (already part of Fedora Workstation)
 Recommends:     pipewire-gstreamer
 Recommends:     gstreamer1-plugins-good
+# Video calls: cancels the echo, and the ringing
+Recommends:     gstreamer1-plugins-bad-free
+Recommends:     sound-theme-freedesktop
 Recommends:     nss-mdns
 Requires:       hicolor-icon-theme
 # Encrypted backups, and uploading them to a cloud
@@ -105,6 +108,11 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.11.0-1
+- Control mouse and keyboard of another PC while viewing its screen
+- Video calls between the PCs
+- Find Flatpak updates when Fedora's own Flatpak source is set up
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.10.0-1
 - A small bright window with explanations on PCs that are looked after
 - Programs are visible again for locked-down child accounts, the screen view works on more screens

@@ -1,10 +1,12 @@
 """Kleines Fenster für das Kind: wie viel Zeit noch da ist und ein Knopf für "noch 15 Minuten"."""
 import math
+import time
 from datetime import datetime, timedelta, timezone
 
 from gi.repository import Adw, GLib, Gtk
 
 from . import kind
+from .anruf import KLINGELN, Klingel
 from .betreutfenster import erklaerungen, fuer_kinder, hell, orange
 from .bausteine import text
 from .i18n import merken, tr, wert
@@ -60,8 +62,11 @@ class Kindfenster(Adw.ApplicationWindow):
         self.knopf.connect("clicked", lambda _k: self.holen(MEHR))
         self.pin = Gtk.Button(label=tr("Mit PIN verlängern …"), css_classes=["pill"], halign=Gtk.Align.CENTER, visible=False)
         self.pin.connect("clicked", lambda _k: self.pin_fragen())
+        self.anruf = Gtk.Button(child=Adw.ButtonContent(icon_name="call-start-symbolic", label=tr("Eltern anrufen")), css_classes=["pill"], halign=Gtk.Align.CENTER)
+        self.anruf.connect("clicked", lambda _k: self.anrufen())
+        self.klingelt = None
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=6, margin_start=18, margin_end=18, margin_bottom=24)
-        for w in (lage, self.heute, self.knopf, self.pin, self.antwort):
+        for w in (lage, self.heute, self.knopf, self.pin, self.antwort, self.anruf):
             box.append(w)
         box.append(erklaerungen(tr("Fragen und Antworten"), fuer_kinder()))
         ansicht = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=520), hscrollbar_policy=Gtk.PolicyType.NEVER))
@@ -122,6 +127,62 @@ class Kindfenster(Adw.ApplicationWindow):
         d.connect("response", antwort)
         d.set_focus(feld)
         d.present(self)
+
+    def anrufen(self):
+        """Klingelt am Adminplatz. Nimmt dort jemand an, öffnet sich das Fenster für den Anruf von selbst."""
+        rufen = (lambda was: {"at": "demo"} if was == "start" else {}) if self.demo else kind.anrufen
+        self.anruf.set_sensitive(False)
+
+        def schluss(titel, inhalt):
+            self.klingelt = None
+            self.anruf.set_sensitive(True)
+            d = Adw.AlertDialog(heading=titel, body=inhalt)
+            d.add_response("ok", tr("Verstanden"))
+            d.present(self)
+
+        def gestartet(a, fehler):
+            if fehler or not a:
+                schluss(tr("Anrufen geht gerade nicht"), tr("Sag deinen Eltern Bescheid. Vielleicht braucht FamilyTux auf ihrem Computer ein Update."))
+                return
+            klang = Klingel("phone-outgoing-calling")
+            d = self.klingelt = Adw.AlertDialog(heading=tr("Es klingelt bei deinen Eltern …"), body=tr(
+                "Wenn sie annehmen, öffnet sich ein Fenster, und deine Kamera und dein Mikrofon gehen an. Bis dahin sind sie aus."))
+            d.add_response("aus", tr("Auflegen"))
+            d.set_response_appearance("aus", Adw.ResponseAppearance.DESTRUCTIVE)
+            lage = {"zu": False, "bis": time.monotonic() + KLINGELN}
+
+            def zu(antwort):
+                if lage["zu"]:
+                    return
+                lage["zu"] = True
+                klang.stopp()
+                d.force_close()
+                self.klingelt = None
+                self.anruf.set_sensitive(True)
+                if antwort == "no":
+                    schluss(tr("Gerade geht es nicht"), tr("Deine Eltern können gerade nicht sprechen. Versuch es später noch einmal."))
+                elif antwort == "keiner":
+                    schluss(tr("Es geht niemand ran"), tr("Vielleicht ist der Computer deiner Eltern aus. Versuch es später noch einmal."))
+                if antwort in ("aus", "keiner"):
+                    im_hintergrund(lambda: rufen("stop"), lambda *_: None)
+
+            def nachsehen():
+                if lage["zu"]:
+                    return False
+                if time.monotonic() > lage["bis"]:
+                    zu("keiner")
+                    return False
+
+                def gesehen(a, fehler):
+                    if not fehler and (not a or a.get("answer")):
+                        zu(a.get("answer", "yes"))      # Leer heißt: angenommen, und das Fenster für den Anruf hat übernommen.
+                if not self.demo:
+                    im_hintergrund(lambda: rufen(""), gesehen)
+                return True
+            d.connect("response", lambda *_: zu("aus"))
+            d.present(self)
+            GLib.timeout_add(700, nachsehen)
+        im_hintergrund(lambda: rufen("start"), gestartet)
 
     def _mahnen(self):
         """Fünf Minuten vor dem Ende und wenn die Zeit um ist nach vorn, solange noch jemand die PIN eingeben kann."""

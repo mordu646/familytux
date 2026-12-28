@@ -47,7 +47,8 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **A quiet window on the other PC:** small and bright, with explanations instead of the whole app
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Screen time for children:** a daily limit, allowed times, bonus time, more time by PIN, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
-- **View the screen:** at the press of a button, over SSH and without an extra service. GNOME always shows an orange sign on the other PC
+- **View the screen:** at the press of a button, with mouse and keyboard if you like, over SSH and without an extra service. The other PC always shows it
+- **Video calls:** in both directions, straight between the PCs. Camera and microphone only turn on when somebody accepts
 - **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now.
@@ -97,7 +98,15 @@ If FamilyTux is installed there too, the child sees the time left after logging 
 
 ![The screen of the child's PC in the demo](docs/screenshots/view.png)
 
-On the page of a PC, click the eye on the left. You see the screen as long as the window is open, but you cannot control it. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
+On the page of a PC, click the eye on the left. You see the screen as long as the window is open. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
+
+**Control** at the top of the window takes over mouse and keyboard. The other PC then shows a notice, and **Stop** ends it there at once.
+
+## Video call
+
+![A video call in the demo](docs/screenshots/call.png)
+
+On the page of a PC, click the receiver on the left. That PC rings, and only **Accept** turns on camera and microphone on both sides. Both can hang up. A child calls with **Call parents** in its window if screen time is set up. Picture and sound only travel over the SSH connection. FamilyTux has to be installed on both PCs.
 
 ## Security
 
@@ -138,8 +147,6 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 ## Planned
 
-- Mouse and keyboard while viewing the screen
-- Video calls that ring. Camera and microphone only turn on once the other side accepts
 - Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
 - Backups of the personal folders, picked from a folder tree
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)

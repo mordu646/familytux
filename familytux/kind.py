@@ -37,12 +37,21 @@ def warten(sekunden=20, pfad=ANSCHLUSS):
     return zugang(pfad)
 
 
+def anrufen(was="", pfad=ANSCHLUSS):
+    """was: "start" klingelt am Adminplatz, "stop" legt wieder auf, leer sieht nur nach. Liefert den eigenen Anruf oder {}"""
+    return _rufen({"call": was}, 5, pfad).get("call") or {}
+
+
 def fragen(minuten=0, pin="", stand="", pfad=ANSCHLUSS):
     """Holt den Stand, mit stand erst, wenn er sich geändert hat oder WARTEN Sekunden um sind. Mit minuten bittet es dabei um mehr Zeit, mit pin verlängern die Eltern gleich hier."""
+    return _rufen({"pin": pin} if pin else {"ask": minuten} if minuten or not stand else {"wait": WARTEN, "rev": stand}, 5 + (WARTEN if stand else 0), pfad)
+
+
+def _rufen(nachricht, zeit, pfad):
     with socket.socket(socket.AF_UNIX) as s:
-        s.settimeout(5 + (WARTEN if stand else 0))
+        s.settimeout(zeit)
         s.connect(pfad)
-        s.sendall(json.dumps({"pin": pin} if pin else {"ask": minuten} if minuten or not stand else {"wait": WARTEN, "rev": stand}).encode() + b"\n")
+        s.sendall(json.dumps(nachricht).encode() + b"\n")
         with s.makefile() as f:
             return json.loads(f.readline(1 << 16))
 

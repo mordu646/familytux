@@ -265,9 +265,10 @@ class ServerSeite(Adw.NavigationPage):
         kopf.pack_start(name)
         self.unten = unten = Adw.ViewSwitcherBar(stack=self.reiter)
         self.aus = knopf("system-reboot-symbolic", tr("PC neu starten"), lambda: fenster.neustart_fragen(b))
+        self.anruf = knopf("call-start-symbolic", tr("Videoanruf starten"), lambda: fenster.anrufen(b))
         self.blick = knopf("view-reveal-symbolic", tr("Auf den Bildschirm schauen"), lambda: blickfenster.oeffnen(fenster, b))
         self.werkzeuge = [
-            [self.blick, knopf("utilities-terminal-symbolic", tr("Terminal auf dem anderen PC öffnen"), lambda: fenster.terminal(b)),
+            [self.blick, self.anruf, knopf("utilities-terminal-symbolic", tr("Terminal auf dem anderen PC öffnen"), lambda: fenster.terminal(b)),
              knopf("view-refresh-symbolic", tr("Neu abfragen"), aktion="win.auffrischen"), self.aus],
             [knopf("document-edit-symbolic", tr("Bearbeiten …"), lambda: fenster.bearbeiten(b)),
              knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
@@ -468,6 +469,7 @@ class ServerSeite(Adw.NavigationPage):
         self.sicherung.zeigen()
         self.zeit.zeigen()
         self.blick.set_sensitive(b.status == "online")
+        self.anruf.set_sensitive(b.status == "online")
         z = self.zeilen
         if m:
             leeren(self.platten)

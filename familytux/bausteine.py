@@ -18,6 +18,13 @@ progressbar.voll > trough > progress { background: var(--warning-bg-color); }
 progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
 .blickvoll { background: black; }
 .steuert headerbar { background: #c64600; color: white; }
+.ruhezeichen { background: alpha(black, .6); color: white; border-radius: 99px; padding: 8px 16px; }
+.anrufbild { background: #1e1e1e; color: white; }
+.eigenbild { border-radius: 12px; background: black; }
+.anrufknopf { min-width: 52px; min-height: 52px; }
+.anrufknopf.annehmen { background: #26a269; color: white; }
+.anrufknopf.auflegen { background: #c01c28; color: white; }
+.anzeichen { background: #c64600; color: white; border-radius: 99px; padding: 8px 16px; }
 .blickzeichen { background: #ff7800; color: white; border-radius: 99px; padding: 8px 16px; }
 .restzahl { font-size: 56px; font-weight: 800; }
 .saeule { background: var(--accent-bg-color); border-radius: 4px 4px 0 0; }

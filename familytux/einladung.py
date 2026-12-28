@@ -53,7 +53,7 @@ Requires:       polkit
 Requires:       hicolor-icon-theme
 """
 # Am neuen PC nötig, sonst nur empfohlen: Er soll sich finden und verwalten lassen.
-BRAUCHT_HIER = "Requires: openssh-server\nRequires: avahi\nRecommends: nss-mdns\nRecommends: pipewire-gstreamer\nRecommends: gstreamer1-plugins-good\n"
+BRAUCHT_HIER = "Requires: openssh-server\nRequires: avahi\nRecommends: nss-mdns\nRecommends: pipewire-gstreamer\nRecommends: gstreamer1-plugins-good\nRecommends: gstreamer1-plugins-bad-free\nRecommends: sound-theme-freedesktop\n"
 SPEC = """%global debug_package %{{nil}}
 %global __os_install_post %{{nil}}
 %global _binaries_in_noarch_packages_terminate_build 0

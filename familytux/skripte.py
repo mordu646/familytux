@@ -11,6 +11,8 @@ import re
 import shlex
 from pathlib import Path
 
+from .anruf import zeichen
+
 # Alle paar Sekunden: nur /proc und df, ohne sudo.
 METRIKEN = r"""
 LC_ALL=C; export LC_ALL
@@ -289,18 +291,39 @@ def blick(nummer, hinweis=()):
     """Sucht die Sitzung, die gerade zu sehen ist, und startet darin blick_helfer.py als ihr Benutzer.
     hinweis: Titel, Text und Knopf für den Hinweis am PC. Damit wird aus dem Blick das Steuern."""
     helfer = Path(__file__).with_name("blick_helfer.py").read_text()
+    aufruf = f'/usr/bin/python3 -I -c "$helfer" {int(nummer)} {shlex.join(hinweis)}'
     wie = "mit_eingabe" if hinweis else "als_root"
     # In Klammern, damit die Shell alles gelesen hat, bevor über dieselbe Leitung Maus und Tasten kommen.
-    return _ROOT + (_MIT_EINGABE if hinweis else "") + f"""{{
-helfer={shlex.quote(helfer)}
-for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{{ print $1 }}'); do
+    return _ROOT + (_MIT_EINGABE if hinweis else "") + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(wie, aufruf) + """echo '{"fehler": "niemand"}'
+exit
+}
+"""
+
+
+def _am_bildschirm(wie, aufruf):
+    """Führt aufruf als der Benutzer aus, dessen Sitzung gerade zu sehen ist, und endet dann. Ist da keiner, geht es danach weiter."""
+    return f"""for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{{ print $1 }}'); do
     s=$(loginctl show-session "$i" -p Name -p User -p Class -p Type -p Active 2>/dev/null)
     echo "$s" | grep -qx Class=user && echo "$s" | grep -qx Active=yes && echo "$s" | grep -qxE 'Type=(wayland|x11)' || continue
     wer=$(echo "$s" | sed -n 's/^Name=//p'); nr=$(echo "$s" | sed -n 's/^User=//p')
-    {wie} runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus /usr/bin/python3 -I -c "$helfer" {int(nummer)} {shlex.join(hinweis)}
+    {wie} runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus {aufruf}
     exit $?
 done
-echo '{{"fehler": "niemand"}}'
+"""
+
+
+# --- Videoanruf ---
+FAMILYTUX = "/usr/share/familytux"
+
+
+def anruf(art, name):
+    """Öffnet am anderen PC das Fenster für den Anruf, siehe gegenstelle.py. art: "klingeln" oder "rueckruf", name: wer anruft"""
+    def melden(grund):          # als Rahmen, wie ihn anruf.py versteht
+        return "printf '" + "".join(f"\\{b:03o}" for b in zeichen(grund)) + "'"
+    start = f"import sys; sys.path.insert(0, '{FAMILYTUX}'); from familytux.gegenstelle import main; main()"
+    return _ROOT + _MIT_EINGABE + f"""{{
+[ -f {FAMILYTUX}/familytux/gegenstelle.py ] || {{ {melden("fehlt")}; exit; }}
+""" + _am_bildschirm("mit_eingabe", f"/usr/bin/python3 -I -c {shlex.quote(start)} {shlex.quote(art)} {shlex.quote(name)}") + f"""{melden("niemand")}
 exit
 }}
 """

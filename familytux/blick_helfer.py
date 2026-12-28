@@ -191,7 +191,7 @@ def main(nummer, hinweis=()):
         titel, inhalt, knopf = hinweis
         try:
             nr, = ruf("/org/freedesktop/Notifications", n, "Notify", GLib.Variant("(susssasa{sv}i)", (
-                "FamilyTux", 0, "io.github.mordu646.FamilyTux", titel, inhalt, ["ende", knopf], {"urgency": GLib.Variant("y", 2), "transient": GLib.Variant("b", True)}, 0)), ziel=n)
+                "FamilyTux", 0, "bid.mordulab.FamilyTux", titel, inhalt, ["ende", knopf], {"urgency": GLib.Variant("y", 2), "transient": GLib.Variant("b", True)}, 0)), ziel=n)
         except GLib.Error:
             return
         lage["hinweis"] = nr

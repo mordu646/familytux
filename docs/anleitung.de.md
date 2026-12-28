@@ -77,6 +77,15 @@ Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und A
 - **Noch 15 Minuten bitte** schickt dir eine Frage. Du antwortest auf deinem PC mit Ja oder Nein, FamilyTux muss dafür offen sein.
 - Fünf Minuten und eine Minute vor dem Ende kommt eine Warnung. Mit PIN bleiben danach noch zwei Minuten, um sie einzugeben.
 - Schaust du mit dem Auge auf den Bildschirm, leuchtet dort oben rechts ein oranges Zeichen. Erklär es dem Kind einmal.
+- **Eltern anrufen** klingelt bei dir.
+
+## 6. Helfen und anrufen
+
+Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafür brauchst:
+
+- **Auge:** Du siehst den Bildschirm des anderen PCs. Klickst du oben im Fenster auf **Steuern**, bewegst du dort auch die Maus und tippst. Am anderen PC steht dann groß, dass er ferngesteuert wird, und mit **Beenden** kann man es dort sofort stoppen. Mit **Nur ansehen** gibst du Maus und Tastatur wieder frei.
+- **Telefonhörer:** Am anderen PC klingelt es. Erst wenn dort jemand auf **Annehmen** klickt, gehen auf beiden Seiten Kamera und Mikrofon an. Mit dem roten Hörer legst du auf, danach ist beides wieder aus. FamilyTux braucht dafür auf beiden PCs Version 0.11 oder neuer.
+- **Terminal:** Das Fenster sieht aus wie das Terminal deines eigenen PCs, aber alles darin passiert auf dem **anderen**. Das steht auch in der ersten Zeile. Mit `exit` gehst du wieder. Für den Alltag brauchst du es nicht.
 
 ## Wenn etwas nicht klappt
 
@@ -86,6 +95,8 @@ Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und A
 | Das Kind hat keine Zeitgrenze | Ist es mit **seinem** Konto angemeldet? Hat das Konto Administratorrechte, gilt keine Regel. |
 | Nach einem Update von FamilyTux fehlt am anderen PC etwas Neues | Installier dort dieselbe Version. |
 | Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
+| Beim Anruf fehlt Bild oder Ton | Hat der PC eine Kamera und ein Mikrofon, die auch in anderen Programmen gehen? Bei manchen MacBooks fehlt Linux dafür der Treiber. Der Anruf geht dann trotzdem, nur ohne das fehlende Stück. |
+| Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Wieder loswerden

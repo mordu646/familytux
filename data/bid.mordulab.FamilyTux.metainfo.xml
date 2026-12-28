@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.11.0" date="2026-12-28">
+      <description>
+        <p>Take over mouse and keyboard while viewing the screen of another PC, and call the other PCs by video. Flatpak updates are found on a normal Fedora Workstation, too.</p>
+        <p xml:lang="de">Beim Blick auf den Bildschirm lassen sich Maus und Tastatur übernehmen, und die anderen PCs sind per Videoanruf erreichbar. Flatpak-Updates findet FamilyTux jetzt auch auf einer normalen Fedora Workstation.</p>
+      </description>
+    </release>
     <release version="0.10.0" date="2026-12-28">
       <description>
         <p>PCs that are looked after only show a small bright window with explanations. Children get programs and games from another account if you want, questions about more time arrive at once, and viewing the screen works on more screens.</p>
