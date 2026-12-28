@@ -487,10 +487,9 @@ class ServerSeite(Adw.NavigationPage):
         self.wer.set_subtitle(stufenwahl.kurz(regeln, b.server))
         # Erwachsene haben keine Bildschirmzeit, also braucht ihr PC auch den Reiter nicht.
         sichtbar = not regeln.erwachsen(b.server) or bool(self.fenster.zeiten.plan(b.server))
-        if sichtbar != self.zeit_reiter.get_visible():
-            if not sichtbar and self.reiter.get_visible_child_name() == "zeit":
-                self.reiter.set_visible_child_name("uebersicht")
-            self.zeit_reiter.set_visible(sichtbar)
+        if not sichtbar and self.reiter.get_visible_child_name() == "zeit":
+            self.reiter.set_visible_child_name("uebersicht")
+        self.zeit_reiter.set_visible(sichtbar)
         self.blick.set_sensitive(b.status == "online")
         self.anruf.set_sensitive(b.status == "online")
         z = self.zeilen

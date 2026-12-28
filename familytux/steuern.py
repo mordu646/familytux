@@ -13,7 +13,7 @@ DATEI = SERVERLISTE.with_name("steuern.json")
 KLEIN, TEENIE, GROSS = STUFEN = ("klein", "teenie", "gross")
 FREI = 2                # so oft am Tag darf ein Teenager ablehnen
 KIND = "kind"
-WER = (KIND, "grosseltern", "partner", "erwachsen")      # wer den anderen PC benutzt. Für alle außer dem Kind gilt immer GROSS
+WER = (KIND, "eltern", "grosseltern", "partner", "freund", "erwachsen")      # wer den anderen PC benutzt. Für alle außer dem Kind gilt immer GROSS
 LAENGE = 24             # so lang darf der Name höchstens sein, mit dem man dort angesprochen wird
 WARTEN = {TEENIE: 30, GROSS: 60}        # Sekunden bis zum Ende der Frage
 
@@ -23,14 +23,22 @@ def name(stufe):
 
 
 def wer_name(wer):
-    return {KIND: tr("Ein Kind"), "grosseltern": tr("Großeltern"), "partner": tr("Partner oder Partnerin"), "erwachsen": tr("Jemand anderes, erwachsen")}[wer]
+    return {KIND: tr("Ein Kind"), "eltern": tr("Eltern"), "grosseltern": tr("Großeltern"), "partner": tr("Partner oder Partnerin"),
+            "freund": tr("Freundin oder Freund"), "erwachsen": tr("Jemand anderes")}[wer]
 
 
 def vorschlaege(wer):
     """Wie man dort heißen könnte"""
     return {KIND: (tr("Mama"), tr("Papa"), tr("Oma"), tr("Opa")),
-            "grosseltern": (tr("Enkel"), tr("Enkelin"), tr("Schwiegersohn"), tr("Schwiegertochter")),
-            "partner": ()}.get(wer, (tr("Admin"),))
+            "eltern": (tr("Tochter"), tr("Sohn"), tr("Schwiegertochter"), tr("Schwiegersohn")),
+            "grosseltern": (tr("Enkelin"), tr("Enkel"), tr("Tochter"), tr("Sohn")),
+            "partner": (tr("Schatz"), tr("Admin")),
+            "freund": (tr("Freundin"), tr("Freund"), tr("Admin"))}.get(wer, (tr("Admin"),))
+
+
+def name_dort(wer, name):
+    """Ohne eigenen Namen steht dort „Eltern“ oder „Familie“. Wer nicht zur Familie gehört, liest stattdessen „Admin“."""
+    return sauber(name) or (tr("Admin") if wer in ("freund", "erwachsen") else "")
 
 
 def sauber(name):
@@ -125,12 +133,12 @@ class Steuerregeln:
     def name(self, server):
         """Wie die betreuende Person dort heißt, zum Beispiel Papa"""
         n = self._von(server).get("name", "")
-        return sauber(n) if isinstance(n, str) else ""
+        return name_dort(self.wer(server), n if isinstance(n, str) else "")
 
     def setzen(self, server, stufe, wer=None, name=None):
         """Ohne wer und name bleibt beides, wie es war."""
         wer = self.wer(server) if wer is None else wer
-        name = self.name(server) if name is None else sauber(name)
+        name = self.name(server) if name is None else name_dort(wer, name)
         stufe = GROSS if wer not in ("", KIND) else stufe
         if (stufe, wer, name) != (self.stufe(server), self.wer(server), self.name(server)):
             alt = self._von(server)

@@ -44,16 +44,18 @@ class Namenszeile(Adw.PreferencesGroup):
         return steuern.sauber(self.zeile.get_text())
 
     def passend(self, wer):
+        if wer != self.wer and self.name in steuern.vorschlaege(self.wer) and self.name not in steuern.vorschlaege(wer):
+            self.zeile.set_text("")     # „Papa“ passt nicht mehr, wenn dort die Großeltern sitzen
         self.wer = wer
         leeren(self.vorschlaege)
-        for v in steuern.vorschlaege(wer):
+        for v in dict.fromkeys(steuern.vorschlaege(wer)):      # auf Englisch heißen Freundin und Freund gleich
             k = Gtk.Button(label=v, css_classes=["pill", "vorschlag"])
             k.connect("clicked", lambda _k, v=v: self.zeile.set_text(v))
             self.vorschlaege.append(k)
         self._vorschau()
 
     def _vorschau(self):
-        self.dort.set_label(tr("Am anderen PC steht dann: „{}“").format(anruftitel({"wer": self.wer, "name": self.name})))
+        self.dort.set_label(tr("Am anderen PC steht dann: „{}“").format(anruftitel({"wer": self.wer, "name": steuern.name_dort(self.wer, self.name)})))
 
 
 def kurz(regeln, server):
@@ -82,7 +84,7 @@ def fragen(fenster, server, regeln, gewaehlt, knopf, kind=False):
     g.add(wahl)
     g.add(alter)
     name = Namenszeile(regeln.name(server))
-    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, width_request=400)
     box.append(g)
     box.append(name)
     d.set_extra_child(box)

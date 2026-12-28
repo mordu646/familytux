@@ -98,7 +98,7 @@ class Dateileiste(Gtk.Box):
         r, plan = self.fenster.fenster.steuerregeln, self.fenster.fenster.zeiten.plan(self.b.server)
         kind = r.stufe(self.b.server) in (steuern.KLEIN, steuern.TEENIE)
         return (None if self.erlaubt or kind and not plan else
-                [tr("Darf deine Familie Dateien von hier holen?"), tr("Gefragt hat: {}. Zu sehen sind dann die Dateien in deinem Ordner. Ohne dein Ja passiert nichts.").format(self._wer()),
+                [tr("Dateien von diesem PC holen lassen?"), tr("Gefragt hat: {}. Zu sehen sind dann die Dateien in deinem Ordner. Ohne dein Ja passiert nichts.").format(self._wer()),
                  tr("Zulassen"), tr("Ablehnen"), 60]), plan.konto if kind and plan else ""
 
     def _weiter(self):

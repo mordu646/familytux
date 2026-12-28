@@ -69,11 +69,11 @@ def fuer_kinder(regel):
 def fuer_grosse(regel):
     stufe, allein = regel.get("stufe", ""), erwachsen(regel)      # allein: Hier gibt es kein Kind und keine Bildschirmzeit.
     return (
-        ("help-about-symbolic", tr("Was heißt das?"), tr("Jemand aus der Familie hält diesen PC von einem anderen aus in Ordnung: Updates, Programme und Aufräumen. "
+        ("help-about-symbolic", tr("Was heißt das?"), tr("Jemand hält diesen PC für dich von einem anderen aus in Ordnung: Updates, Programme und Aufräumen. "
                                                          "Du musst dafür nichts tun und kannst den PC benutzen wie immer."), None),
         ("screen-shared-symbolic", tr("Schaut mir jemand zu?"), tr("Nur wenn oben rechts dieses orange Zeichen steht. Dann ist dein Bildschirm auf dem anderen PC zu sehen, zum Beispiel wenn du Hilfe brauchst. "
                                                                    "Ein Klick darauf beendet das sofort."), orange),
-        ("input-mouse-symbolic", tr("Kann jemand meinen PC steuern?"), tr("Ja, jemand aus deiner Familie, zum Beispiel um dir zu helfen.") + " " + _steuern(stufe), None),
+        ("input-mouse-symbolic", tr("Kann jemand meinen PC steuern?"), tr("Ja, wer diesen PC betreut, zum Beispiel um dir zu helfen.") + " " + _steuern(stufe), None),
         ("call-start-symbolic", tr("Was passiert bei einem Videoanruf?"), _anruf(stufe), None),
         *([("call-outgoing-symbolic", *_selbst_anrufen(regel))] if allein else
           [("alarm-symbolic", tr("Für wen gilt die Bildschirmzeit?"), tr("Nur für das Konto des Kindes. Dein eigenes Konto hat keine Zeitgrenze. Meldet sich das Kind an, sieht es hier seine Restzeit."), None)]),
@@ -183,25 +183,31 @@ class Betreutfenster(Anrufer, Adw.ApplicationWindow):
         self.ansicht.add_top_bar(Adw.HeaderBar())
         self.set_content(self.ansicht)
         self.zeigen()
+        uhr = GLib.timeout_add_seconds(4, lambda: self._lage() == self.lage or self.get_visible_dialog() or self.zeigen() or True)
+        self.connect("destroy", lambda _f: GLib.source_remove(uhr))
+
+    def _lage(self):
+        """Am Adminplatz lässt sich ändern, wer hier sitzt und wie man dort heißt. Dann soll es auch in einem offenen Fenster stimmen."""
+        return (True, None, {}, False) if self.demo else (betreut(), None if betreut() else eingeladen(), steuerregel(), os.path.isdir(RUFEN))
 
     def zeigen(self):
-        e = None if self.demo or betreut() else eingeladen()
-        r = {} if self.demo else steuerregel()
+        self.lage = self._lage()
+        ja, e, r, klingel = self.lage
         self.regel = regel = {} if r.get("konto") else r        # mit Konto gilt sie nur für das Kind, hier sitzt dann jemand anderes
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=6, margin_bottom=24, margin_start=18, margin_end=18)
         box.append(Gtk.Image(icon_name="bid.mordulab.FamilyTux", pixel_size=96))
         if e:
             titel, lage = tr("„{}“ möchte diesen PC betreuen").format(e["von"]), tr("Beide PCs müssen dafür im selben Netz sein, und am anderen muss FamilyTux offen sein.")
-        elif not self.demo and not betreut():
+        elif not ja:
             titel, lage = tr("Dieser PC wird noch nicht betreut"), tr("Wer ihn betreuen will, braucht FamilyTux auf seinem eigenen PC und den Code von hier. Mit einer Einladung geht es ohne Code.")
         else:
             titel, lage = tr("Dieser PC wird betreut"), tr("Alles ist eingerichtet. Du kannst dieses Fenster schließen.")
         box.append(text(titel, "title-2", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER))
         box.append(text(lage, "dim-label", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER))
-        if e or not self.demo and not betreut():
+        if not ja:
             k = pille(tr("Koppeln …") if e else tr("Diesen PC betreuen lassen"), lambda: self._koppeln(e))
             box.append(k)
-        if not e and erwachsen(regel) and os.path.isdir(RUFEN):
+        if not e and erwachsen(regel) and klingel:
             self._anrufknopf()
             box.append(self.anruf)
         box.append(erklaerungen(tr("Gut zu wissen"), fuer_grosse(regel)))

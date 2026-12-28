@@ -76,7 +76,7 @@ After pairing, FamilyTux asks who uses the PC and what you are called there. Cli
 
 <img src="screenshots/who.png" width="420" alt="Who uses the PC, how old is the child and what are you called there">
 
-If your grandparents, your partner or other adults use it, you are done here. There is no screen time for them, and a no always counts. Carry on with [step 6](#6-helping-and-calling).
+If your parents, grandparents, partner, a friend or someone else uses it, you are done here. There is no screen time for them, and a no always counts. Carry on with [step 6](#6-helping-and-calling).
 
 If you chose **A child**, it is now about the **child's** account, not yours:
 

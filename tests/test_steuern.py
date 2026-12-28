@@ -196,3 +196,12 @@ class Klingeln(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class Kein_Familienmitglied(unittest.TestCase):
+    def test_ohne_namen_steht_dort_admin(self):
+        r, s = steuern.Steuerregeln(None), Server()
+        for wer in ("freund", "erwachsen"):
+            r.setzen(s, steuern.GROSS, wer, "")
+            self.assertEqual(r.name(s), "Admin")
+        r.setzen(s, steuern.GROSS, "eltern", "Tochter")
+        self.assertEqual((r.name(s), r.erwachsen(s)), ("Tochter", True))

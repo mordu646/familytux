@@ -76,7 +76,7 @@ Nach dem Koppeln fragt FamilyTux, wer den PC benutzt und wie du dort heißt. Kli
 
 <img src="screenshots/de/who.png" width="420" alt="Wer benutzt den PC, wie alt ist das Kind und wie heißt du dort">
 
-Sitzen dort deine Großeltern, dein Partner oder andere Erwachsene, bist du hier fertig. Bildschirmzeit gibt es für sie nicht, und ein Nein gilt bei ihnen immer. Weiter geht es dann bei [Schritt 6](#6-helfen-und-anrufen).
+Sitzen dort deine Eltern, Großeltern, dein Partner, eine Freundin oder jemand anderes, bist du hier fertig. Bildschirmzeit gibt es für sie nicht, und ein Nein gilt bei ihnen immer. Weiter geht es dann bei [Schritt 6](#6-helfen-und-anrufen).
 
 Hast du **Ein Kind** gewählt, geht es jetzt um das Konto **des Kindes**, nicht um deins:
 

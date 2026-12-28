@@ -530,7 +530,7 @@ class Fenster(Adw.ApplicationWindow):
         if getattr(seite, "b", None) is not b:
             seite = ServerSeite(b, self)
             self.nav.push(seite)
-        seite.reiter.set_visible_child_name(reiter)
+        seite.reiter.set_visible_child_name(reiter if reiter != "zeit" or seite.zeit_reiter.get_visible() else "uebersicht")
 
     def melden(self, t):
         self.hinweise.add_toast(Adw.Toast(title=GLib.markup_escape_text(t), timeout=6))
