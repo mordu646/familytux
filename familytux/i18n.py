@@ -907,7 +907,7 @@ EN = {
     "Die Liste ist vielleicht nicht aktuell: {}": "The list may be out of date: {}",
     "Zuletzt versucht: {}": "Last tried: {}",
     "Eine Seite oder ein Programm geht nicht auf": "A site or a program does not open",
-    "Manches ist hier noch nicht für dich offen. Dann kommt oben eine Nachricht, und die Seite oder das Programm geht wieder zu. Du hast nichts falsch gemacht. Brauchst du es, frag nach: {}. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Was du sonst machst, ist nicht zu sehen.": "Some things are not open for you here yet. Then a message appears at the top, and the site or the program closes again. You did nothing wrong. If you need it, ask {}. The blocked site or program you wanted to open can be seen there. Whatever else you do cannot.",
+    "Manches ist hier noch nicht für dich offen. Dann kommt oben eine Nachricht, und die Seite oder das Programm geht wieder zu. Du hast nichts falsch gemacht. Brauchst du es, frag bei {} nach. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Welche anderen Seiten du besuchst, meldet der Computer nicht.": "Some things are not open for you here yet. Then a message appears at the top, and the site or the program closes again. You did nothing wrong. If you need it, ask {}. The blocked site or program you wanted to open can be seen there. The computer does not report which other sites you visit.",
 }
 
 FARBEN = ("auto", "hell", "dunkel")

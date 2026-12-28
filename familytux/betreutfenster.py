@@ -65,7 +65,7 @@ def fuer_kinder(regel, gesperrt=False):
         ("system-software-install-symbolic", tr("Ich möchte ein neues Programm"), tr("Sag {} Bescheid. Es lässt sich von dort aus für dich installieren, du musst nichts tun.").format(wer), None),
         *([("changes-prevent-symbolic", tr("Eine Seite oder ein Programm geht nicht auf"), tr(
             "Manches ist hier noch nicht für dich offen. Dann kommt oben eine Nachricht, und die Seite oder das Programm geht wieder zu. Du hast nichts falsch gemacht. "
-            "Brauchst du es, frag nach: {}. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Was du sonst machst, ist nicht zu sehen.").format(wer), None)] if gesperrt else []),
+            "Brauchst du es, frag bei {} nach. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Welche anderen Seiten du besuchst, meldet der Computer nicht.").format(wer), None)] if gesperrt else []),
         ("dialog-question-symbolic", tr("Etwas klappt nicht"), tr("Du kannst hier nichts kaputt machen. Sag {} Bescheid oder starte den Computer einmal neu.").format(wer), None))
 
 
