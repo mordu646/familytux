@@ -49,6 +49,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Ein ruhiges Fenster am anderen PC:** klein und hell, mit Erklärungen statt der ganzen App
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, Verlängern per PIN, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
+- **Webseiten und Programme sperren:** alles außer deiner Liste oder nur deine Liste, nur für Kinder unter 18. Am anderen PC steht freundlich, wen man fragen kann, und du gibst mit einem Klick frei. [Was sich umgehen lässt](docs/anleitung.de.md#webseiten-und-programme-sperren), steht offen in der Anleitung
 - **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen. Ob man das Steuern dort ablehnen kann, richtet sich nach einer Altersstufe
 - **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen
 - **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
@@ -125,6 +126,7 @@ Auf der Seite eines PCs links auf den Hörer klicken. Der Anruf erscheint am and
 - Dein Passwort für andere PCs bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
 - Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Das Entkoppeln schaltet es wieder aus, wenn es vorher aus war.
 - FamilyTux hält seine Verbindung offen. Damit GNOME nicht bei jedem Neustart vor einer Fernsitzung warnt, melden drei Zeilen in `/etc/pam.d/sshd` sie als Hintergrunddienst an. Anmeldungen mit anderen Konten bleiben sichtbar. Was dort passiert, steht in [`fernsitzung.sh`](familytux/fernsitzung.sh).
+- Mit einer Liste für Webseiten laufen die Verbindungen des Kinderkontos über den Dienst von Hearthguard auf demselben PC. Er liest nur den Namen der Seite, entschlüsselt nichts und meldet nur, was gesperrt war.
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
 
 Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
@@ -159,7 +161,6 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 ## Geplant
 
-- Listen, die Webseiten und Programme sperren oder erlauben, nur für Konten von Kindern unter 18
 - Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
 - Sicherungen der persönlichen Ordner, auswählbar in einer Baumansicht
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)

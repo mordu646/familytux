@@ -95,6 +95,40 @@ At first, 90 minutes a day are allowed. You change that in the **Time** tab. The
 
 ![The Time tab: time left, buttons for more time and the child's request](screenshots/time.png)
 
+### Blocking websites and programs
+
+This only exists for children **under 18** and only in their account. From 18 on nothing is blocked. In the **Time** tab, under **Websites and programs**, click what you want to change. Every change applies at once, there is nothing to save.
+
+**Websites:** you have three choices.
+
+- **All websites are open:** this is how it starts.
+- **All except those on the list:** you block individual sites. Click a suggestion such as "youtube.com", or type an address and press Enter.
+- **Only those on the list:** everything else stays closed. This suits younger children. If pictures are missing on an allowed site, they come from another address. It is then listed under **Recently blocked**, where you click **Allow**.
+
+<img src="screenshots/sites.png" width="380" alt="Websites: three choices, the list and what was blocked recently">
+
+**Programs:** switch off what the child should not open. It disappears from the child's app menu. If it is running, it closes at once, so say something first. With **New programs only after you allow them**, whatever is added later stays closed.
+
+<img src="screenshots/apps.png" width="380" alt="Programs, each with a switch">
+
+If the child tries to open something blocked, it reads this message:
+
+<img src="screenshots/notice.png" width="420" alt="Message on the child's PC: not open for you, ask Dad">
+
+You see **which blocked** site or program it was. FamilyTux does not see what else the child visits or writes. The child's window says so, too.
+
+**How it can be bypassed:** the lists help in everyday life, but they are not a vault and do not replace talking to each other.
+
+- A VPN, the Tor Browser or a similar detour leads past the website list. Block such programs or use **New programs only after you allow them**, and leave **Lock down** on in step 4.
+- A blocked program often exists as a website, too, such as Discord. Block both then.
+- If the child copies or renames a program, FamilyTux does not always recognize it. Games inside Steam can only be blocked together with Steam.
+- "Only those on the list" applies to browsers. Other programs, such as games, still reach the internet.
+- FamilyTux only knows your list. There is no ready-made collection of bad sites, and it does not check what is on an open site.
+- A site that hides its name can slip through.
+- Phones, tablets, consoles and other PCs are not covered.
+
+For encrypted sites, the browser itself only shows "connection was reset" or something similar. The explanation is in the message at the top of the screen.
+
 ## 5. What the child sees
 
 After logging in, a small bright window opens with the time left and answers to the most important questions.
@@ -150,16 +184,18 @@ In the **Updates** tab you search for and install updates for the other PC, and 
 | No picture when viewing the screen | Somebody has to be logged in on the other PC. GNOME does not share the login screen or the lock screen. Updates, restart and screen time work anyway. If the window shows a message, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | No picture or sound in a call | Does the PC have a camera and a microphone that work in other programs, too? For some MacBooks, Linux lacks the driver. The call works anyway, just without the missing part. |
 | Letters such as ü are missing while controlling | The other PC is set to a keyboard that does not have them. Choose yours there under Settings, Keyboard. |
+| A site does not open for the child although it should | **Time** tab, **Websites**: if it is listed under **Recently blocked**, click **Allow**. Then reload the page there. |
+| A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Time** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.15.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.16.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control and video calls |
-| Fedora Workstation 45 with GNOME | only in a test environment | new in 0.15.0: sending and getting files, calls from an adult's PC, names of your own. From 0.14.0: age tiers for control, calls from age 12 |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, names of your own and files |
+| Fedora Workstation 45 with GNOME | only in a test environment | new in 0.16.0: lists for websites (checked with Firefox) and programs |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |
@@ -172,6 +208,7 @@ These limits are known:
 - **Login screen and lock screen:** the eye does not work there. GNOME does not share these on purpose.
 - **Orange sign:** a click on it always ends viewing and control, even under 12. GNOME wants it that way, but you can start again right away.
 - **Different keyboard:** while controlling, characters are missing that the other PC's keyboard does not have, such as ü on an English one.
+- **Block lists:** they can be bypassed, see [step 4](#blocking-websites-and-programs). For websites the other PC needs `nftables`, which Fedora Workstation includes.
 - **Camera:** for some older MacBooks, Linux comes without a camera driver. The call then works without a picture from there.
 
 **You have a different system?** Tell us what works and what does not: [report about your system](https://github.com/mordu646/familytux/issues/new?template=system_report.yml). You can also improve something yourself and send a [pull request](https://github.com/mordu646/familytux/pulls). Please do **not write passwords, PINs, private addresses or names** there, because everybody can read it.

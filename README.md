@@ -49,6 +49,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **A quiet window on the other PC:** small and bright, with explanations instead of the whole app
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Screen time for children:** a daily limit, allowed times, bonus time, more time by PIN, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
+- **Blocking websites and programs:** everything except your list, or only your list, only for children under 18. The other PC kindly says who to ask, and you allow things with one click. The guide openly says [how it can be bypassed](docs/guide.md#blocking-websites-and-programs)
 - **View the screen:** at the press of a button, with mouse and keyboard if you like, over SSH and without an extra service. The other PC always shows it. Whether control can be refused there follows an age tier you choose
 - **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there
 - **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
@@ -125,6 +126,7 @@ On the page of a PC, click the receiver on the left. The call appears full scree
 - Your password for other PCs stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
 - Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
 - FamilyTux keeps its connection open. So that GNOME does not warn about a remote session at every restart, three lines in `/etc/pam.d/sshd` mark it as a background service. Logins with other accounts still show up. What they do is in [`fernsitzung.sh`](familytux/fernsitzung.sh).
+- With a website list, the web connections of the child's account go through the Hearthguard service on that same PC. It only reads the name of the site, decrypts nothing, and reports only what was blocked.
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
@@ -159,7 +161,6 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 ## Planned
 
-- Lists that block or allow websites and programs, only for accounts of children under 18
 - Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
 - Backups of the personal folders, picked from a folder tree
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)

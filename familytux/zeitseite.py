@@ -169,7 +169,7 @@ class Zeitseite(Gtk.Stack):
         self.weniger.set_sensitive(zeiten.budget(z, heute) > 0)
         m = tr("Das Konto {} hat Administratorrechte. Für Administratoren gilt keine Regel.").format(z.konto) if a.get("child_is_admin") else \
             tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler or self.b.zeitfehler or \
-            (tr("Webseiten lassen sich auf diesem PC gerade nicht sperren: {}").format(a["filter_error"]) if a.get("filter_error") else "")
+            (tr("Webseiten lassen sich auf diesem PC gerade nicht sperren: {}").format(a["filter_error"]) if a.get("filter_error") and z.seiten_art else "")
         self.meldung.set_label(m)
         self.meldung.set_visible(bool(m))
 

@@ -30,6 +30,9 @@ def _wann(zeitstempel):
     return t.strftime("%H:%M") if t.date() == jetzt.date() else t.strftime("%d.%m., %H:%M")
 
 
+TAKT = 5
+
+
 class Sperrdialog(Adw.Dialog):
     """Änderungen gelten sofort, ein „Speichern“ gibt es nicht."""
     FELDER = ()
@@ -43,7 +46,20 @@ class Sperrdialog(Adw.Dialog):
         self.ansicht = Adw.ToolbarView()
         self.ansicht.add_top_bar(Adw.HeaderBar())
         self.set_child(self.ansicht)
-        self.connect("closed", lambda _d: self._schicken() if self._spaeter else None)
+        self._holt = False
+        uhr = GLib.timeout_add_seconds(TAKT, self._nachsehen)
+        self.connect("closed", lambda _d: (GLib.source_remove(uhr), self._schicken() if self._spaeter else None))
+        self._nachsehen()
+
+    def _nachsehen(self):
+        """Solange der Dialog offen ist, kommen neue Versuche gleich dazu. Sonst fragt FamilyTux nur einmal in der Minute."""
+        def fertig(_r, _fehler):
+            self._holt = False
+            self.seite.zeigen()
+        if not self._holt and not self._spaeter:
+            self._holt = True
+            im_hintergrund(lambda: self.zeiten.abgleichen(self.server), fertig)
+        return True
 
     @property
     def z(self):

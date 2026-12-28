@@ -95,6 +95,40 @@ Am Anfang sind 90 Minuten am Tag erlaubt. Das änderst du im Reiter **Zeit**. Do
 
 ![Der Reiter Zeit: Restzeit, Knöpfe für mehr Zeit und die Bitte des Kindes](screenshots/de/time.png)
 
+### Webseiten und Programme sperren
+
+Das geht nur bei Kindern **unter 18** und nur in ihrem Konto. Ab 18 ist nichts gesperrt. Klick im Reiter **Zeit** unter **Webseiten und Programme** auf das, was du ändern willst. Jede Änderung gilt sofort, ein Speichern gibt es nicht.
+
+**Webseiten:** Du hast drei Möglichkeiten.
+
+- **Alle Webseiten sind offen:** So ist es am Anfang.
+- **Alle außer denen auf der Liste:** Du sperrst einzelne Seiten. Klick auf einen Vorschlag wie „youtube.com“ oder tipp eine Adresse ein und drück die Eingabetaste.
+- **Nur die auf der Liste:** Alles andere bleibt zu. Das passt für jüngere Kinder. Fehlen auf einer erlaubten Seite Bilder, kommen sie von einer anderen Adresse. Die steht dann unter **Zuletzt gesperrt**, und du klickst dort auf **Freigeben**.
+
+<img src="screenshots/de/sites.png" width="380" alt="Webseiten: drei Möglichkeiten, die Liste und was zuletzt gesperrt war">
+
+**Programme:** Schalte aus, was das Kind nicht öffnen soll. Es verschwindet aus seinem App-Menü. Läuft es gerade, schließt es sich sofort, sag also vorher Bescheid. Mit **Neue Programme erst nach deiner Freigabe** bleibt alles zu, was später dazukommt.
+
+<img src="screenshots/de/apps.png" width="380" alt="Programme mit je einem Schalter">
+
+Will das Kind etwas Gesperrtes öffnen, liest es diesen Hinweis:
+
+<img src="screenshots/de/notice.png" width="420" alt="Hinweis am PC des Kindes: nicht freigegeben, frag nach: Papa">
+
+Du siehst, **welche gesperrte** Seite oder welches gesperrte Programm es war. Was das Kind sonst besucht oder schreibt, sieht FamilyTux nicht. Das steht auch im Fenster des Kindes.
+
+**Was sich umgehen lässt:** Die Listen helfen im Alltag, sie sind aber kein Tresor und ersetzen kein Gespräch.
+
+- Ein VPN, der Tor Browser oder ein ähnlicher Umweg führt an den Webseiten vorbei. Sperr solche Programme, oder nimm **Neue Programme erst nach deiner Freigabe**, und lass in Schritt 4 **Abriegeln** an.
+- Ein gesperrtes Programm gibt es oft auch als Webseite, zum Beispiel Discord. Sperr dann beides.
+- Kopiert oder benennt das Kind ein Programm um, erkennt FamilyTux es nicht immer. Spiele innerhalb von Steam sperrst du nur zusammen mit Steam.
+- „Nur die auf der Liste“ gilt für Browser. Andere Programme, zum Beispiel Spiele, kommen weiter ins Netz.
+- FamilyTux kennt nur deine Liste. Es gibt keine fertige Sammlung schlechter Seiten, und was auf einer offenen Seite steht, prüft es nicht.
+- Verschleiert eine Seite ihren Namen, kann sie durchrutschen.
+- Handy, Tablet, Konsole und andere PCs sind nicht dabei.
+
+Bei verschlüsselten Seiten zeigt der Browser selbst nur „Verbindung unterbrochen“ oder etwas Ähnliches. Die Erklärung steht dann im Hinweis oben am Bildschirm.
+
 ## 5. Was das Kind sieht
 
 Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und Antworten auf die wichtigsten Fragen.
@@ -150,16 +184,18 @@ Im Reiter **Updates** suchst und installierst du Updates für den anderen PC und
 | Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter. Updates, Neustart und Bildschirmzeit gehen trotzdem. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
 | Beim Anruf fehlt Bild oder Ton | Hat der PC eine Kamera und ein Mikrofon, die auch in anderen Programmen gehen? Bei manchen MacBooks fehlt Linux dafür der Treiber. Der Anruf geht dann trotzdem, nur ohne das fehlende Stück. |
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
+| Eine Seite geht beim Kind nicht auf, obwohl sie soll | Reiter **Zeit**, **Webseiten**: Steht sie unter **Zuletzt gesperrt**, klick auf **Freigeben**. Danach dort die Seite neu laden. |
+| Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Zeit** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.15.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.16.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern und Videoanruf |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | neu in 0.15.0: Dateien schicken und holen, Anrufen vom PC eines Erwachsenen, eigene Namen. Aus 0.14.0: Altersstufen beim Steuern, Anrufe ab 12 Jahren |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, eigene Namen und Dateien |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | neu in 0.16.0: Sperrlisten für Webseiten (mit Firefox geprüft) und Programme |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |
@@ -172,6 +208,7 @@ Diese Grenzen kennen wir:
 - **Anmeldebildschirm und Bildschirmsperre:** Dort geht das Auge nicht. GNOME gibt diese Bilder absichtlich nicht weiter.
 - **Oranges Zeichen:** Ein Klick darauf beendet Blick und Steuern immer, auch unter 12. Das ist von GNOME so gewollt, du kannst aber gleich wieder beginnen.
 - **Andere Tastatur:** Beim Steuern fehlen Zeichen, die es auf der Tastatur des anderen PCs nicht gibt, zum Beispiel ü bei einer englischen.
+- **Sperrlisten:** Sie lassen sich umgehen, siehe [Schritt 4](#webseiten-und-programme-sperren). Für Webseiten braucht der andere PC `nftables`, bei Fedora Workstation ist es dabei.
 - **Kamera:** Bei manchen älteren MacBooks bringt Linux keinen Treiber für die Kamera mit. Der Anruf geht dann ohne Bild von dort.
 
 **Du hast ein anderes System?** Erzähl uns, was geht und was nicht: [Rückmeldung zu deinem System](https://github.com/mordu646/familytux/issues/new?template=system_report.yml). Du kannst auch selbst etwas verbessern und einen [Pull Request](https://github.com/mordu646/familytux/pulls) schicken. Schreib dort bitte **keine Passwörter, PINs, privaten Adressen oder Namen** hinein, denn das kann jeder lesen.
