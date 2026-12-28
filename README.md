@@ -63,7 +63,9 @@ The easiest way is an install file made for exactly one PC. The PC that makes it
 2. On the other PC, install it with a double-click, open FamilyTux and click **Pair**
 3. Both PCs show a number. If it is the same, confirm it on yours
 
-The file is valid for seven days and only once, and contains no secret. FamilyTux has to be running on both PCs.
+The file is valid for seven days and only once, and contains no secret. FamilyTux has to be open on both PCs meanwhile.
+
+You install FamilyTux on **your** PC only. The file brings a small program of its own to the other one (`familytux-client`): time left, pairing and calls, nothing else. On Fedora, FamilyTux keeps it up to date from your PC.
 
 If FamilyTux is already installed on the other PC, a code works too:
 
@@ -90,7 +92,7 @@ On these PCs, FamilyTux asks for that user's password once for updates, software
 
 On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account, not yours, or create a new one. FamilyTux then asks which programs and games the child should get from another account. Sign-ins only come along if you turn that on. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
-If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Time** tab. Have a look: `python3 -m familytux --demo --kind`.
+After logging in, the child sees the time left (on Fedora) and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Time** tab. Have a look: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/child.png" width="300" alt="The window on the child's PC with the time left">
 
@@ -106,7 +108,7 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 
 ![A video call in the demo](docs/screenshots/call.png)
 
-On the page of a PC, click the receiver on the left. That PC rings, and only **Accept** turns on camera and microphone on both sides. Both can hang up. A child calls with **Call parents** in its window if screen time is set up. Picture and sound only travel over the SSH connection. FamilyTux has to be installed on both PCs.
+On the page of a PC, click the receiver on the left. That PC rings, and only **Accept** turns on camera and microphone on both sides. Both can hang up. A child calls with **Call parents** in its window if screen time is set up. Picture and sound only travel over the SSH connection. The other PC needs Fedora for this.
 
 ## Security
 
@@ -121,8 +123,8 @@ Found a security problem? Please report it privately, see [SECURITY.md](SECURITY
 
 ## Remove
 
-1. If you set up screen time: open the **Time** tab of that PC and click **Remove screen time from this PC …**. This also lifts all locks. Do this first, FamilyTux is needed for it
-2. On the page of every PC you paired, click the trash can on the left and **Unpair**. This removes the account and key there. PCs paired before 0.9.0 have no such account: delete the line ending in `familytux` from `~/.ssh/authorized_keys` there
+1. On the page of every PC you paired, click the trash can on the left and **Unpair**. This cleans up everything there: screen time with all its locks, the program, the account and the key. Afterwards you see what was removed and what stayed. The child's account is only deleted if you tick that. Do this first, you still need FamilyTux for it
+2. PCs without pairing: click **Remove screen time from this PC …** in the **Time** tab if you set it up. On PCs paired before 0.9.0, also delete the line ending in `familytux` from `~/.ssh/authorized_keys` there
 3. In the cloned folder:
 
 ```bash
@@ -139,7 +141,9 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 **No picture when viewing the screen.** Somebody has to be logged in there, and the PC needs GNOME. If the window shows a message, please add it to an issue.
 
-**After an update, something is missing on the other PC.** Install the same version there. FamilyTux renews the screen time service by itself.
+**After an update, something is missing on the other PC.** Leave FamilyTux open on your PC for a few minutes while the other one is on. It updates it by itself.
+
+**The other PC cannot be unpaired any more.** The commands to clean up by hand are in the [guide](docs/guide.md#getting-rid-of-it).
 
 **Rendering glitches.** Start the app with `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan warnings in the terminal are harmless.
 

@@ -9,12 +9,14 @@ Diese Anleitung setzt nichts voraus. Du brauchst etwa eine halbe Stunde und beid
 | | Dein PC | Der andere PC |
 |---|---|---|
 | Wer sitzt davor? | du | zum Beispiel dein Kind oder deine Oma |
-| Was macht FamilyTux dort? | Es ist die Schaltzentrale: Von hier aus kümmerst du dich. | Fast nichts. Es zeigt nur ein kleines helles Fenster mit Erklärungen, dem Kind auch seine Restzeit. |
+| Was macht FamilyTux dort? | Es ist die Schaltzentrale: Von hier aus kümmerst du dich. | Fast nichts. Dort liegt nur ein kleines eigenes Programm: ein helles Fenster mit Erklärungen, dem Kind auch seine Restzeit. |
 | Welcher Knopf ist der richtige? | **PC hinzufügen** | **Koppeln** |
 
 Auf beiden PCs läuft Fedora Workstation. Auf beiden brauchst du das Passwort eines Kontos mit Administratorrechten. Das ist meist das Konto, das beim Einrichten von Fedora angelegt wurde.
 
 ## 1. FamilyTux auf deinem PC installieren
+
+Das machst du nur auf **deinem** PC. Den anderen versorgt FamilyTux selbst, auch bei jeder neuen Version.
 
 Öffne die App **Terminal**. Dort tippst du Befehle ein und schickst sie mit der Eingabetaste ab. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>V</kbd> fügst du sie ein.
 
@@ -51,6 +53,8 @@ Beim ersten Mal fragt Fedora vielleicht nach deinem Passwort, weil noch ein Werk
 
 ## 3. Am anderen PC koppeln
 
+Nimm die Datei aus Schritt 2, nicht die von deinem eigenen PC. Öffnest du sie versehentlich auf deinem PC, sagt Fedora, dass sie sich nicht mit FamilyTux verträgt, und es passiert nichts.
+
 1. Doppelklick auf die Datei und auf **Installieren** klicken. Öffnet sich nichts, hilft das Terminal: `sudo dnf install`, ein Leerzeichen, dann die Datei mit der Maus ins Terminal ziehen und die Eingabetaste drücken.
 2. FamilyTux öffnen und auf **Koppeln …** klicken. Das Passwort ist das eines Administrators an **diesem** PC.
 3. Beide PCs zeigen jetzt eine Zahl. Ist es dieselbe, klickst du auf **deinem** PC auf **Ja, koppeln**. Ist sie verschieden, klick auf Nein.
@@ -84,7 +88,7 @@ Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und A
 Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafür brauchst:
 
 - **Auge:** Du siehst den Bildschirm des anderen PCs. Klickst du oben im Fenster auf **Steuern**, bewegst du dort auch die Maus und tippst. Am anderen PC steht dann groß, dass er ferngesteuert wird, und mit **Beenden** kann man es dort sofort stoppen. Mit **Nur ansehen** gibst du Maus und Tastatur wieder frei.
-- **Telefonhörer:** Am anderen PC klingelt es. Erst wenn dort jemand auf **Annehmen** klickt, gehen auf beiden Seiten Kamera und Mikrofon an. Mit dem roten Hörer legst du auf, danach ist beides wieder aus. FamilyTux braucht dafür auf beiden PCs Version 0.11 oder neuer.
+- **Telefonhörer:** Am anderen PC klingelt es. Erst wenn dort jemand auf **Annehmen** klickt, gehen auf beiden Seiten Kamera und Mikrofon an. Mit dem roten Hörer legst du auf, danach ist beides wieder aus.
 - **Terminal:** Das Fenster sieht aus wie das Terminal deines eigenen PCs, aber alles darin passiert auf dem **anderen**. Das steht auch in der ersten Zeile. Mit `exit` gehst du wieder. Für den Alltag brauchst du es nicht.
 
 ## Wenn etwas nicht klappt
@@ -93,7 +97,7 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 |---|---|
 | Der andere PC wird nicht gefunden | Sind beide im selben Netz, und ist FamilyTux auf beiden offen? Ein Gäste-WLAN trennt Geräte voneinander. |
 | Das Kind hat keine Zeitgrenze | Ist es mit **seinem** Konto angemeldet? Hat das Konto Administratorrechte, gilt keine Regel. |
-| Nach einem Update von FamilyTux fehlt am anderen PC etwas Neues | Installier dort dieselbe Version. |
+| Nach einem Update von FamilyTux fehlt am anderen PC etwas Neues | Lass FamilyTux auf deinem PC ein paar Minuten offen, während der andere an ist. Es bringt ihn von selbst auf Stand, dort musst du nichts tun. |
 | Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
 | Beim Anruf fehlt Bild oder Ton | Hat der PC eine Kamera und ein Mikrofon, die auch in anderen Programmen gehen? Bei manchen MacBooks fehlt Linux dafür der Treiber. Der Anruf geht dann trotzdem, nur ohne das fehlende Stück. |
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
@@ -101,7 +105,18 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 
 ## Wieder loswerden
 
-1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken, dann auf **Entkoppeln**. Das hebt alle Sperren auf und löscht das Konto von FamilyTux dort.
-2. Danach auf beiden PCs: `sudo dnf remove familytux`
+1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken, dann auf **Entkoppeln**. Der andere PC muss dafür an sein. FamilyTux räumt dort alles weg, was es mitgebracht hat: die Bildschirmzeit mit allen Sperren, sein Programm, sein Konto und seinen Schlüssel. War der Fernzugang (SSH) vorher aus, ist er danach wieder aus.
+2. Am Ende steht da, was entfernt wurde und was blieb. Das Konto und die Dateien des Kindes bleiben, außer du setzt vor dem Entkoppeln den Haken zum Löschen. Das lässt sich nicht rückgängig machen.
+3. Willst du FamilyTux ganz loswerden, danach auf deinem PC: `sudo dnf remove familytux`
 
-Das Konto und die Dateien des Kindes bleiben dabei erhalten.
+**Nur für den Notfall**, wenn dein PC weg ist oder das Entkoppeln nicht geht: Diese Befehle räumen am **anderen** PC von Hand auf. Meldet einer, dass es etwas nicht gibt, ist das in Ordnung. Die letzte Zeile lässt du weg, wenn du SSH dort selbst benutzt.
+
+```bash
+sudo hearthguard-agent uninstall
+sudo dnf remove familytux familytux-client
+sudo rm -f /etc/sudoers.d/familytux-konto
+sudo rm -rf /etc/familytux
+sudo sed -i '/^# FamilyTux Anfang/,/^# FamilyTux Ende/d' /etc/pam.d/sshd
+sudo userdel -f -r familytux
+sudo systemctl disable --now sshd
+```

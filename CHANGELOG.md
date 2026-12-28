@@ -2,6 +2,17 @@
 
 What changed for users, newest version first.
 
+## 0.12.0 – 2026-12-28
+
+Install this version on your own PC only. It takes care of the others.
+
+**New**
+
+- PCs that are looked after get a small program of their own: time left, pairing and calls, nothing else. Installation files for a new PC only contain this program.
+- FamilyTux brings this program to paired Fedora PCs and updates it there by itself. PCs that still have the whole FamilyTux are switched over, pairing, times and PIN stay.
+- Unpairing cleans up: screen time, program, account, key and SSH settings. Afterwards you see what was removed and what stayed. The child's account is only deleted if you tick that.
+- The guide has commands to clean up by hand.
+
 ## 0.11.0 – 2026-12-28
 
 Install this version on both PCs.

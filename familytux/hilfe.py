@@ -60,7 +60,7 @@ DE = [
     ("Einen PC einladen",
      "Mit „Neuen PC einladen …“ (über + oder Strg+N) macht dir FamilyTux eine Installationsdatei für genau einen PC. "
      "Den Namen denkst du dir aus, er muss nicht so lauten wie der PC selbst. Die Gruppe kannst du leer lassen.\n\n"
-     "Dort installieren, FamilyTux öffnen, auf „Koppeln“ klicken und hier bestätigen, dass beide dieselbe Zahl zeigen.\n\n"
+     "Darin steckt nur das kleine Programm für den anderen PC, nicht das ganze FamilyTux. Dort installieren, öffnen, auf „Koppeln“ klicken und hier bestätigen, dass beide dieselbe Zahl zeigen.\n\n"
      "• Beide PCs müssen im selben Netz sein, und FamilyTux muss auf beiden laufen\n"
      "• Die Datei gilt sieben Tage und nur einmal. Zurückziehen kannst du sie im selben Fenster\n"
      "• Sind die Zahlen verschieden, sag Nein: Dann ist es nicht der eingeladene PC\n"
@@ -97,7 +97,7 @@ DE = [
      "• Administratoren werden nie gesperrt, und ohne ein zweites Konto mit Administratorrechten richtet sich nichts ein\n"
      "• Der Not-Aus hebt alle Sperren auf, auch am PC selbst, falls dein Gerät einmal nicht da ist\n"
      "• Ist der PC aus, merkt sich FamilyTux die Änderung und schickt sie, sobald er erreichbar ist und FamilyTux läuft\n\n"
-     "Ist FamilyTux auch auf dem PC des Kindes installiert, geht dort nach dem Anmelden ein kleines Fenster mit der Restzeit und Antworten auf einfache Fragen auf. Alle anderen Konten sehen dort statt der ganzen App nur eine kurze Erklärung. "
+     "Auf dem PC des Kindes geht nach dem Anmelden ein kleines Fenster mit der Restzeit und Antworten auf einfache Fragen auf. Unter Fedora bringt FamilyTux dieses kleine Programm selbst dorthin und hält es auf Stand. "
      "Legst du im Reiter „Zeit“ eine PIN fest, kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das geht, solange das Kind angemeldet ist, "
      "und noch zwei Minuten nach dem Ende. „Jetzt sperren“ hebt die PIN nicht auf.\n\n"
      "Mit einem Knopf kann das Kind um 15 Minuten mehr bitten. Du bekommst dann eine Benachrichtigung und sagst Ja oder Nein. Dafür muss FamilyTux bei dir laufen. "
@@ -119,7 +119,7 @@ DE = [
      "• Oben im Bild steht immer, ob deine Kamera und dein Mikrofon an sind. Beides lässt sich einzeln ausschalten\n"
      "• Auflegen können beide Seiten, danach ist alles wieder aus\n"
      "• Ein Kind ruft dich mit „Eltern anrufen“ in seinem Fenster an. Das geht, wenn dort die Bildschirmzeit eingerichtet ist und FamilyTux bei dir offen ist\n"
-     "• Auf beiden PCs muss FamilyTux installiert sein, ab Version 0.11\n"
+     "• Der andere PC braucht Fedora. Das kleine Programm dafür kommt von hier, dort musst du nichts installieren\n"
      "• Hört ihr euch doppelt, hilft das Paket gstreamer1-plugins-bad-free oder ein Kopfhörer\n\n"
      "Bild und Ton laufen nur über die SSH-Verbindung zwischen den beiden PCs, gespeichert wird nichts."),
     ("Rechte auf den PCs",
@@ -213,7 +213,7 @@ EN = [
     ("Inviting a PC",
      "“Invite a new PC …” (through + or Ctrl+N) makes an install file for exactly one PC. "
      "You make up the name, it does not have to match the name of the PC itself. You can leave the group empty.\n\n"
-     "Install it there, open FamilyTux, click “Pair” and confirm here that both show the same number.\n\n"
+     "It only contains the small program for the other PC, not the whole FamilyTux. Install it there, open it, click “Pair” and confirm here that both show the same number.\n\n"
      "• Both PCs have to be on the same network, and FamilyTux has to run on both\n"
      "• The file is valid for seven days and only once. You can withdraw it in the same window\n"
      "• If the numbers differ, say no: then it is not the invited PC\n"
@@ -250,7 +250,7 @@ EN = [
      "• Administrators are never locked, and nothing is set up without a second account that has administrator rights\n"
      "• The emergency off lifts all locks, also on the PC itself in case your device is not around\n"
      "• If the PC is off, FamilyTux remembers the change and sends it once the PC is reachable and FamilyTux is running\n\n"
-     "If FamilyTux is installed on the child's PC as well, a small window with the time left and answers to simple questions opens there after logging in. All other accounts there only see a short explanation instead of the whole app. "
+     "On the child's PC, a small window with the time left and answers to simple questions opens after logging in. On Fedora, FamilyTux brings this small program there itself and keeps it up to date. "
      "If you set a PIN in the “Time” tab, a parent can add 15 minutes there, even while your device is off. This works while the child is logged in "
      "and for two more minutes after the end. The PIN does not lift “Lock now”.\n\n"
      "With a button the child can ask for 15 more minutes. You then get a notification and say yes or no. FamilyTux has to be running on your side for this. "
@@ -272,7 +272,7 @@ EN = [
      "• The top of the picture always says whether your camera and microphone are on. You can turn off each of them\n"
      "• Both sides can hang up, and then everything is off again\n"
      "• A child calls you with “Call parents” in its window. This works if screen time is set up there and FamilyTux is open on your PC\n"
-     "• FamilyTux has to be installed on both PCs, version 0.11 or later\n"
+     "• The other PC needs Fedora. The small program for this comes from here, there is nothing to install there\n"
      "• If you hear yourselves twice, the package gstreamer1-plugins-bad-free or headphones help\n\n"
      "Picture and sound only travel over the SSH connection between the two PCs, nothing is stored."),
     ("Permissions on the PCs",

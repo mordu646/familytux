@@ -63,7 +63,9 @@ Am einfachsten geht es mit einer Installationsdatei für genau einen PC. Der PC,
 2. Auf dem anderen PC per Doppelklick installieren, FamilyTux öffnen und auf **Koppeln** klicken
 3. Beide PCs zeigen eine Zahl. Ist es dieselbe, bestätige sie auf deinem
 
-Die Datei gilt sieben Tage und nur einmal, ein Geheimnis steht nicht darin. FamilyTux muss auf beiden PCs laufen.
+Die Datei gilt sieben Tage und nur einmal, ein Geheimnis steht nicht darin. FamilyTux muss dabei auf beiden PCs offen sein.
+
+Du installierst FamilyTux nur auf **deinem** PC. Die Datei bringt auf den anderen ein eigenes kleines Programm (`familytux-client`): Restzeit, Koppeln und Anruf, sonst nichts. Unter Fedora hält FamilyTux es von deinem PC aus auf Stand.
 
 Ist FamilyTux auf dem anderen PC schon installiert, geht es auch per Code:
 
@@ -90,7 +92,7 @@ Auf diesen PCs fragt FamilyTux für Updates, Software und Neustart einmal nach d
 
 Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen, nicht deins, oder ein neues anlegen. Danach fragt FamilyTux, welche Programme und Spiele das Kind von einem anderen Konto bekommen soll. Anmeldungen kommen nur mit, wenn du das einschaltest. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
-Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Zeit** fest. Anschauen: `python3 -m familytux --demo --kind`.
+Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Zeit** fest. Anschauen: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/de/child.png" width="300" alt="Das Fenster auf dem PC des Kindes mit der Restzeit">
 
@@ -106,7 +108,7 @@ Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Am anderen PC 
 
 ![Ein Videoanruf in der Demo](docs/screenshots/de/call.png)
 
-Auf der Seite eines PCs links auf den Hörer klicken. Dort klingelt es, und erst mit **Annehmen** gehen Kamera und Mikrofon auf beiden Seiten an. Auflegen können beide. Ein Kind ruft mit **Eltern anrufen** in seinem Fenster an, wenn die Bildschirmzeit eingerichtet ist. Bild und Ton laufen nur über die SSH-Verbindung. FamilyTux muss auf beiden PCs installiert sein.
+Auf der Seite eines PCs links auf den Hörer klicken. Dort klingelt es, und erst mit **Annehmen** gehen Kamera und Mikrofon auf beiden Seiten an. Auflegen können beide. Ein Kind ruft mit **Eltern anrufen** in seinem Fenster an, wenn die Bildschirmzeit eingerichtet ist. Bild und Ton laufen nur über die SSH-Verbindung. Der andere PC braucht dafür Fedora.
 
 ## Sicherheit
 
@@ -121,8 +123,8 @@ Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](S
 
 ## Entfernen
 
-1. Falls du Bildschirmzeit eingerichtet hast: im Reiter **Zeit** dieses PCs auf **Bildschirmzeit von diesem PC entfernen …** klicken. Das hebt auch alle Sperren auf. Mach das zuerst, dafür brauchst du FamilyTux noch
-2. Auf der Seite jedes gekoppelten PCs links auf den Papierkorb und dann auf **Entkoppeln** klicken. Das löscht dort Konto und Schlüssel. Vor 0.9.0 gekoppelte PCs haben kein solches Konto, dort löschst du in `~/.ssh/authorized_keys` die Zeile, die auf `familytux` endet
+1. Auf der Seite jedes gekoppelten PCs links auf den Papierkorb und dann auf **Entkoppeln** klicken. Das räumt dort alles weg: Bildschirmzeit mit allen Sperren, Programm, Konto und Schlüssel. Danach steht da, was entfernt wurde und was blieb. Das Konto des Kindes löscht es nur, wenn du das eigens anhakst. Mach das zuerst, dafür brauchst du FamilyTux noch
+2. PCs ohne Kopplung: im Reiter **Zeit** auf **Bildschirmzeit von diesem PC entfernen …** klicken, falls du sie eingerichtet hast. Auf PCs, die vor 0.9.0 gekoppelt wurden, löschst du außerdem in `~/.ssh/authorized_keys` die Zeile, die auf `familytux` endet
 3. Im geklonten Ordner:
 
 ```bash
@@ -139,7 +141,9 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 **Kein Bild beim Blick auf den Bildschirm.** Dort muss jemand angemeldet sein, und der PC braucht GNOME. Steht eine Meldung im Fenster, nimm sie bitte in ein Issue auf.
 
-**Nach einem Update fehlt am anderen PC etwas.** Installiere dort dieselbe Version. Den Dienst für die Bildschirmzeit erneuert FamilyTux von selbst.
+**Nach einem Update fehlt am anderen PC etwas.** Lass FamilyTux auf deinem PC ein paar Minuten offen, während der andere an ist. Es bringt ihn von selbst auf Stand.
+
+**Der andere PC lässt sich nicht mehr entkoppeln.** Die Befehle zum Aufräumen von Hand stehen in der [Anleitung](docs/anleitung.de.md#wieder-loswerden).
 
 **Grafikfehler.** Starte die App mit `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan-Warnungen im Terminal sind harmlos.
 
