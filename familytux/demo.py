@@ -8,8 +8,6 @@ import time
 from collections import Counter
 from datetime import datetime, timedelta
 
-import cairo
-
 from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
@@ -130,6 +128,7 @@ class DemoMedien:
 
     @staticmethod
     def _gesicht(haut, haar, wand):
+        import cairo        # nur hier nötig, die Tests laufen ohne
         f = cairo.ImageSurface(cairo.FORMAT_RGB24, 640, 480)
         c = cairo.Context(f)
 
