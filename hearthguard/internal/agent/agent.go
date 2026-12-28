@@ -26,7 +26,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.9.0-familytux.4"
+const Version = "0.9.0-familytux.5"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often
@@ -78,10 +78,11 @@ type State struct {
 	// again after a restart (if the PC was switched off in between).
 	Removing bool `json:"removing,omitempty"`
 	// Ask: last question for more time (see session.go)
-	Ask     *protocol.Ask `json:"ask,omitempty"`
-	Pin     PinState      `json:"pin,omitzero"`      // see pin.go
-	WasOff  bool          `json:"was_off,omitempty"` // emergency off at the last check
-	LastSeq int64         `json:"last_seq"`          // number of the last command applied
+	Ask     *protocol.Ask    `json:"ask,omitempty"`
+	Filter  *protocol.Filter `json:"filter,omitempty"`  // see filter.go
+	Pin     PinState         `json:"pin,omitzero"`      // see pin.go
+	WasOff  bool             `json:"was_off,omitempty"` // emergency off at the last check
+	LastSeq int64            `json:"last_seq"`          // number of the last command applied
 }
 
 // Agent is the main loop. Tick (timer) and Handle (commands from the main app) may
@@ -92,6 +93,7 @@ type Agent struct {
 	OffPath   string // emergency off ("" = next to StatePath)
 	Sys       System
 	Interval  time.Duration
+	Limits    Limiter // websites and programs, nil = not on this PC
 	Now       func() time.Time
 
 	mu          sync.Mutex
@@ -169,6 +171,7 @@ func (a *Agent) Init() error {
 	a.lastTick = a.Now()
 	a.lastBoot, a.lastUp = a.Sys.BootClock()
 	a.applyLockdown()
+	a.applyFilter()
 	return nil
 }
 
@@ -261,6 +264,7 @@ func (a *Agent) Tick() {
 	a.measure(now)
 	a.enforce(now)
 	a.applyLockdown() // the emergency off or admin rights may have changed
+	a.applyFilter()
 	a.announce()
 	a.save(false)
 	if a.lockedDown() && a.active {
@@ -350,7 +354,7 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 	case req.Release || uninstall:
 		log.Printf("Removed by the main app – rules deleted.")
 		a.st.Configured, a.st.Rules, a.st.Bonus, a.st.BlockedDay = false, protocol.ChildRules{}, map[string]int{}, ""
-		a.st.Pin = PinState{}
+		a.st.Pin, a.st.Filter = PinState{}, nil
 		a.st.Peers, a.st.ShutdownAt = map[string]map[string]int{}, nil
 		a.st.GroupKey, a.st.PeerHosts, a.st.PeerHeard = nil, map[string][]string{}, map[string]PeerAddr{}
 	case d != nil:
@@ -358,11 +362,18 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 	}
 	a.enforce(now)
 	a.applyLockdown()
+	a.applyFilter()
 	a.st.Removing = a.st.Removing || uninstall
 	a.announce()
 	a.save(req.Release || uninstall) // save writes rule changes immediately anyway
 	st := a.status(now)
 	st.Stale, st.Load, st.Uninstalling = stale, load, a.st.Removing
+	if a.Limits != nil {
+		st.Blocked, st.FilterError = a.Limits.Report()
+		if req.Apps {
+			st.Apps = a.Limits.Apps()
+		}
+	}
 	return st
 }
 
@@ -377,6 +388,7 @@ func (a *Agent) apply(d *protocol.Desired, now time.Time) {
 	a.st.Configured, a.st.Rules, a.st.BlockedDay = true, d.Rules, d.BlockedDay
 	a.st.Bonus = maps.Clone(d.Bonus)
 	a.setPin(d.Pin)
+	a.st.Filter = d.Filter
 	a.st.ensureMaps()
 	// Replace the device list; the highest total ever reported per device and day counts.
 	peers := map[string]map[string]int{}

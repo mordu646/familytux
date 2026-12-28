@@ -51,6 +51,9 @@ func Uninstall(root string, run func(string, ...string) error, out io.Writer) er
 		return errors.Join(append(errs, errors.New(i18n.T("aborted – please try again")))...)
 	}
 	try(os.Remove(path(polkitRule)))
+	if root == "" {
+		try(liftLimits(cfg.User))
+	}
 	try(os.Remove(path(offEntryPath)))
 	if cfg.GrubPassword {
 		try(removeGrubPassword(root))

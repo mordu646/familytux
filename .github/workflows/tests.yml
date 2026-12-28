@@ -25,6 +25,14 @@ jobs:
       - name: Test and build the screen time service
         working-directory: hearthguard
         run: go test ./... && CGO_ENABLED=0 go build -o /dev/null ./cmd/hearthguard-agent
+      - name: Send web connections through the kernel, with IPv4 and IPv6
+        working-directory: hearthguard
+        run: |
+          sudo apt-get install -yq nftables curl
+          sudo ip link add hgtest type dummy && sudo ip link set hgtest up
+          sudo ip addr add 10.99.0.1/32 dev hgtest && sudo ip -6 addr add fd99::1/128 dev hgtest nodad
+          go test -c -o /tmp/agent.test ./internal/agent
+          sudo HG_REDIRECT="10.99.0.1 fd99::1" /tmp/agent.test -test.run TestRedirect -test.v
       - name: Check menu entry and software center data
         run: |
           desktop-file-validate data/bid.mordulab.FamilyTux.desktop

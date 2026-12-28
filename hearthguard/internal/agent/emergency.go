@@ -40,6 +40,9 @@ func EmergencyOff(root string, on bool, run func(string, ...string) error, out i
 	marker := setFlag(path(OffPath), true)
 	errs := []error{marker}
 	errs = append(errs, writeLockdown(root, "", false))
+	if root == "" {
+		errs = append(errs, nftRemove()) // the programs are open again when the agent has restarted
+	}
 	var cfg Config
 	if err := fsutil.ReadJSON(path(ConfigPath), &cfg); err != nil {
 		errs = append(errs, err)

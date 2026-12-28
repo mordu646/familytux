@@ -50,6 +50,8 @@ type Request struct {
 	AnswerAsk *AskAnswer `json:"answer_ask,omitempty"`
 	// AnswerCall: answer to Status.Call (only with DeviceID, added by FamilyTux).
 	AnswerCall *AskAnswer `json:"answer_call,omitempty"`
+	// Apps: include the programs of the child's app menu (added by FamilyTux).
+	Apps bool `json:"apps,omitempty"`
 	// Wait: hold the answer back until something else than Rev applies, at most this many
 	// seconds (added by FamilyTux). So a question arrives at once, without asking all the time.
 	Wait int    `json:"wait,omitempty"`
@@ -77,6 +79,40 @@ type AskAnswer struct {
 	Granted bool      `json:"granted"`
 }
 
+// FilterList: websites or programs (added by FamilyTux). FilterBlock: everything is open except the
+// list, FilterAllow: only the list is open, "" = no limits.
+type FilterList struct {
+	Mode string   `json:"mode,omitempty"`
+	List []string `json:"list,omitempty"` // domains, or IDs from the app menu
+}
+
+const (
+	FilterBlock = "block"
+	FilterAllow = "allow"
+)
+
+// Filter: what is not open for the child (added by FamilyTux).
+type Filter struct {
+	Sites FilterList `json:"sites,omitzero"`
+	Apps  FilterList `json:"apps,omitzero"`
+	// By: what the parent is called at the child's PC, "" = "your parents".
+	By string `json:"by,omitempty"`
+}
+
+// App from the child's app menu.
+type App struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// Blocked: a website or program that was refused since the start of the agent.
+type Blocked struct {
+	Kind  string    `json:"kind"` // "site" or "app"
+	Name  string    `json:"name"`
+	Count int       `json:"count"`
+	Last  time.Time `json:"last"`
+}
+
 // PinHash: PBKDF2-SHA256 of the PIN that extends the time at the child's PC (added by FamilyTux).
 type PinHash struct {
 	Salt   []byte `json:"salt"`
@@ -93,6 +129,8 @@ type Desired struct {
 	Bonus map[string]int `json:"bonus"`
 	// Pin: nil = no PIN.
 	Pin *PinHash `json:"pin,omitempty"`
+	// Filter: websites and programs, nil = no limits.
+	Filter *Filter `json:"filter,omitempty"`
 	// BlockedDay: locked on this day ("Lock now"), otherwise "".
 	BlockedDay string `json:"blocked_day"`
 	// ShutdownAt: scheduled shutdown, nil = none. One that is already done
@@ -147,6 +185,11 @@ type Status struct {
 	PinUntil time.Time      `json:"pin_until,omitzero"`
 	PinUsed  []time.Time    `json:"pin_used,omitempty"`
 	PinWrong int            `json:"pin_wrong,omitempty"`
+	// Apps: answer to Request.Apps. Blocked: what was refused, the latest first. FilterError:
+	// the limits for websites do not work on this PC.
+	Apps        []App     `json:"apps,omitempty"`
+	Blocked     []Blocked `json:"blocked,omitempty"`
+	FilterError string    `json:"filter_error,omitempty"`
 	// EmergencyOff: nothing is restricted right now.
 	EmergencyOff bool     `json:"emergency_off,omitempty"`
 	Info         *SysInfo `json:"info,omitempty"`

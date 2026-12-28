@@ -48,6 +48,8 @@ type SessionStatus struct {
 	PinFrom *time.Time `json:"pin_from,omitempty"`
 	// Logout: the time is up, the session ends then unless the PIN is typed.
 	Logout *time.Time `json:"logout,omitempty"`
+	// Limits: some websites or programs are not open.
+	Limits bool `json:"limits,omitempty"`
 	// Call: the child's own call and the answer to it.
 	Call *protocol.Call `json:"call,omitempty"`
 }
@@ -135,6 +137,9 @@ func (a *Agent) HandleSession(req SessionRequest) (st SessionStatus) {
 		a.sessionCall(req.Call, now)
 	}
 	st.Call = a.currentCall(now)
+	if f := a.st.Filter; f != nil && a.restricted() {
+		st.Limits = f.Sites.Mode != "" || f.Apps.Mode != ""
+	}
 	defer func() { a.announce(); st.Rev = a.rev }()
 	if !st.Rules {
 		return st

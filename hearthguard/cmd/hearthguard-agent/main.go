@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"os/user"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -155,6 +156,8 @@ func setup(args []string) {
 	}
 }
 
+func stateFolder(state string) string { return filepath.Dir(state) }
+
 func runAgent(args []string) {
 	fs := flag.NewFlagSet("run", flag.ExitOnError)
 	cfgPath := fs.String("config", agent.ConfigPath, i18n.T("configuration file"))
@@ -173,6 +176,9 @@ func runAgent(args []string) {
 		log.Fatal(i18n.T("The agent must run as root (or use -dry-run for testing)."))
 	}
 	a := &agent.Agent{Cfg: cfg, StatePath: *statePath, Sys: agent.LinuxSystem{DryRun: *dryRun}, Interval: *interval}
+	if !*dryRun {
+		a.Limits = agent.NewLimits(cfg.User, stateFolder(*statePath))
+	}
 	if err := a.Init(); err != nil {
 		log.Fatal(err)
 	}
