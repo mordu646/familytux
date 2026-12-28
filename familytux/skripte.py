@@ -289,10 +289,11 @@ else
     if [ -n "$da" ]; then
         if dnf remove -y $da >/dev/null 2>&1; then echo "@@weg programm"; else echo "@@offen programm"; fi
     fi
-    # Merkzettel wie "schon erklärt". Als der Benutzer selbst, denn in seinem Ordner hat root nichts zu suchen.
+    # Merkzettel wie "schon erklärt" und was das ganze FamilyTux dort gemessen hat. Als der Benutzer selbst, denn in seinem Ordner hat root nichts zu suchen.
     getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' | while read -r k; do
-        runuser -u "$k" -- sh -c 'cd "$(getent passwd "$(id -un)" | cut -d: -f6)/.config/familytux" 2>/dev/null || exit 0
-            rm -f einstellungen.json einladungen.json; cd .. && rmdir familytux' >/dev/null 2>&1
+        runuser -u "$k" -- sh -c 'cd "$(getent passwd "$(id -un)" | cut -d: -f6)" && rm -rf .cache/familytux &&
+            rm -f .config/familytux/einstellungen.json .config/familytux/einladungen.json .local/state/familytux/verlauf.db*
+            rmdir .config/familytux .local/state/familytux' >/dev/null 2>&1
     done
 fi
 

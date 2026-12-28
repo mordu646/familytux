@@ -74,6 +74,7 @@ cp -a {baum}/. %{{buildroot}}/
 %dir /usr/share/familytux
 %dir /usr/share/familytux/familytux
 %dir /etc/familytux
+%dir /usr/share/licenses/familytux-client
 {dateien}
 """
 # Ein Doppelklick auf eine Einladung am falschen Gerät darf niemandem die Verwaltung wegnehmen.
