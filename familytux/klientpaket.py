@@ -14,7 +14,6 @@ from pathlib import Path
 from . import __version__
 from .angebot import Fehler
 from .i18n import tr
-from .skripte import ADMINPLATZ
 from .zusage import AM_PC
 
 NAME = "familytux-client"
@@ -41,9 +40,10 @@ License:        GPL-3.0-only AND MIT
 URL:            https://github.com/mordu646/familytux
 BuildArch:      noarch
 AutoReqProv:    no
-# Up to 0.11 these PCs had the whole FamilyTux. This package is only handed out by FamilyTux itself and is in no repository,
-# so it never replaces the program of somebody who looks after others.
-Obsoletes:      familytux
+# Up to 0.11 these PCs had the whole FamilyTux, this package takes its place. A newer one is left alone: whoever opens an
+# invitation on the PC that looks after the others must not lose the program there.
+Obsoletes:      familytux < 0.12
+Conflicts:      familytux
 Requires:       python3 >= 3.11
 Requires:       python3-gobject
 Requires:       python3-cairo
@@ -64,8 +64,6 @@ Recommends:     sound-theme-freedesktop
 Shows a child how much screen time is left, pairs this PC with the one that looks
 after it, and takes video calls from there. Managing PCs is not part of it.
 
-%pre
-{pruefung}
 %install
 cp -a {baum}/. %{{buildroot}}/
 
@@ -76,12 +74,6 @@ cp -a {baum}/. %{{buildroot}}/
 %dir /etc/familytux
 %dir /usr/share/licenses/familytux-client
 {dateien}
-"""
-# Ein Doppelklick auf eine Einladung am falschen Gerät darf niemandem die Verwaltung wegnehmen.
-PRUEFUNG = ADMINPLATZ + """if adminplatz; then
-    echo "On this PC, FamilyTux looks after other PCs. The small program for a PC that is looked after does not belong here." >&2
-    exit 1
-fi
 """
 
 
@@ -130,7 +122,7 @@ def bauen(ziel, einladung=None):
         # Eine Einladung ist höher als das normale Paket derselben Version, aber niedriger als jede neue Version.
         release = f"1.z{int(time.time())}" if einladung else "1"
         spec = o / "familytux-client.spec"
-        spec.write_text(SPEC.format(name=NAME, version=__version__, release=release, pruefung=PRUEFUNG, baum=baum, dateien="\n".join(dateien)))
+        spec.write_text(SPEC.format(name=NAME, version=__version__, release=release, baum=baum, dateien="\n".join(dateien)))
         p = subprocess.run(["rpmbuild", "-bb", "--quiet", "--define", f"_topdir {o}/rpm", "--define", "_rpmfilename klient.rpm", str(spec)],
                            capture_output=True, text=True, stdin=subprocess.DEVNULL, env=os.environ | {"LC_ALL": "C.UTF-8", "HOME": str(o)})
         fertig = o / "rpm/RPMS/klient.rpm"

@@ -250,8 +250,9 @@ def klient_einspielen(ort):
     """Installiert das eben abgelegte Paket. dnf schreibt in eine Datei, damit ein Abriss der Verbindung es nicht mittendrin trifft."""
     return _ROOT + "als_root sh -c " + shlex.quote("trap '' HUP PIPE\nLC_ALL=C; export LC_ALL" + _FENSTER + r"""
 d=$1; mv "$d/agent" "$d/familytux-client.rpm"
+# --allowerasing: Hat der PC sich mit einem Code gekoppelt, läuft dort noch das ganze FamilyTux. Ob er selbst andere betreut, ist schon geprüft.
 # Ohne Internet reicht, was schon da ist. Fehlt dann etwas, sagt dnf es.
-dnf install -y "$d/familytux-client.rpm" >"$d/aus" 2>&1 || dnf install -y --disablerepo='*' "$d/familytux-client.rpm" >"$d/aus" 2>&1
+dnf install -y --allowerasing "$d/familytux-client.rpm" >"$d/aus" 2>&1 || dnf install -y --allowerasing --disablerepo='*' "$d/familytux-client.rpm" >"$d/aus" 2>&1
 rc=$?
 [ $rc = 0 ] || tail -n 3 "$d/aus" >&2
 rm -rf "$d"

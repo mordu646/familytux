@@ -118,7 +118,7 @@ class Paket(unittest.TestCase):
             self.assertIn("/etc/familytux/einladung.json", liste)
             self.assertIn("/usr/bin/familytux", liste)
             self.assertNotIn("/usr/share/familytux/familytux/app.py", liste)
-            self.assertEqual(self._rpm("-qp", "--obsoletes", ziel)[0], "familytux")
+            self.assertEqual(self._rpm("-qp", "--obsoletes", ziel)[0], "familytux < 0.12")
             klientpaket.bauen(ziel)
             self.assertNotIn("/etc/familytux/einladung.json", self._rpm("-qpl", ziel))
 
