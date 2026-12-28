@@ -10,7 +10,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, __version__, appkatalog, auswertung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
-from .ansichten import Karte, ServerSeite  # noqa: E402
+from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
 from .demo import SERVER, Demo, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
@@ -35,6 +35,7 @@ from .zeiten import Zeiten  # noqa: E402
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
 TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
          "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
+BREITESTENS = 1280  # so weit wächst das Fenster von selbst, danach wandern die Reiter nach unten
 OBEN = 40           # Platz für die Leiste des Desktops
 ZEIT_TAKT = 60      # Sekunden zwischen zwei Abgleichen der Bildschirmzeit
 NOCHMAL = 300       # Sekunden bis zum nächsten Versuch, Updates nachzuholen
@@ -128,7 +129,10 @@ class Fenster(Adw.ApplicationWindow):
         self._aktionen()
         self.nav.connect("notify::visible-page", lambda *_: self._werkzeuge_zeigen())
         self._werkzeuge_zeigen()
-        self.set_default_size(1060, self._hoechstens(max(760, self.werkzeuge.hoehe())))
+        # Von Anfang an breit genug für jede Seite, damit das Fenster später nicht springt.
+        seite = max([b for b in kopfbreite([""] + [b.server.name for b in self.beobachter]) if self._leistenbreite() + b <= BREITESTENS])
+        self.startbreite, hoehe = self._hoechstens(max(1060, self._leistenbreite() + seite), max(760, self.werkzeuge.hoehe()))
+        self.set_default_size(self.startbreite, hoehe)
         self.einladungen_suchen()
         if self._eingeladen_von():
             GLib.idle_add(self.betreuen_lassen)
@@ -142,20 +146,30 @@ class Fenster(Adw.ApplicationWindow):
         e = self._eingeladen_von()
         (Eingeladen(e) if e else Betreutdialog(self.ssh.demo)).present(self)
 
-    def _hoechstens(self, hoehe):
-        """Nicht höher als der Bildschirm, auf dem das Fenster steht. Vor dem Öffnen zählt der kleinste."""
+    def _hoechstens(self, breite, hoehe):
+        """Nicht größer als der Bildschirm, auf dem das Fenster steht. Vor dem Öffnen zählt der kleinste."""
         anzeige, flaeche = self.get_display(), self.get_surface()
         schirm = anzeige.get_monitor_at_surface(flaeche) if flaeche else None
-        schirme = [schirm] if schirm else list(anzeige.get_monitors())
-        return min([hoehe] + [s.get_geometry().height - OBEN for s in schirme])
+        schirme = [s.get_geometry() for s in ([schirm] if schirm else anzeige.get_monitors())]
+        return min([breite, BREITESTENS] + [s.width for s in schirme]), min([hoehe] + [s.height - OBEN for s in schirme])
 
-    def _mitwachsen(self):
-        """Das Fenster so weit vergrößern, dass die ganze Leiste hineinpasst. Kleiner wird es nie."""
-        if self.is_maximized() or self.is_fullscreen():
+    def _leistenbreite(self):
+        return self.werkzeuge.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+
+    def mitwachsen(self, breite=0):
+        """Das Fenster so weit vergrößern, dass die ganze Leiste und eine so breite Seite hineinpassen. Kleiner wird es nie.
+
+        Hat es jemand selbst schmaler gezogen, bleibt es so, dann stehen die Reiter unten.
+        """
+        flaeche = self.get_surface()
+        if self.is_maximized() or self.is_fullscreen() or flaeche and flaeche.get_state() & Gdk.ToplevelState.TILED:
             return
-        hoehe = self._hoechstens(self.werkzeuge.hoehe())
-        if hoehe > self.get_height():
-            self.set_default_size(self.get_width(), hoehe)
+        gewollt = self._leistenbreite() + (breite or getattr(self.nav.get_visible_page(), "breite", 0))
+        breite, hoehe = self._hoechstens(gewollt, self.werkzeuge.hoehe())
+        if breite < gewollt or self.get_width() < self.startbreite:
+            breite = 0
+        if breite > self.get_width() or hoehe > self.get_height():
+            self.set_default_size(max(breite, self.get_width()), max(hoehe, self.get_height()))
 
     def _werkzeuge_zeigen(self):
         seite = self.nav.get_visible_page()
@@ -296,7 +310,7 @@ class Fenster(Adw.ApplicationWindow):
         i18n.merken(leiste=wert.get_string())
         self.werkzeuge.groesse(wert.get_string())
         # Die neue Größe der Knöpfe steht erst fest, wenn GTK sie einmal gezeichnet hat.
-        GLib.timeout_add(100, self._mitwachsen)
+        GLib.timeout_add(100, lambda: self.mitwachsen() or False)
 
     def _farbe(self, aktion, wert):
         aktion.set_state(wert)

@@ -321,7 +321,7 @@ EN = {
     "Enthält Kleeblatt (MIT License, (c) 2026 mordu).": "Contains Kleeblatt (MIT License, (c) 2026 mordu).",
     # PC-Dialog
     "PC bearbeiten": "Edit PC", "Speichern": "Save", "Name": "Name", "Benutzer": "User", "Port": "Port",
-    "Adresse (Hostname, IP oder Host aus ~/.ssh/config)": "Address (hostname, IP or host from ~/.ssh/config)",
+    "Adresse (Name, IP oder Host aus ~/.ssh/config)": "Address (hostname, IP or host from ~/.ssh/config)",
     "Leer lassen, dann gilt, was SSH auch im Terminal nimmt.": "Leave empty to use what SSH uses in the terminal.",
     "Pfad zum privaten Schlüssel": "Path to the private key", "Aus ~/.ssh/config": "From ~/.ssh/config",
     "Übernehmen": "Use", "Nichts": "Nothing", "Der Port muss eine Zahl sein.": "The port must be a number.",

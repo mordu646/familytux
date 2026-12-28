@@ -205,6 +205,28 @@ def eigenschaft(titel):
     return Adw.ActionRow(title=titel, css_classes=["property"], subtitle_selectable=True, use_markup=False)
 
 
+REITER = (("Übersicht", "computer-symbolic"), ("Updates", "software-update-available-symbolic"), ("Software", "system-software-install-symbolic"),
+          ("Dienste", "emblem-system-symbolic"), ("Zeit", "alarm-symbolic"), ("Sicherung", "drive-harddisk-symbolic"))
+
+
+def kopfbreite(namen):
+    """So breit wird die Kopfzeile einer PC-Seite, gemessen an einer Attrappe. So hat das Fenster schon beim Start die richtige Breite."""
+    stapel = Adw.ViewStack()
+    for titel, symbol in REITER:
+        stapel.add_titled_with_icon(Gtk.Box(), titel, tr(titel), symbol)
+    name = Adw.WindowTitle(subtitle="FamilyTux", margin_start=6)
+    kopf = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=stapel, policy=Adw.ViewSwitcherPolicy.WIDE))
+    kopf.pack_start(Gtk.Button(icon_name="go-previous-symbolic"))
+    kopf.pack_start(name)
+    fenster = Adw.Window(content=kopf)
+    breiten = []
+    for n in namen:
+        name.set_title(n)
+        breiten.append(kopf.measure(Gtk.Orientation.HORIZONTAL, -1)[1])
+    fenster.destroy()
+    return breiten
+
+
 class ServerSeite(Adw.NavigationPage):
     def __init__(self, b, fenster):
         super().__init__(title=b.server.name)
@@ -238,10 +260,10 @@ class ServerSeite(Adw.NavigationPage):
         self.reiter.add_titled_with_icon(self.sicherung, "sicherung", tr("Sicherung"), "drive-harddisk-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
 
-        kopf = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.reiter, policy=Adw.ViewSwitcherPolicy.WIDE))
+        self.kopf = kopf = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.reiter, policy=Adw.ViewSwitcherPolicy.WIDE))
         name = Adw.WindowTitle(title=b.server.name, subtitle="FamilyTux", margin_start=6)
         kopf.pack_start(name)
-        unten = Adw.ViewSwitcherBar(stack=self.reiter)
+        self.unten = unten = Adw.ViewSwitcherBar(stack=self.reiter)
         self.aus = knopf("system-reboot-symbolic", tr("PC neu starten"), lambda: fenster.neustart_fragen(b))
         self.blick = knopf("view-reveal-symbolic", tr("Auf den Bildschirm schauen"), lambda: blickfenster.oeffnen(fenster, b))
         self.werkzeuge = [
@@ -256,8 +278,10 @@ class ServerSeite(Adw.NavigationPage):
         ansicht.add_top_bar(kopf)
         ansicht.add_top_bar(self.banner)
         ansicht.add_bottom_bar(unten)
-        # Neben den Reitern ist in einem schmalen Fenster kein Platz für den Namen. Dort wandern die Reiter nach unten.
-        schmal = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 940sp"))
+        # Passen Name und Reiter nicht nebeneinander, wandern die Reiter nach unten. Wie viel Platz sie brauchen, hängt von Schrift und
+        # Sprache ab. Vorher zählt die Attrappe, danach misst breite_pruefen() nach.
+        self.breite, = kopfbreite([b.server.name])
+        self.schmal = schmal = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(f"max-width: {self.breite - 1}px"))
         schmal.add_setter(kopf, "title-widget", Adw.WindowTitle(title=b.server.name, subtitle="FamilyTux"))
         schmal.add_setter(name, "visible", False)
         schmal.add_setter(unten, "reveal", True)
@@ -266,8 +290,20 @@ class ServerSeite(Adw.NavigationPage):
         self.set_child(huelle)
         self._verbindung = b.connect("neu", lambda _b: self.zeigen())
         self.connect("hidden", self._weg)
+        self.connect("shown", lambda _s: self.breite_pruefen())
+        self.connect("map", lambda _s: fenster.mitwachsen(self.breite))
         b.beobachten(True)
         self.zeigen()
+
+    def breite_pruefen(self):
+        """Kein Reiter soll abgeschnitten sein: Das Fenster wird breit genug, oder die Reiter wandern nach unten."""
+        if self.unten.get_reveal() or not self.kopf.get_mapped() or self.fenster.nav.get_visible_page() is not self:
+            return
+        breite = self.kopf.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
+        if breite != self.breite:
+            self.breite = breite
+            self.fenster.mitwachsen(breite)
+            self.schmal.set_condition(Adw.BreakpointCondition.parse(f"max-width: {breite - 1}px"))
 
     def _weg(self, _s):
         if self._verbindung:
@@ -410,6 +446,7 @@ class ServerSeite(Adw.NavigationPage):
 
     def zeigen(self):
         b, m, s = self.b, self.b.metriken, self.b.system
+        self.breite_pruefen()
         online = b.status == "online"
         self.banner.set_revealed(b.status in ("offline", "fehler"))
         self.banner.set_title(b.meldung + (" " + tr("Updates kommen, sobald er wieder da ist.") if b.vorgemerkt and b.status == "offline" else ""))

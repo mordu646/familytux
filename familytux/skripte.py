@@ -212,8 +212,11 @@ als_root sh -c 'chpasswd < "$1"' sh "$d/pw" || {{ rc=$?; als_root userdel -r {k}
 def zeit_einrichten(ort, konto, schluessel, abriegeln, admin_weg):
     """Startet den eben abgelegten Dienst einmal mit setup. Er richtet sich dann selbst ein."""
     o, wahl = shlex.quote(ort), ("-lock" if abriegeln else "-unlock") + (" -remove-admin" if admin_weg else "")
+    # Der Dienst prüft, ob sich noch ein Administrator am PC anmelden kann, und glaubt das jedem, der sudo benutzt hat. Unser eigenes
+    # Konto hat aber kein Passwort und zählt darum nicht.
     return _ROOT + f"""
-als_root {o}/agent setup -user {shlex.quote(konto)} -key {shlex.quote(schluessel)} {wahl} >{o}/aus 2>&1 || {{ rc=$?; tail -n 1 {o}/aus | sed 's|^[0-9/]* [0-9:]* ||' >&2; rm -rf {o}; exit $rc; }}
+ohne=; [ "$(id -un)" = familytux ] && ohne='env -u SUDO_USER'
+als_root $ohne {o}/agent setup -user {shlex.quote(konto)} -key {shlex.quote(schluessel)} {wahl} >{o}/aus 2>&1 || {{ rc=$?; tail -n 1 {o}/aus | sed 's|^[0-9/]* [0-9:]* ||' >&2; rm -rf {o}; exit $rc; }}
 cat {o}/aus; rm -rf {o}
 """
 

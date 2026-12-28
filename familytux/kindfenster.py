@@ -96,7 +96,7 @@ class Kindfenster(Adw.ApplicationWindow):
         if self.pindialog:
             return
         d = self.pindialog = Adw.AlertDialog(heading=tr("15 Minuten mehr"), body=fehler or tr("Für Eltern: Gib die PIN ein."))
-        feld = Gtk.PasswordEntry(activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
+        feld = Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
         d.set_extra_child(feld)
         d.add_response("nein", tr("Abbrechen"))
         d.add_response("ja", tr("Verlängern"))

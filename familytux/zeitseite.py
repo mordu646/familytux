@@ -223,7 +223,7 @@ class Zeitseite(Gtk.Stack):
     # --- Ändern ---
     def _pin_fragen(self):
         d = Adw.AlertDialog(heading=tr("PIN zum Verlängern"), body=tr("4 bis 8 Ziffern. Gib sie nur Erwachsenen weiter. Nach drei falschen Versuchen gibt es am PC eine Pause, die immer länger wird."))
-        feld = Gtk.PasswordEntry(show_peek_icon=True, activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
+        feld = Gtk.Entry(visibility=False, activates_default=True, input_purpose=Gtk.InputPurpose.PIN)
         d.set_extra_child(feld)
         d.add_response("nein", tr("Abbrechen"))
         d.add_response("ja", tr("Speichern"))

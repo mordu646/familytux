@@ -1,4 +1,6 @@
 import json
+import os
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -197,3 +199,18 @@ class Ablauf(unittest.TestCase):
     def test_programm_fehlt(self):
         with self.assertRaises(Fehler):
             zeiten.programm("riscv64")
+
+    def test_eigenes_konto_zaehlt_nicht_als_administrator(self):
+        """Der Dienst glaubt SUDO_USER, dass sich jemand am PC anmelden kann. Das Konto familytux hat aber kein Passwort."""
+        with tempfile.TemporaryDirectory() as d:
+            for name, inhalt in (("id", '[ "$1" = -un ] && echo "$WER" || echo 1000'), ("agent", 'echo "Admin: ${SUDO_USER-keiner}"'),
+                                 ("sudo", 'export SUDO_USER="$WER"; while [ "${1#-}" != "$1" ]; do shift; done; exec env "$@"')):
+                (Path(d) / name).write_text("#!/bin/sh\n" + inhalt + "\n")
+                (Path(d) / name).chmod(0o755)
+            for wer, erwartet in (("familytux", "keiner"), ("papa", "papa")):
+                ort = Path(d) / wer
+                ort.mkdir()
+                (ort / "agent").symlink_to(Path(d) / "agent")
+                p = subprocess.run(["sh", "-c", skripte.zeit_einrichten(str(ort), "kind", "schluessel", True, False)], capture_output=True, text=True,
+                                   env=dict(os.environ, PATH=f"{d}:{os.environ['PATH']}", WER=wer))
+                self.assertEqual(p.stdout.strip(), f"Admin: {erwartet}", p.stderr)

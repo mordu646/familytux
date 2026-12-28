@@ -33,7 +33,7 @@ class ServerDialog(Adw.Dialog):
             seite.add(g)
         g = Adw.PreferencesGroup()
         self.name = Adw.EntryRow(title=tr("Name"), text=s.name)
-        self.adresse = Adw.EntryRow(title=tr("Adresse (Hostname, IP oder Host aus ~/.ssh/config)"), text=s.adresse)
+        self.adresse = Adw.EntryRow(title=tr("Adresse (Name, IP oder Host aus ~/.ssh/config)"), text=s.adresse)
         self.gruppe = Adw.EntryRow(title=tr("Gruppe (freiwillig), zum Beispiel Familie"), text=s.gruppe)
         for z in (self.name, self.adresse, self.gruppe):
             g.add(z)
