@@ -2,6 +2,17 @@
 
 What changed for users, newest version first.
 
+## 0.17.0 – 2026-12-28
+
+Install this version on your own PC only.
+
+**New**
+
+- Backups of personal folders: in the Backup tab, click an account and tick what matters, such as documents and pictures. Folders open like a tree, so you can leave out single ones. What is added to a ticked folder later is included by itself.
+- System folders moved to "Advanced". Folders you already chose stay chosen.
+- Restoring can bring back only what is missing, such as deleted files, and leave everything else as it is.
+- The README says exactly which part of FamilyTux comes from Kleeblatt, Hearthguard and Tuxync, and what is new.
+
 ## 0.16.0 – 2026-12-28
 
 Install this version on your own PC only. It brings the small program and the screen time service to the others by itself.

@@ -865,16 +865,21 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                 wahl = leiste.fragen(lambda antwort: self._auswahl(titel, inhalt, neben, knapp, antwort))
                 if not wahl:
                     raise sicherung.Abbruch
-                ordner, daneben = wahl
+                ordner, art = wahl
+                daneben = art == "daneben"
                 lauf.pruefen()
                 b.schreibt = True
                 leiste.festhalten()
-                sicherung.wiederherstellen(b.ssh, b.server, datei, passwort, inhalt, ordner, neben if daneben else "", lauf)
-                return ordner, neben if daneben else ""
+                sicherung.wiederherstellen(b.ssh, b.server, datei, passwort, inhalt, ordner, neben if daneben else "", lauf, art == "fehlend")
+                return ordner, neben if daneben else "", art
             return beschaffen(lauf, mit_datei)
 
         def fertig(r):
-            ordner, neben = r
+            ordner, neben, art = r
+            if art == "fehlend":
+                return tr("Wiederhergestellt"), tr("Auf „{}“ ist wieder da, was dort fehlte. Vorhandene Dateien sind geblieben, wie sie waren.").format(b.server.name)
+            if all(map(sicherung.persoenlich, ordner)) and not neben:
+                return tr("Wiederhergestellt"), tr("Auf „{}“ ist wieder der Stand der Sicherung: {}.").format(b.server.name, ", ".join("/" + o for o in ordner))
             return tr("Wiederhergestellt"), (tr("Alles liegt auf „{}“ unter {}.").format(b.server.name, neben) if neben else
                                              tr("Auf „{}“ zurückgespielt: {}. Starte die Dienste neu, die diese Ordner benutzen.").format(
                                b.server.name, ", ".join("/" + o for o in ordner)))
@@ -889,11 +894,14 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             liste.append(schalter[o])
         box.append(liste)
         wohin = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
-        daneben = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=True)
-        original = Gtk.CheckButton(valign=Gtk.Align.CENTER, group=daneben)
-        for k, t, u in ((daneben, tr("In einen neuen Ordner"), neben),
-                        (original, tr("An den ursprünglichen Ort"), tr("Überschreibt gleichnamige Dateien. Dateien, die nur auf dem PC liegen, bleiben. "
-                                                                     "Dienste, die diese Ordner benutzen, vorher stoppen."))):
+        eigen = any(map(sicherung.persoenlich, inhalt.ordner))
+        fehlend = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=eigen)
+        daneben = Gtk.CheckButton(valign=Gtk.Align.CENTER, group=fehlend, active=not eigen)
+        original = Gtk.CheckButton(valign=Gtk.Align.CENTER, group=fehlend)
+        for k, t, u in ((fehlend, tr("Nur zurückholen, was fehlt"), tr("Zum Beispiel gelöschte Dateien. Was auf dem PC liegt, bleibt, wie es ist.")),
+                        (daneben, tr("In einen neuen Ordner"), neben + " · " + tr("dort kommt nur ein Administrator heran")),
+                        (original, tr("An den ursprünglichen Ort"), tr("Überschreibt gleichnamige Dateien. Dateien, die nur auf dem PC liegen, bleiben.") + (
+                             "" if eigen else " " + tr("Dienste, die diese Ordner benutzen, vorher stoppen.")))):
             z = Adw.ActionRow(title=t, subtitle=u, use_markup=False, activatable_widget=k)
             z.add_prefix(k)
             wohin.append(z)
@@ -913,7 +921,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         for s in schalter.values():
             s.connect("notify::active", faerben)
         faerben()
-        d.connect("response", lambda _d, r: antwort(([o for o, s in schalter.items() if s.get_active()], daneben.get_active()) if r == "ja" else None))
+        d.connect("response", lambda _d, r: antwort(([o for o, s in schalter.items() if s.get_active()], "fehlend" if fehlend.get_active() else "daneben" if daneben.get_active() else "original") if r == "ja" else None))
         d.present(self.fenster)
 
     def loeschen(self, a):

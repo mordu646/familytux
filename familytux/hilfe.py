@@ -76,10 +76,11 @@ DE = [
      "Fedora merkt sich das selbst. Bei Debian und Ubuntu schließt FamilyTux es aus mehreren Hinweisen, einzelne Pakete können falsch einsortiert sein, "
      "vor allem auf PCs, die älter als ein Jahr sind."),
     ("Sicherung und Wiederherstellung",
-     "Links in der Leiste unter „Sicherungen“ legst du Ziele an: Ordner auf diesem Gerät, OneDrive oder Google Drive. Beim PC wählst du unter „Sicherung“ eins davon und die Ordner. "
+     "Links in der Leiste unter „Sicherungen“ legst du Ziele an: Ordner auf diesem Gerät, OneDrive oder Google Drive. Beim PC wählst du unter „Sicherung“ eins davon, klickst auf ein Konto und hakst seine Ordner an. Ein Haken gilt für alles darin, auch für das, was später dazukommt. Systemordner stehen unter „Erweitert“. "
      "FamilyTux packt die Ordner auf dem PC, verschlüsselt sie auf diesem Gerät (AES-256), prüft das Archiv und lädt es hoch. "
      "Der PC bekommt keine Zugangsdaten zur Cloud.\n\n"
      "Dafür muss auf diesem Gerät kurz so viel Platz frei sein, wie das Archiv groß ist. Reicht er hier oder am Ziel vielleicht nicht, fragt FamilyTux vorher. Sicherungen laufen im Hintergrund, den Fortschritt siehst du unten im Fenster. Der betroffene PC ist so lange für Updates und Neustart gesperrt, die anderen kannst du weiter bedienen. FamilyTux muss dabei offen bleiben. Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft. Zuklappen solltest du es trotzdem nicht. Für die Cloud brauchst du außerdem rclone.\n\n"
+     "Beim Wiederherstellen holt „Nur zurückholen, was fehlt“ gelöschte Dateien zurück und lässt alles andere, wie es ist. „An den ursprünglichen Ort“ ersetzt auch neuere Fassungen durch die alten.\n\n"
      "Der Passwort-Hinweis liegt unverschlüsselt neben jedem Archiv, damit du ihn auch ohne dieses Gerät findest.\n\n"
      "Spielserver und Datenbanken am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden."),
     ("Wenn ein PC verloren ist",
@@ -141,7 +142,7 @@ DE = [
      "Wer das Passwort nicht jedes Mal eingeben will, kann es für diese Befehle abschalten. Auf dem PC ausführen:\n\n"
      "sudo visudo -f /etc/sudoers.d/familytux\n\n"
      f"und die passende Zeile eintragen, BENUTZER ersetzen. Fedora:\n\n{FEDORA}\n\nDebian und Ubuntu:\n\n{DEBIAN}\n\n"
-     "Sicherungen von Systemordnern gehen im Moment nur so, dafür hängst du noch an:\n\n, /usr/bin/tar\n\n"
+     "Sicherungen von Systemordnern und von persönlichen Ordnern anderer Konten gehen im Moment nur so, dafür hängst du noch an:\n\n, /usr/bin/tar\n\n"
      "Wer diese Programme als root starten darf, kann damit praktisch alles auf dem PC. "
      "Pass auf den SSH-Schlüssel also gut auf."),
     ("Mehrere Geräte",
@@ -239,10 +240,11 @@ EN = [
      "Fedora keeps track of this itself. On Debian and Ubuntu, FamilyTux infers it from several hints, so single packages can be sorted wrongly, "
      "especially on PCs older than a year."),
     ("Backup and restore",
-     "Under “Backups” in the toolbar on the left you add destinations: folders on this device, OneDrive or Google Drive. On the PC's page under “Backup” you pick one of them and the folders. "
+     "Under “Backups” in the toolbar on the left you add destinations: folders on this device, OneDrive or Google Drive. On the PC's page under “Backup” you pick one of them, click an account and tick its folders. A tick covers everything inside, including what is added later. System folders are under “Advanced”. "
      "FamilyTux packs the folders on the PC, encrypts them on this device (AES-256), verifies the archive and uploads it. "
      "The PC never gets your cloud credentials.\n\n"
      "This device briefly needs as much free space as the archive takes. If space may run out here or at the destination, FamilyTux asks first. Backups run in the background, with progress shown at the bottom of the window. Updates and restarts are locked for that PC meanwhile, the others stay usable. FamilyTux has to stay open. While a backup is running, the device does not go to sleep on its own. Still, do not close the lid. The cloud also needs rclone.\n\n"
+     "When restoring, “Only bring back what is missing” returns deleted files and leaves everything else as it is. “To the original location” also replaces newer versions with the old ones.\n\n"
      "The password hint is stored unencrypted next to every archive, so you can find it without this device.\n\n"
      "Best stop game servers and databases first, otherwise a file may be saved in the middle of a change."),
     ("If a PC is lost",
@@ -305,7 +307,7 @@ EN = [
      "sudo visudo -f /etc/sudoers.d/familytux\n\n"
      f"and add the matching line, replacing USER. Fedora:\n\n{FEDORA.replace('BENUTZER', 'USER')}\n\n"
      f"Debian and Ubuntu:\n\n{DEBIAN.replace('BENUTZER', 'USER')}\n\n"
-     "Backing up system folders currently only works this way, append this for it:\n\n, /usr/bin/tar\n\n"
+     "Backing up system folders and the personal folders of other accounts currently only works this way, append this for it:\n\n, /usr/bin/tar\n\n"
      "Anyone who may run these programs as root can do practically anything on the PC. "
      "So take good care of the SSH key."),
     ("Several devices",

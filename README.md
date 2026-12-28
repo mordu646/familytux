@@ -54,7 +54,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there
 - **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
-- **Backups:** folders, encrypted, to a local folder, OneDrive or Google Drive
+- **Backups:** documents, pictures and other folders of every account, picked with a tick and stored encrypted in a local folder, OneDrive or Google Drive. If you like, only what is missing comes back
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now. So far, only Fedora Workstation 45 with GNOME has been tried on real devices, see [Limits by target system](docs/guide.md#limits-by-target-system).
 
@@ -119,6 +119,14 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 
 On the page of a PC, click the receiver on the left. The call appears full screen on the other PC and cannot be missed. It follows the same age tier as taking control: under 12 it opens at once, 12 to 17 can decline twice a day, from 18 a no is a no. The other PC's camera and microphone only turn on after a clear **Accept**, and turn off again when the call ends. Whoever uses the other PC can call you, too: children in their window once screen time is set up, adults after opening FamilyTux there. The button carries your name, for example **Call Dad**. FamilyTux has to be open on your PC for that. Picture and sound only travel over the SSH connection. The other PC needs Fedora for this.
 
+## Backups
+
+![The Backup tab with the personal folders](docs/screenshots/backup.png)
+
+Under **Backups** in the toolbar on the left you choose once where backups go. Then click an account in the **Backup** tab of a PC and tick what matters to you. A backup runs when you click **Back up now**, not on a schedule. When restoring, **Only bring back what is missing** returns deleted files and leaves everything else as it is. The [guide](docs/guide.md#8-backing-up-pictures-and-documents) takes you through it step by step.
+
+The archives are encrypted with AES-256. **Without the password nobody can open them, not even you.** Write it down and keep it away from your PC.
+
 ## Security
 
 - FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For paired PCs it creates its own key, `~/.ssh/familytux`.
@@ -162,8 +170,18 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 ## Planned
 
 - Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
-- Backups of the personal folders, picked from a folder tree
 - Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
+
+## What comes from where?
+
+| Source | What FamilyTux contains of it |
+|---|---|
+| [**Kleeblatt**](https://github.com/mordu646/kleeblatt) by mordu | The foundation of the app, as of 0.7.0: the overview with readings and history, the SSH connection, services, the package list, updates with apt, notifications, and the core of the backups (encrypting, checking, cloud, restoring). About a quarter of the app's lines of code come from there unchanged |
+| [**Hearthguard**](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi) | The screen time service, version 0.9.0: it counts the time, enforces the daily limit and allowed times, locks, and brings the emergency off. It is in [`hearthguard/`](hearthguard/), without Hearthguard's main application |
+| [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code so far, but the spark for this project. Mouse and keyboard across several PCs are listed under [Planned](#planned) |
+| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, and the blocking of websites and programs |
+
+What exactly was changed in the service is listed in [`HERKUNFT.md`](hearthguard/HERKUNFT.md) (in German).
 
 ## Dedication
 

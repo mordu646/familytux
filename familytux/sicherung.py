@@ -215,7 +215,7 @@ def skript_frei():
     return "LC_ALL=C df -Pk / | awk 'NR == 2 { print $4 }'\n"
 
 
-def befehl_auspacken(ordner, neben="", nicht=()):
+def befehl_auspacken(ordner, neben="", nicht=(), fehlend=False):
     """Als Argument für ssh, weil über die Standardeingabe das Archiv kommt.
 
     Neben den Originalen (neben) werden die übrigen Ordner ausgeschlossen statt die gewünschten genannt: GNU tar 1.35 packt mit
@@ -231,9 +231,18 @@ def befehl_auspacken(ordner, neben="", nicht=()):
     oben = " ".join(shlex.quote(x) for x in _eltern(ordner)) if heikel else ""
     pruefen = f"""if $w /usr/bin/tar --create --file=/dev/null --verbose --no-recursion --directory=/ -- {oben} 2>/dev/null | grep -qv '/$'; then echo @@verweis >&2; exit 8; fi
 """ if oben else ""
+    if fehlend:
+        # Vorhandenes bleibt, auch ein Verweis. Was in der Sicherung darunter liegt, darf dann nicht durch ihn hindurch geschrieben werden.
+        # Ein Name, der sich nicht eindeutig lesen lässt, bricht ab.
+        pruefen += f"""x=$(mktemp) || exit 3; trap 'rm -f "$x"' EXIT
+LC_ALL=C.UTF-8 $w /usr/bin/tar --create --file=/dev/null --verbose --verbose --quoting-style=escape --directory=/ -- {_namen(ordner)} 2>/dev/null | grep '^l' >"$x"
+if grep -qE '\\\\| -> .* -> ' "$x"; then echo @@verweis >&2; exit 8; fi
+sed -i 's/^l[^ ]* [^ ]* *[0-9]* [^ ]* [^ ]* //; s/ -> .*$//' "$x"
+"""
+        was = '--skip-old-files --anchored --no-wildcards --exclude-from="$x" ' + was
     s = _WURZEL + f"""[ "$(id -u)" -eq 0 ] || [ -n "$w" ] || {{ echo 'sudo: tar' >&2; exit 9; }}
 {pruefen}umask 077
-exec $w /usr/bin/tar --extract --verbose --gzip --file=- --preserve-permissions {"" if heikel else "--keep-directory-symlink "}{was}
+{"" if fehlend else "exec "}$w /usr/bin/tar --extract --verbose --gzip --file=- --preserve-permissions {"" if heikel or fehlend else "--keep-directory-symlink "}{was}
 """
     return "sh -c " + shlex.quote(s)
 
@@ -488,13 +497,13 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis="", ohne=()):
     return Ergebnis(name, n, inhalt, "@@geaendert" in meldung, fehlt)
 
 
-def wiederherstellen(ssh, server, datei, passwort, inhalt, ordner, neben, lauf):
+def wiederherstellen(ssh, server, datei, passwort, inhalt, ordner, neben, lauf, fehlend=False):
     """Entpackt die gewählten Ordner auf dem PC. inhalt kommt aus lesen(), das Archiv ist also schon geprüft."""
     n = Path(datei).stat().st_size
     with tempfile.TemporaryFile() as f_ssh, tempfile.TemporaryFile() as f_gpg, tempfile.TemporaryFile() as f_aus, \
             open(datei, "rb") as roh:
         g = _gpg(lauf, passwort, "--decrypt", stdin=roh, stdout=subprocess.PIPE, stderr=f_gpg)
-        s = lauf.starten(ssh.befehl(server, befehl_auspacken(ordner, neben, [o for o in inhalt.ordner if o not in ordner])),
+        s = lauf.starten(ssh.befehl(server, befehl_auspacken(ordner, neben, [o for o in inhalt.ordner if o not in ordner], fehlend)),
                          stdin=subprocess.PIPE, stdout=f_aus, stderr=f_ssh)
         try:
             _pumpen(g.stdout, s.stdin, lauf, lambda k: lauf.melden(tr("Schreibe auf den PC …"), min(1, k / max(1, n))))
@@ -516,7 +525,7 @@ def wiederherstellen(ssh, server, datei, passwort, inhalt, ordner, neben, lauf):
         if f.art != "sudo":
             f = Fehler(f"{f} " + tr("Die Wiederherstellung ist unvollständig. Du kannst sie einfach noch einmal starten."))
         raise f
-    if rc_g or ausgepackt < sum(inhalt.eintraege[o] for o in ordner):
+    if rc_g or not fehlend and ausgepackt < sum(inhalt.eintraege[o] for o in ordner):
         raise Fehler(tr("Die Wiederherstellung ist unvollständig. Du kannst sie einfach noch einmal starten."))
 
 

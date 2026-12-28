@@ -174,6 +174,34 @@ So sieht ein Anruf beim Kind aus, bevor es annimmt. Es sieht und hört dich scho
 
 Im Reiter **Updates** suchst und installierst du Updates für den anderen PC und räumst dort auf. Du musst nicht warten, bis eins fertig ist: Klick einfach auf das Nächste. Oben steht dann **Danach** und was noch kommt, und es startet von selbst. Mit **Doch nicht** nimmst du es zurück.
 
+## 8. Bilder und Dokumente sichern
+
+Geht ein PC kaputt oder löscht jemand aus Versehen etwas, holst du es aus einer Sicherung zurück. Sag Erwachsenen vorher, dass du ihre Ordner sicherst, denn du kannst die Dateien danach öffnen.
+
+**Einmal vorbereiten:**
+
+1. Klick links in der Leiste auf **Sicherungen**, dann auf **Ziel hinzufügen …**. Am einfachsten ist ein Ordner auf einer externen Festplatte. Für OneDrive oder Google Drive brauchst du noch ein kleines Programm: `sudo dnf install rclone`
+2. Wähle dort ein **Passwort für Sicherungen** mit mindestens zehn Zeichen. **Schreib es auf Papier und heb es gut auf.** Ohne das Passwort bekommt niemand die Dateien zurück, auch du nicht
+
+**Sichern:**
+
+1. Öffne den anderen PC in FamilyTux und klick auf den Reiter **Sicherung**. Wähle bei **Ziel**, wohin gesichert wird
+2. Klick unter **Persönliche Ordner** auf das Konto. Die üblichen Ordner wie Dokumente und Bilder sind beim ersten Mal schon angehakt
+3. Mit dem kleinen Pfeil siehst du in einen Ordner hinein und kannst einzelne weglassen. Ein Strich statt eines Hakens heißt: nur ein Teil davon. Klick auf **Übernehmen**
+4. Klick auf **Jetzt sichern** und lass FamilyTux offen, bis unten „fertig“ steht
+
+<img src="screenshots/de/folders.png" width="380" alt="Ordner von Lena mit Haken, der Ordner Bildschirmfotos ist weggelassen">
+
+FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beispiel jeden ersten Sonntag im Monat. Spielstände liegen oft in versteckten Ordnern, die zeigt der Schalter unten im Fenster. **Erweitert** ist für Server gedacht, das brauchst du zu Hause nicht.
+
+**Etwas zurückholen:** Klick im selben Reiter unter **Vorhandene Sicherungen** auf **Wiederherstellen …**. FamilyTux prüft das Archiv und fragt dann, wie:
+
+<img src="screenshots/de/restore.png" width="300" alt="Wiederherstellen: nur was fehlt, in einen neuen Ordner oder an den ursprünglichen Ort">
+
+- **Nur zurückholen, was fehlt:** Das ist fast immer richtig. Gelöschte Dateien kommen zurück, alles andere bleibt, wie es ist
+- **In einen neuen Ordner:** zum Nachsehen, dort kommt nur ein Administrator heran
+- **An den ursprünglichen Ort:** Vorsicht, das ersetzt neuere Fassungen durch die alten aus der Sicherung
+
 ## Wenn etwas nicht klappt
 
 | Was du siehst | Was hilft |
@@ -186,16 +214,17 @@ Im Reiter **Updates** suchst und installierst du Updates für den anderen PC und
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
 | Eine Seite geht beim Kind nicht auf, obwohl sie soll | Reiter **Zeit**, **Webseiten**: Steht sie unter **Zuletzt gesperrt**, klick auf **Freigeben**. Danach dort die Seite neu laden. |
 | Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Zeit** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
+| Bei **Persönliche Ordner** steht kein Konto oder „nicht geladen“ | Ist der andere PC an? Ist er ohne Kopplung eingetragen, fehlt FamilyTux das Recht zum Lesen. Wie du es gibst, steht in der Hilfe (F1) unter „Rechte auf den PCs“. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.16.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.17.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
 | Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, eigene Namen und Dateien |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | neu in 0.16.0: Sperrlisten für Webseiten (mit Firefox geprüft) und Programme |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Sicherungen der persönlichen Ordner |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

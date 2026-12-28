@@ -54,7 +54,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen
 - **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
-- **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
+- **Sicherungen:** Dokumente, Bilder und andere Ordner jedes Kontos, ausgewählt per Haken und verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive. Zurück kommt auf Wunsch nur, was fehlt
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt. Auf echten Geräten erprobt ist bisher nur Fedora Workstation 45 mit GNOME, mehr dazu unter [Grenzen je nach Zielsystem](docs/anleitung.de.md#grenzen-je-nach-zielsystem).
 
@@ -119,6 +119,14 @@ Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichte
 
 Auf der Seite eines PCs links auf den Hörer klicken. Der Anruf erscheint am anderen PC im Vollbild und ist nicht zu übersehen. Er richtet sich nach derselben Altersstufe wie das Steuern: unter 12 geht er sofort auf, von 12 bis 17 kann man zweimal am Tag ablehnen, ab 18 gilt ein Nein. Kamera und Mikrofon am anderen PC gehen erst nach einem deutlichen **Annehmen** an und mit dem Auflegen wieder aus. Auch von dort aus kann man dich anrufen: Kinder in ihrem Fenster, wenn die Bildschirmzeit eingerichtet ist, Erwachsene, wenn sie dort FamilyTux öffnen. Auf dem Knopf steht dein Name, zum Beispiel **Papa anrufen**. FamilyTux muss dafür bei dir offen sein. Bild und Ton laufen nur über die SSH-Verbindung. Der andere PC braucht dafür Fedora.
 
+## Sicherungen
+
+![Der Reiter Sicherung mit den persönlichen Ordnern](docs/screenshots/de/backup.png)
+
+Links in der Leiste unter **Sicherungen** legst du einmal fest, wohin gesichert wird. Danach klickst du im Reiter **Sicherung** eines PCs auf ein Konto und hakst an, was dir wichtig ist. Gesichert wird, wenn du auf **Jetzt sichern** klickst, nicht nach Zeitplan. Beim Wiederherstellen holt **Nur zurückholen, was fehlt** gelöschte Dateien zurück und lässt alles andere, wie es ist. Schritt für Schritt steht das in der [Anleitung](docs/anleitung.de.md#8-bilder-und-dokumente-sichern).
+
+Die Archive sind mit AES-256 verschlüsselt. **Ohne das Passwort kommt niemand mehr heran, auch du nicht.** Schreib es auf und bewahre es getrennt von deinem PC auf.
+
 ## Sicherheit
 
 - FamilyTux ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal. Für gekoppelte PCs legt es einen eigenen Schlüssel an: `~/.ssh/familytux`.
@@ -162,8 +170,18 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 ## Geplant
 
 - Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
-- Sicherungen der persönlichen Ordner, auswählbar in einer Baumansicht
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
+
+## Was stammt von wem?
+
+| Woher | Was davon in FamilyTux steckt |
+|---|---|
+| [**Kleeblatt**](https://github.com/mordu646/kleeblatt) von mordu | Die Grundlage der App, Stand 0.7.0: Übersicht mit Messwerten und Verlauf, Verbindung über SSH, Dienste, Paketliste, Updates mit apt, Benachrichtigungen und der Kern der Sicherungen (Verschlüsseln, Prüfen, Cloud, Wiederherstellen). Rund ein Viertel der Programmzeilen der App stammt unverändert von dort |
+| [**Hearthguard**](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi) | Der Dienst für die Bildschirmzeit, Version 0.9.0: Er zählt die Zeit, setzt Tageslimit und Uhrzeiten durch, sperrt und bringt den Not-Aus mit. Er liegt in [`hearthguard/`](hearthguard/), die Hauptanwendung von Hearthguard ist nicht dabei |
+| [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Bisher kein Code, sondern der Anstoß zu diesem Projekt. Maus und Tastatur über mehrere PCs stehen unter [Geplant](#geplant) |
+| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln und die Sperren für Webseiten und Programme |
+
+Was am Dienst genau geändert ist, steht in [`HERKUNFT.md`](hearthguard/HERKUNFT.md).
 
 ## Widmung
 

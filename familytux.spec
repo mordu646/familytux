@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.16.0
+Version:        0.17.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -114,6 +114,10 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.17.0-1
+- Backups of personal folders, picked per account from a folder tree
+- Restoring can bring back only what is missing and leave everything else alone
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.16.0-1
 - Websites and programs can be blocked, or only selected ones allowed, for a child under 18
 - The other PC says who to ask, and what was refused can be allowed with one click

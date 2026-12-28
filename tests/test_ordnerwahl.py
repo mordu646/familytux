@@ -73,8 +73,9 @@ class Echt(unittest.TestCase):
     def test_konten(self):
         (self.h / ".config/user-dirs.dirs").write_text('XDG_PICTURES_DIR="$HOME/Bilder"\nXDG_MUSIC_DIR="/etc"\nXDG_DOCUMENTS_DIR="$HOME/Verweis"\nXDG_VIDEOS_DIR="$HOME/../x"\n')
         skript = o.skript_konten()
-        skript = skript.replace("getent passwd |", f"printf 'kind:x:1001:1001:Das Kind,,:{H}:/bin/bash\\nfamilytux:x:1002:1:::/bin/sh\\nwww:x:33:33::/:/bin/sh\\n' |").replace('-d "$h"', f'-d "{self.pc}$h"')
-        k, = o.konten_lesen(Hier(self.pc).ausfuehren(None, skript))
+        skript = skript.replace("getent passwd |", f"printf 'gast:x:1003:1003::{H}:/bin/bash\\nkind:x:1001:1001:Das Kind,,:{H}:/bin/bash\\nfamilytux:x:1002:1:::/bin/sh\\nwww:x:33:33::/:/bin/sh\\n' |").replace('-d "$h"', f'-d "{self.pc}$h"')
+        gast, k = o.konten_lesen(Hier(self.pc).ausfuehren(None, skript))
+        self.assertEqual((gast.name, gast.ort), ("gast", H))    # ohne vollen Namen
         self.assertEqual((k.name, k.titel, k.ort, k.lesbar), ("kind", "Das Kind", H, True))
         self.assertEqual((k.ordner[0], k.arten, k.ueblich()), (H + "/Bilder", {H + "/Bilder": "PICTURES"}, [H + "/Bilder"]))
         self.assertIn(H + "/.config", k.ordner)
@@ -96,6 +97,17 @@ class Echt(unittest.TestCase):
         self.assertEqual(da, ["Bilder/Neu/n", "Spiele/Welten/w"])
         self.assertEqual((neu / "home/kind/Spiele").stat().st_mode, (self.h / "Spiele").stat().st_mode)
 
+    def test_nur_was_fehlt(self):
+        subprocess.run(["tar", "-czf", self.ort / "a.tgz", "-C", self.pc, "home/kind/Bilder"], check=True)
+        (self.h / "Bilder/Neu/n").write_text("geändert")
+        (self.h / "Bilder/Alt/a").unlink()
+        for name, rc in (("ein Verweis", 0), ("Zeile\ndarin", 8)):
+            (self.h / "Bilder" / name).symlink_to("/etc")
+            with open(self.ort / "a.tgz", "rb") as f:
+                p = subprocess.run(Hier(self.pc).befehl(None, s.befehl_auspacken(["home/kind/Bilder"], fehlend=True)), stdin=f, capture_output=True, text=True)
+            self.assertEqual(p.returncode, rc, p.stderr)
+        self.assertEqual(((self.h / "Bilder/Neu/n").read_text(), (self.h / "Bilder/Alt/a").read_text()), ("geändert", "Bilder/Alt/a"))
+
     def test_kein_umweg_ueber_verweise(self):
         """Das Konto könnte einen Ordner durch einen Verweis auf einen Systemordner ersetzt haben."""
         subprocess.run(["tar", "-czf", self.ort / "a.tgz", "-C", self.pc, "home/kind/Bilder/Neu"], check=True)
@@ -109,7 +121,11 @@ class Echt(unittest.TestCase):
         (neu / "home/kind/Bilder/Neu").symlink_to(ziel)
         self.assertEqual(auspacken("home/kind/Bilder/Neu").returncode, 0)
         self.assertEqual(list(ziel.iterdir()), [])
-        (neu / "home/kind/x").mkdir()
+        with open(self.ort / "a.tgz", "rb") as f:       # dasselbe, wenn nur Fehlendes zurückkommt
+            (neu / "home/kind/Bilder/Neu").unlink(missing_ok=True) if (neu / "home/kind/Bilder/Neu").is_symlink() else (neu / "home/kind/Bilder/Neu").rename(neu / "weg")
+            (neu / "home/kind/Bilder/Neu").symlink_to(ziel)
+            p = subprocess.run(Hier(neu).befehl(None, s.befehl_auspacken(["home/kind/Bilder/Neu"], fehlend=True)), stdin=f, capture_output=True, text=True)
+        self.assertEqual((p.returncode, list(ziel.iterdir())), (0, []), p.stderr)
         (neu / "home/kind/Bilder").rename(neu / "home/kind/y")
         (neu / "home/kind/Bilder").symlink_to(ziel)
         p = auspacken("home/kind/Bilder/Neu")

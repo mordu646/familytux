@@ -174,6 +174,34 @@ This is what a call looks like for the child before accepting. It can already se
 
 In the **Updates** tab you search for and install updates for the other PC, and clean it up. You do not have to wait until one is done: just click the next one. **Then** and what is coming shows at the top, and it starts by itself. **Never mind** takes it back.
 
+## 8. Backing up pictures and documents
+
+If a PC breaks or somebody deletes something by mistake, you get it back from a backup. Tell adults beforehand that you back up their folders, because you can open the files afterwards.
+
+**Prepare once:**
+
+1. Click **Backups** in the toolbar on the left, then **Add destination …**. The easiest is a folder on an external drive. For OneDrive or Google Drive you need one more small program: `sudo dnf install rclone`
+2. Choose a **Backup password** there with at least ten characters. **Write it down on paper and keep it safe.** Without it nobody gets the files back, not even you
+
+**Back up:**
+
+1. Open the other PC in FamilyTux and click the **Backup** tab. Under **Destination**, choose where backups go
+2. Under **Personal folders**, click the account. The usual folders such as documents and pictures are already ticked the first time
+3. The small arrow shows what is inside a folder, so you can leave out single ones. A dash instead of a tick means: only part of it. Click **Use**
+4. Click **Back up now** and leave FamilyTux open until the bottom of the window says it is done
+
+<img src="screenshots/folders.png" width="380" alt="Lena's folders with ticks, the Screenshots folder is left out">
+
+FamilyTux only backs up when you click. Best do it regularly, for example every first Sunday of the month. Saved games are often in hidden folders, which the switch at the bottom of the window shows. **Advanced** is meant for servers, you do not need it at home.
+
+**Getting something back:** in the same tab, click **Restore …** under **Existing backups**. FamilyTux checks the archive and then asks how:
+
+<img src="screenshots/restore.png" width="300" alt="Restore: only what is missing, into a new folder or to the original location">
+
+- **Only bring back what is missing:** almost always the right one. Deleted files come back, everything else stays as it is
+- **Into a new folder:** for a look, only an administrator can open it
+- **To the original location:** careful, this replaces newer versions with the old ones from the backup
+
 ## If something goes wrong
 
 | What you see | What helps |
@@ -186,16 +214,17 @@ In the **Updates** tab you search for and install updates for the other PC, and 
 | Letters such as ü are missing while controlling | The other PC is set to a keyboard that does not have them. Choose yours there under Settings, Keyboard. |
 | A site does not open for the child although it should | **Time** tab, **Websites**: if it is listed under **Recently blocked**, click **Allow**. Then reload the page there. |
 | A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Time** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
+| **Personal folders** shows no account or "not loaded" | Is the other PC on? If it was added without pairing, FamilyTux lacks the right to read there. How to give it is in the help (F1) under “Permissions on the PCs”. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.16.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.17.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
 | Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, names of your own and files |
-| Fedora Workstation 45 with GNOME | only in a test environment | new in 0.16.0: lists for websites (checked with Firefox) and programs |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, backups of personal folders |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

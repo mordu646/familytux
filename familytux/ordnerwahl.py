@@ -43,13 +43,13 @@ def _liste(pfade):
 
 
 def skript_konten():
-    return _WURZEL + r"""getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ && $1 != "%s" { print $1 "\t" $5 "\t" $6 }' | while IFS='	' read -r k g h; do
+    return _WURZEL + r"""getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ && $1 != "%s" { print $1 "\t" $6 "\t" $5 }' | while IFS='	' read -r k h g; do
     [ -d "$h" ] && [ ! -L "$h" ] || continue
     printf '@@konto\t%%s\t%%s\t%%s\n' "$k" "${g%%%%,*}" "$h"
-    $w /usr/bin/tar --create --file=- --directory=/ -- "${h#/}/.config/user-dirs.dirs" 2>/dev/null | /usr/bin/tar --extract --to-stdout --file=- 2>/dev/null | grep '^XDG_[A-Z]*_DIR='
+    $w /usr/bin/tar --create --file=- --directory=/ -- "${h#/}/.config/user-dirs.dirs" 2>/dev/null </dev/null | /usr/bin/tar --extract --to-stdout --file=- 2>/dev/null | grep '^XDG_[A-Z]*_DIR='
     echo @@ordner
     m=$(printf '%%s' "${h#/}" | sed 's/[][\\*?]/\\&/g')
-    LC_ALL=C $w /usr/bin/tar --create --file=/dev/null --verbose --quoting-style=escape --anchored --wildcards --no-wildcards-match-slash "--exclude=$m/*/*" --directory=/ -- "${h#/}" 2>/dev/null
+    LC_ALL=C $w /usr/bin/tar --create --file=/dev/null --verbose --quoting-style=escape --anchored --wildcards --no-wildcards-match-slash "--exclude=$m/*/*" --directory=/ -- "${h#/}" 2>/dev/null </dev/null
 done
 true
 """ % KNECHT

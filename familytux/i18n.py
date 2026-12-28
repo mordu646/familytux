@@ -132,8 +132,8 @@ EN = {
     "Auf „{}“ zurückgespielt: {}. Starte die Dienste neu, die diese Ordner benutzen.":
         "Restored to “{}”: {}. Restart the services that use these folders.",
     "In einen neuen Ordner": "Into a new folder", "An den ursprünglichen Ort": "To the original location",
-    "Überschreibt gleichnamige Dateien. Dateien, die nur auf dem PC liegen, bleiben. Dienste, die diese Ordner benutzen, vorher stoppen.":
-        "Overwrites files of the same name. Files that only exist on the PC stay. Stop services that use these folders first.",
+    "Überschreibt gleichnamige Dateien. Dateien, die nur auf dem PC liegen, bleiben.": "Overwrites files with the same name. Files that only exist on the PC stay.",
+    "Dienste, die diese Ordner benutzen, vorher stoppen.": "Stop services that use these folders first.",
     "Auf „{}“ wiederherstellen?": "Restore to “{}”?",
     "Sicherung: {}\n{} Dateien, entpackt {}. Das Archiv ist vollständig und unbeschädigt.":
         "Backup: {}\n{} files, {} unpacked. The archive is complete and undamaged.",
@@ -914,7 +914,7 @@ EN = {
     "Systemordner, zum Beispiel für Server": "System folders, for servers for example",
     "Suche die Konten dieses PCs …": "Looking for the accounts of this PC …",
     "Keine Konten gefunden": "No accounts found",
-    "Dafür fehlt FamilyTux das Recht, siehe Anleitung (F1) unter „Rechte auf den PCs“.": "FamilyTux lacks the permission for this, see the guide (F1) under “Rights on the PCs”.",
+    "Dafür fehlt FamilyTux das Recht, siehe Anleitung (F1) unter „Rechte auf den PCs“.": "FamilyTux lacks the permission for this, see the guide (F1) under “Permissions on the PCs”.",
     "Alles, als ganzer Ordner unter „Erweitert“": "Everything, as a whole folder under “Advanced”",
     "Nichts ausgewählt": "Nothing selected",
     "und {} weitere": "and {} more",
@@ -943,6 +943,11 @@ EN = {
     "Musik": "Music",
     "Videos": "Videos",
     "Familie": "Family",
+    "Nur zurückholen, was fehlt": "Only bring back what is missing",
+    "Zum Beispiel gelöschte Dateien. Was auf dem PC liegt, bleibt, wie es ist.": "Deleted files, for example. What is on the PC stays as it is.",
+    "dort kommt nur ein Administrator heran": "only an administrator can open it",
+    "Auf „{}“ ist wieder da, was dort fehlte. Vorhandene Dateien sind geblieben, wie sie waren.": "What was missing on “{}” is back. Existing files stayed as they were.",
+    "Auf „{}“ ist wieder der Stand der Sicherung: {}.": "On “{}”, these are back to the state of the backup: {}.",
 }
 
 FARBEN = ("auto", "hell", "dunkel")

@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.17.0" date="2026-12-28">
+      <description>
+        <p>Backups now know the personal folders of every account: click an account and tick documents, pictures or single folders inside them. When restoring, you can bring back only what is missing.</p>
+        <p xml:lang="de">Sicherungen kennen jetzt die persönlichen Ordner jedes Kontos: Konto anklicken und Dokumente, Bilder oder einzelne Ordner darin anhaken. Beim Wiederherstellen kannst du nur das zurückholen, was fehlt.</p>
+      </description>
+    </release>
     <release version="0.16.0" date="2026-12-28">
       <description>
         <p>In the Time tab you choose which websites and programs are open for a child under 18: everything except your list, or only your list. If something is closed, the other PC says so kindly and names who to ask, and you can allow it with one click.</p>
