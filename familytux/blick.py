@@ -1,5 +1,6 @@
 """Auf den Bildschirm eines anderen PCs schauen. Kein GTK, damit es sich testen lässt."""
 import json
+import queue
 import threading
 
 from .i18n import tr
@@ -18,6 +19,20 @@ def warum(kennung, grund=""):
             "pakete": tr("Auf dem PC fehlen Pakete. Fedora: pipewire-gstreamer und gstreamer1-plugins-good. "
                          "Debian und Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good und gir1.2-gstreamer-1.0.")
             }.get(kennung, tr("Der Blick hat nicht geklappt."))
+
+
+def taste(code, zeichen):
+    """Für eine gedrückte Taste: ihr Platz auf der Tastatur oder das Zeichen, das sie hier schreibt."""
+    # Buchstaben und Satzzeichen gehen als Zeichen, sonst käme bei einer anderen Tastatur am anderen PC etwas anderes heraus.
+    if 0x20 < zeichen < 0xfe00 or zeichen >= 0x1000000:
+        return "zeichen", zeichen
+    return "taste", code - 8        # Pfeile, Strg, Eingabe und so weiter. GTK zählt 8 weiter als der Kernel.
+
+
+def anteil(x, y, breite, hoehe, bild_breite, bild_hoehe):
+    """Rechnet eine Stelle im Fenster in eine Stelle auf dem Bildschirm um, beides von 0 bis 1. Um das Bild herum kann Rand sein."""
+    m = min(breite / bild_breite, hoehe / bild_hoehe)
+    return tuple(min(max((p - (ganz - b * m) / 2) / (b * m), 0), 1) for p, ganz, b in ((x, breite, bild_breite), (y, hoehe, bild_hoehe)))
 
 
 class Zerleger:
@@ -50,11 +65,37 @@ class Zerleger:
 
 class Blick:
     """Ein laufender Blick. kopf(dict), bild(bytes) und ende(Text) kommen aus einem eigenen Thread."""
-    def __init__(self, ssh, server, nummer, kopf, bild, ende):
+    def __init__(self, ssh, server, nummer, kopf, bild, ende, hinweis=()):
         self.melden = kopf, bild, ende
         self.zu = False
-        self.p = ssh.blick(server, nummer)
+        self.p = ssh.blick(server, nummer, hinweis)
+        self.post = queue.SimpleQueue() if hinweis else None
         threading.Thread(target=self._lesen, daemon=True).start()
+
+    def senden(self, *was):
+        """Maus oder Taste für den anderen PC, siehe blick_helfer.ereignis. Wartet nie auf die Leitung."""
+        if self.post:
+            self.post.put(was)
+
+    def _schreiben(self):
+        while not self.zu and self.p.poll() is None:
+            alle = []
+            try:
+                alle.append(self.post.get(timeout=3))
+                while True:
+                    neu = self.post.get_nowait()
+                    # Von mehreren Wegen der Maus zählt nur der letzte.
+                    if neu[0] == "zeig" and alle[-1][0] == "zeig":
+                        alle[-1] = neu
+                    else:
+                        alle.append(neu)
+            except queue.Empty:
+                pass
+            try:
+                self.p.stdin.write(b"".join(json.dumps(x).encode() + b"\n" for x in alle or [("da",)]))
+                self.p.stdin.flush()
+            except (OSError, ValueError):
+                return
 
     def beenden(self):
         self.zu = True
@@ -74,8 +115,12 @@ class Blick:
                         text = warum(z.kopf["fehler"], z.kopf.get("grund", ""))
                         break
                     kopf(z.kopf)
+                    if self.post:       # erst jetzt hört der Helfer zu
+                        threading.Thread(target=self._schreiben, daemon=True).start()
                 if b:
                     bild(b)
+                if z.beendet:
+                    break
         except (ValueError, OSError):
             text = tr("Der Blick hat nicht geklappt.")
         self.p.terminate()

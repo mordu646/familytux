@@ -267,7 +267,7 @@ class ServerSeite(Adw.NavigationPage):
         self.aus = knopf("system-reboot-symbolic", tr("PC neu starten"), lambda: fenster.neustart_fragen(b))
         self.blick = knopf("view-reveal-symbolic", tr("Auf den Bildschirm schauen"), lambda: blickfenster.oeffnen(fenster, b))
         self.werkzeuge = [
-            [self.blick, knopf("utilities-terminal-symbolic", tr("Terminal öffnen"), lambda: fenster.terminal(b)),
+            [self.blick, knopf("utilities-terminal-symbolic", tr("Terminal auf dem anderen PC öffnen"), lambda: fenster.terminal(b)),
              knopf("view-refresh-symbolic", tr("Neu abfragen"), aktion="win.auffrischen"), self.aus],
             [knopf("document-edit-symbolic", tr("Bearbeiten …"), lambda: fenster.bearbeiten(b)),
              knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
@@ -511,7 +511,7 @@ class ServerSeite(Adw.NavigationPage):
         erklaerung = tr("\nBeide Update-Knöpfe bleiben bei {}. Der mit Paket-Entfernung ist nur nötig, wenn nach "
                          "„Updates installieren“ noch etwas offen bleibt.").format(s.os) if s.updates and s.paket == "apt" else ""
         if s.flatpak_unklar:
-            stand += " " + tr("Ob es Updates für Flatpak-Programme gibt, ließ sich gerade nicht herausfinden.")
+            stand += " " + tr("Ob es Updates für Flatpak-Programme gibt, ließ sich gerade nicht herausfinden.") + "\n" + "\n".join(s.flatpak_unklar)
         self.update_info.set_label(("" if s.updates or s.updates_unklar or s.flatpak_unklar or s.paket not in skripte.SOFTWARE else tr("Alles installiert, keine Updates offen. ")) + stand + gehalten + erklaerung)
         self.neustart_zeile.set_visible(bool(s.neustart))
         self.neustart_zeile.set_subtitle(s.neustart)

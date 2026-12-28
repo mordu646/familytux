@@ -64,8 +64,32 @@ done
 exit $rc
 """
 _ALS_K = 'timeout ZEIT runuser -u "$k" -- env -i PATH="$PATH" LC_ALL=C HOME="$h" '
-_FLATPAK_EIGENE_NEU = _FLATPAK_EIGENE.replace("TUN", _ALS_K.replace("ZEIT", "60") + "flatpak remote-ls --updates --user --columns=application,name,version </dev/null 2>/dev/null | sed \"s/^/$k\\t/\"")
 _FLATPAK_EIGENE_UPDATE = _FLATPAK_EIGENE.replace("TUN", _ALS_K.replace("ZEIT", "1800") + "flatpak update -y --user --noninteractive </dev/null || rc=1")
+
+# Braucht root: Die Quelle "fedora", die Fedora mitbringt, darf ein Konto ohne Sitzung am Bildschirm sonst nicht abfragen.
+# Jede Quelle wird einzeln gefragt, denn Flatpak bricht bei der ersten, die klemmt, ganz ab. Gefragt werden nur die, aus denen
+# etwas installiert ist. Quellen ohne Adresse stammen von Programmen aus einer Datei, dort gibt es nichts zu holen.
+_FLATPAK_NEU = r"""
+unklar=$(mktemp); meldung=$(mktemp)
+neue() {    # --system oder --user, was vor jeder Zeile steht, wie es aufgerufen wird
+    art=$1; davor=$2; shift 2
+    da=$(timeout 60 "$@" flatpak list $art --columns=origin </dev/null 2>/dev/null | sort -u)
+    for q in $(timeout 60 "$@" flatpak remotes $art --columns=name,url </dev/null 2>/dev/null | awk 'NF > 1 { print $1 }'); do
+        echo "$da" | grep -qxF "$q" || continue
+        if zeilen=$(timeout 60 "$@" flatpak remote-ls --updates $art --columns=application,name,version,branch "$q" </dev/null 2>"$meldung"); then
+            [ -z "$zeilen" ] || echo "$zeilen" | sed "s/^/$davor/"
+        else echo "$q: $(grep . "$meldung" | tail -n 1)" >>"$unklar"; fi
+    done
+}
+neue --system ""
+echo @@flatpak_eigene
+if [ "$(id -u)" = 0 ]; then
+""" + _FLATPAK_EIGENE.replace("exit $rc\n", "").replace(
+    "TUN", 'neue --user "$k\\t" runuser -u "$k" -- env -i PATH="$PATH" LC_ALL=C HOME="$h"') + r"""
+fi
+[ ! -s "$unklar" ] || { echo @@flatpak_unklar; cat "$unklar"; }
+rm -f "$unklar" "$meldung"
+"""
 
 # Beim Verbinden, nach Aktionen und alle 15 Minuten: Systemzustand und offene Updates, ohne sudo.
 # Mit dem eigenen Konto geht das ohne Passwort und ohne Nachfrage, siehe fernsitzung.sh.
@@ -104,11 +128,8 @@ if [ "$paket" = dnf ]; then
 fi
 echo @@flatpak
 if command -v flatpak >/dev/null; then
-    timeout 60 flatpak remote-ls --updates --system --columns=application,name,version 2>/dev/null || unklar=ja
-    echo @@flatpak_eigene
-    if [ "$(id -u)" = 0 ]; then sh -c """ + shlex.quote(_FLATPAK_EIGENE_NEU) + r"""
-    elif sudo -n true 2>/dev/null; then sudo -n sh -c """ + shlex.quote(_FLATPAK_EIGENE_NEU) + r"""; fi
-    [ -z "$unklar" ] || { echo @@flatpak_unklar; echo ja; }
+    if [ "$(id -u)" != 0 ] && sudo -n true 2>/dev/null; then sudo -n sh -c """ + shlex.quote(_FLATPAK_NEU) + r"""
+    else sh -c """ + shlex.quote(_FLATPAK_NEU) + r"""; fi
 fi
 echo @@gehalten; [ "$paket" = apt ] && apt-mark showhold 2>/dev/null
 echo @@listenalter
@@ -253,19 +274,35 @@ cat {o}/aus; rm -rf {o}
 
 
 # --- Blick auf den Bildschirm ---
-def blick(nummer):
-    """Sucht die Sitzung, die gerade zu sehen ist, und startet darin blick_helfer.py als ihr Benutzer."""
+# Wie als_root, reicht aber die Standardeingabe weiter. -k sorgt dafür, dass sudo das Passwort immer selbst liest
+# und es nie bei dem Programm ankommt.
+_MIT_EINGABE = r"""
+mit_eingabe() {
+    if [ "$(id -u)" = 0 ]; then "$@"
+    elif [ -n "$KL_PW" ]; then { printf '%s\n' "$KL_PW"; cat; } | sudo -k -S -p '' "$@"
+    else sudo -n "$@"; fi
+}
+"""
+
+
+def blick(nummer, hinweis=()):
+    """Sucht die Sitzung, die gerade zu sehen ist, und startet darin blick_helfer.py als ihr Benutzer.
+    hinweis: Titel, Text und Knopf für den Hinweis am PC. Damit wird aus dem Blick das Steuern."""
     helfer = Path(__file__).with_name("blick_helfer.py").read_text()
-    return _ROOT + f"""
+    wie = "mit_eingabe" if hinweis else "als_root"
+    # In Klammern, damit die Shell alles gelesen hat, bevor über dieselbe Leitung Maus und Tasten kommen.
+    return _ROOT + (_MIT_EINGABE if hinweis else "") + f"""{{
 helfer={shlex.quote(helfer)}
 for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{{ print $1 }}'); do
     s=$(loginctl show-session "$i" -p Name -p User -p Class -p Type -p Active 2>/dev/null)
     echo "$s" | grep -qx Class=user && echo "$s" | grep -qx Active=yes && echo "$s" | grep -qxE 'Type=(wayland|x11)' || continue
     wer=$(echo "$s" | sed -n 's/^Name=//p'); nr=$(echo "$s" | sed -n 's/^User=//p')
-    als_root runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus /usr/bin/python3 -I -c "$helfer" {int(nummer)}
+    {wie} runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus /usr/bin/python3 -I -c "$helfer" {int(nummer)} {shlex.join(hinweis)}
     exit $?
 done
 echo '{{"fehler": "niemand"}}'
+exit
+}}
 """
 
 
@@ -356,7 +393,9 @@ def suche(begriff, art):
 echo @@{art}; {befehl} 2>/dev/null | head -n 400
 echo @@flatpak
 if command -v flatpak >/dev/null; then
-    timeout 60 flatpak search --system --columns=application,name,description,remotes {shlex.quote(" ".join(begriff.split()).lstrip("-"))} 2>/dev/null | head -n 100
+    # Ist das Verzeichnis zu alt, lädt Flatpak es zuerst neu, und das darf nur root ohne Rückfrage.
+    r=; [ "$(id -u)" = 0 ] || {{ sudo -n true 2>/dev/null && r="sudo -n"; }}
+    timeout 60 $r flatpak search --system --columns=application,name,description,remotes {shlex.quote(" ".join(begriff.split()).lstrip("-"))} 2>/dev/null | head -n 100
 fi
 echo @@fertig
 """

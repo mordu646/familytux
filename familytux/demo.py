@@ -287,10 +287,10 @@ class Demo:
         self._da(server)
         return random.uniform(.6, 3), "LAN"
 
-    def blick(self, server, nummer):
+    def blick(self, server, nummer, _hinweis=()):
         """Ein gemalter Bildschirm, auf dem sich etwas bewegt."""
         self._da(server)
-        return subprocess.Popen([sys.executable, "-c", BLICK, str(nummer)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return subprocess.Popen([sys.executable, "-c", BLICK, str(nummer)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def terminal(self, server):
         raise Fehler(tr("In der Demo gibt es kein Terminal."))

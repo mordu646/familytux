@@ -200,12 +200,15 @@ class SSH:
             raise deuten(p.stderr)
         return p.stdout
 
-    def blick(self, server, nummer):
-        """Startet die Übertragung des Bildschirms. Wer sie liest und beendet, steht in blick.py."""
+    def blick(self, server, nummer, hinweis=()):
+        """Startet die Übertragung des Bildschirms. Wer sie liest und beendet, steht in blick.py.
+        Mit hinweis bleibt die Eingabe offen, darüber laufen dann Maus und Tasten."""
         p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
-            p.stdin.write(self._eingabe(server, skripte.blick(nummer)).encode())
-            p.stdin.close()
+            p.stdin.write(self._eingabe(server, skripte.blick(nummer, hinweis)).encode())
+            p.stdin.flush()
+            if not hinweis:
+                p.stdin.close()
         except BrokenPipeError:     # ssh kam nicht durch, die Meldung steht in stderr
             pass
         return p
@@ -305,7 +308,10 @@ class SSH:
     def terminal(self, server):
         for t in (["ptyxis", "--new-window", "--"], ["gnome-terminal", "--"], ["xdg-terminal-exec"]):
             try:
-                subprocess.Popen([*t, "ssh", *server.ziel()], start_new_session=True)
+                # Das Fenster sieht aus wie das eigene Terminal, darum steht zuerst da, wo man ist.
+                subprocess.Popen([*t, "sh", "-c", 'printf "\\n%s\\n\\n" "$0"; exec ssh "$@"',
+                                  tr("Du bist jetzt auf „{}“. Was du hier eintippst, passiert dort und nicht auf deinem PC. Mit „exit“ gehst du wieder.").format(server.name),
+                                  *server.ziel()], start_new_session=True)
                 return
             except FileNotFoundError:
                 continue

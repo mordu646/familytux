@@ -97,7 +97,7 @@ class System:
     fehler: list = field(default_factory=list)
     updates: list = field(default_factory=list)
     updates_unklar: bool = False     # die Paketquellen waren nicht erreichbar
-    flatpak_unklar: bool = False
+    flatpak_unklar: list = field(default_factory=list)     # welche Quelle warum nicht antwortet
     neu_anmelden: bool = False      # die Anmeldung dort hat sich geändert, die offene Verbindung ist noch von der alten Art
     gehalten: list = field(default_factory=list)
     listenalter: int | None = None   # Sekunden
@@ -198,7 +198,8 @@ def flatpak_updates(zeilen, eigene=()):
     for konto, z in [("", z) for z in zeilen] + [z.split("\t", 1) for z in eigene if "\t" in z]:
         w = z.split("\t")
         if len(w) >= 2 and "." in w[0]:
-            liste.append(Update(w[1] or w[0], w[2] if len(w) > 2 else "", "", False, True, konto))
+            # Laufzeitumgebungen haben oft keine Version, dann zählt ihr Zweig, zum Beispiel 6.11
+            liste.append(Update(w[1] or w[0], next((x for x in w[2:4] if x), ""), "", False, True, konto))
     return sorted(liste, key=lambda u: u.name.lower())
 
 
@@ -224,7 +225,7 @@ def system(text):
     s.updates = (dnf_updates(a) if s.paket == "dnf" else updates(a["updates"])) + flatpak_updates(a["flatpak"], a.get("flatpak_eigene", []))
     s.updates_unklar = bool(a.get("dnf_unklar"))
     s.neu_anmelden = bool(a.get("neu_anmelden"))
-    s.flatpak_unklar = bool(a.get("flatpak_unklar"))
+    s.flatpak_unklar = [z for z in a.get("flatpak_unklar", []) if z]
     s.gehalten = [z for z in a["gehalten"] if z]
     s.listenalter = int(a["listenalter"][0]) if a["listenalter"] else None
     s.zertifikate = zertifikate(a.get("zertifikate", []))
