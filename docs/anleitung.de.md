@@ -1,0 +1,96 @@
+# Anleitung für den Einstieg
+
+🇬🇧 [English version](guide.md) · [Zurück zur Übersicht](../README.de.md)
+
+Diese Anleitung setzt nichts voraus. Du brauchst etwa eine halbe Stunde und beide PCs im selben WLAN oder Netzwerk.
+
+## Welcher PC ist welcher?
+
+| | Dein PC | Der andere PC |
+|---|---|---|
+| Wer sitzt davor? | du | zum Beispiel dein Kind oder deine Oma |
+| Was macht FamilyTux dort? | Es ist die Schaltzentrale: Von hier aus kümmerst du dich. | Fast nichts. Es zeigt nur ein kleines helles Fenster mit Erklärungen, dem Kind auch seine Restzeit. |
+| Welcher Knopf ist der richtige? | **PC hinzufügen** | **Koppeln** |
+
+Auf beiden PCs läuft Fedora Workstation. Auf beiden brauchst du das Passwort eines Kontos mit Administratorrechten. Das ist meist das Konto, das beim Einrichten von Fedora angelegt wurde.
+
+## 1. FamilyTux auf deinem PC installieren
+
+Öffne die App **Terminal**. Dort tippst du Befehle ein und schickst sie mit der Eingabetaste ab. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>V</kbd> fügst du sie ein.
+
+Wenn nach dem Passwort gefragt wird, siehst du beim Tippen nichts, auch keine Punkte. Das ist normal.
+
+**Du hast eine Datei bekommen, die mit `.rpm` endet?** Speichere sie im Ordner Downloads. Dann:
+
+```bash
+sudo dnf install ~/Downloads/familytux-*.rpm
+```
+
+Kommt „Datei oder Verzeichnis nicht gefunden“, liegt sie woanders. Dieser Befehl sucht sie und zeigt dir den Ort:
+
+```bash
+find ~ -name "familytux-*.rpm"
+```
+
+Setze den angezeigten Ort hinter `sudo dnf install` ein.
+
+**Du hast keine Datei?** Dann nimm die vier Zeilen unter [Installieren](../README.de.md#installation).
+
+Danach öffnest du **FamilyTux** über das App-Menü (Taste mit dem Logo drücken und „FamilyTux“ tippen).
+
+## 2. Den anderen PC einladen
+
+Das geht auch, während der andere PC noch Updates installiert. Die Einladung gilt sieben Tage.
+
+1. Klick auf deinem PC auf **PC hinzufügen** und dann auf **Neuen PC einladen …**.
+2. **Name:** Denk dir einen aus, zum Beispiel „Kinder-PC“. Er muss nicht so lauten wie das Gerät selbst und steht nur in deiner Liste.
+3. **Gruppe:** Lass sie leer. Du brauchst sie erst, wenn du viele PCs hast und nach ihnen filtern willst.
+4. Klick auf **Datei speichern …** und bring die Datei auf den anderen PC, zum Beispiel mit einem USB-Stick.
+
+Beim ersten Mal fragt Fedora vielleicht nach deinem Passwort, weil noch ein Werkzeug fehlt, das die Datei baut.
+
+## 3. Am anderen PC koppeln
+
+1. Doppelklick auf die Datei und auf **Installieren** klicken. Öffnet sich nichts, hilft das Terminal: `sudo dnf install`, ein Leerzeichen, dann die Datei mit der Maus ins Terminal ziehen und die Eingabetaste drücken.
+2. FamilyTux öffnen und auf **Koppeln …** klicken. Das Passwort ist das eines Administrators an **diesem** PC.
+3. Beide PCs zeigen jetzt eine Zahl. Ist es dieselbe, klickst du auf **deinem** PC auf **Ja, koppeln**. Ist sie verschieden, klick auf Nein.
+
+FamilyTux muss dabei auf beiden PCs offen sein.
+
+## 4. Bildschirmzeit für ein Kind
+
+Nach dem Koppeln fragt FamilyTux, ob es ein Kinder-PC ist. Bei **Ja, einrichten** geht es um das Konto **des Kindes**, nicht um deins:
+
+- **Hat das Kind schon ein eigenes Konto?** Dann wähl es aus.
+- **Hat es noch keins?** Wähl **Neues Konto anlegen** und gib den Namen des Kindes und ein neues Passwort ein. Damit meldet sich das Kind künftig an.
+
+Dein eigenes Konto auf diesem PC bleibt, wie es ist. Es hat nie eine Zeitgrenze.
+
+Danach zeigt dir FamilyTux, was das Kind noch nicht hat: Programme, die nur für dein Konto installiert sind, und Spiele wie Prism Launcher oder Steam. Hak an, was es bekommen soll. Anmeldungen kommen nur mit, wenn du das eigens einschaltest, denn dann spielt das Kind mit **deinem** Konto. Später findest du das im Reiter **Zeit** unter **Programme und Spiele fürs Kind …**.
+
+Am Anfang sind 90 Minuten am Tag erlaubt. Das änderst du im Reiter **Zeit**. Dort legst du auch eine **PIN** fest, mit der ein Elternteil direkt am PC des Kindes um 15 Minuten verlängern kann.
+
+## 5. Was das Kind sieht
+
+Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und Antworten auf die wichtigsten Fragen.
+
+- **Noch 15 Minuten bitte** schickt dir eine Frage. Du antwortest auf deinem PC mit Ja oder Nein, FamilyTux muss dafür offen sein.
+- Fünf Minuten und eine Minute vor dem Ende kommt eine Warnung. Mit PIN bleiben danach noch zwei Minuten, um sie einzugeben.
+- Schaust du mit dem Auge auf den Bildschirm, leuchtet dort oben rechts ein oranges Zeichen. Erklär es dem Kind einmal.
+
+## Wenn etwas nicht klappt
+
+| Was du siehst | Was hilft |
+|---|---|
+| Der andere PC wird nicht gefunden | Sind beide im selben Netz, und ist FamilyTux auf beiden offen? Ein Gäste-WLAN trennt Geräte voneinander. |
+| Das Kind hat keine Zeitgrenze | Ist es mit **seinem** Konto angemeldet? Hat das Konto Administratorrechte, gilt keine Regel. |
+| Nach einem Update von FamilyTux fehlt am anderen PC etwas Neues | Installier dort dieselbe Version. |
+| Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
+| Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
+
+## Wieder loswerden
+
+1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken, dann auf **Entkoppeln**. Das hebt alle Sperren auf und löscht das Konto von FamilyTux dort.
+2. Danach auf beiden PCs: `sudo dnf remove familytux`
+
+Das Konto und die Dateien des Kindes bleiben dabei erhalten.

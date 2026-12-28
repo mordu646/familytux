@@ -38,6 +38,9 @@ class Einladungsdialog(Adw.Dialog):
         g.add(self.name)
         g.add(self.gruppe)
         seite.add(g)
+        seite.add(Adw.PreferencesGroup(description=tr(
+            "Den Namen darfst du dir ausdenken. Er steht nur hier in deiner Liste und muss nicht so lauten wie der PC selbst. "
+            "Eine Gruppe brauchst du erst, wenn du viele PCs hast und nach ihnen filtern oder sie gemeinsam aktualisieren willst.")))
         g = Adw.PreferencesGroup()
         self.ok = _knopf(tr("Datei speichern …"), self._speichern)
         self.ok.set_sensitive(False)
@@ -130,6 +133,12 @@ def zahl_fragen(fenster, name, zahl, antwort):
 
 
 # --- der eingeladene PC ---
+def eingeladen():
+    """Die Einladung, mit der FamilyTux auf diesen PC kam. Die eigene zählt nicht, falls jemand die Datei am Adminplatz öffnet."""
+    e = einladung.am_pc()
+    return e if e and not (koppeln.SCHLUESSEL.exists() and koppeln.eigener_schluessel() == e["schluessel"]) else None
+
+
 class Eingeladen(Betreutdialog):
     """Dieselben Schritte wie mit Code, nur ohne Code: Der Adminplatz steht schon in der Einladung."""
     def __init__(self, e, demo=False):

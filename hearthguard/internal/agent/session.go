@@ -25,13 +25,14 @@ const SessionSocket = "/run/hearthguard-session/agent.sock"
 
 const (
 	maxSessionRequest = 1 << 10
-	sessionConns      = 4                // at the same time; more have to wait
+	sessionConns      = 8                // at the same time; more have to wait
 	askAgain          = 10 * time.Minute // at the earliest after the last question
 )
 
 // SessionStatus is what the child gets to see.
 type SessionStatus struct {
 	Error string `json:"error,omitempty"`
+	Rev   string `json:"rev,omitempty"` // see wait.go
 	// Rules: time rules apply right now (false = emergency off, office, not set up).
 	Rules     bool   `json:"rules"`
 	Remaining int    `json:"remaining"` // seconds
@@ -54,6 +55,9 @@ type SessionRequest struct {
 	Ask int `json:"ask"`
 	// Pin typed by a parent: 15 more minutes if it is right.
 	Pin string `json:"pin,omitempty"`
+	// Wait, Rev: like in protocol.Request.
+	Wait int    `json:"wait,omitempty"`
+	Rev  string `json:"rev,omitempty"`
 }
 
 // ListenSession opens the socket for the managed account. The folder belongs to root, so
@@ -105,20 +109,25 @@ func (a *Agent) ServeSession(ctx context.Context, ln net.Listener) {
 				json.NewEncoder(conn).Encode(SessionStatus{Error: i18n.T("invalid command: ") + err.Error()})
 				return
 			}
+			if req.Wait > 0 {
+				a.waitFor(ctx, req.Rev, req.Wait)
+				conn.SetDeadline(time.Now().Add(connTimeout))
+			}
 			json.NewEncoder(conn).Encode(a.HandleSession(req))
 		}()
 	}
 }
 
 // HandleSession notes a question and answers with the time left.
-func (a *Agent) HandleSession(req SessionRequest) SessionStatus {
+func (a *Agent) HandleSession(req SessionRequest) (st SessionStatus) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := a.Now()
 	a.measure(now)
 	local := a.clock(now)
 	today := protocol.Day(local)
-	st := SessionStatus{Rules: a.restricted() && !a.st.Rules.Office}
+	st = SessionStatus{Rules: a.restricted() && !a.st.Rules.Office}
+	defer func() { a.announce(); st.Rev = a.rev }()
 	if !st.Rules {
 		return st
 	}

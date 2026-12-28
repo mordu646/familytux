@@ -45,7 +45,7 @@ DE = [
      "Softwarecenter auf dem PC benutzt, bei Fedora also aus dessen Paketquellen und Flatpak. Gibt es eine App in beiden, wählst du "
      "die Quelle unter dem Knopf. Bildschirmfotos lädt FamilyTux von den Seiten der Projekte.\n\n"
      "„Installiert“ listet alles auf, was schon da ist, und findet über „Paket hinzufügen …“ auch Pakete ohne eigenes Fenster. Der Papierkorb entfernt, was jemand selbst installiert hat. Vorher siehst du immer, was noch mitkommt oder mitgeht.\n\n"
-     "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, sieht FamilyTux nicht."),
+     "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, stehen hier nicht. Updates für sie findet FamilyTux trotzdem, und für ein Kind kannst du sie im Reiter „Zeit“ übernehmen."),
     ("Mehrere PCs auf einmal",
      "Über den Knopf „Gruppen“ links in der Leiste legst du Gruppen an, zum Beispiel Familie, und hakst an, welche PCs dazugehören. In der Übersicht kannst du dann danach filtern.\n\n"
      "„Alle updaten“ in der Leiste spielt auf allen PCs die offenen Updates ein, ausgeschaltete holen sie später nach. Auf eine neue Version der Distribution springt dabei kein PC.\n\n"
@@ -59,6 +59,7 @@ DE = [
      "Liefert ein Webserver mehrere Seiten aus, siehst du nur das Standardzertifikat."),
     ("Einen PC einladen",
      "Mit „Neuen PC einladen …“ (über + oder Strg+N) macht dir FamilyTux eine Installationsdatei für genau einen PC. "
+     "Den Namen denkst du dir aus, er muss nicht so lauten wie der PC selbst. Die Gruppe kannst du leer lassen.\n\n"
      "Dort installieren, FamilyTux öffnen, auf „Koppeln“ klicken und hier bestätigen, dass beide dieselbe Zahl zeigen.\n\n"
      "• Beide PCs müssen im selben Netz sein, und FamilyTux muss auf beiden laufen\n"
      "• Die Datei gilt sieben Tage und nur einmal. Zurückziehen kannst du sie im selben Fenster\n"
@@ -90,12 +91,13 @@ DE = [
      "Ohne FamilyTux geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
     ("Bildschirmzeit",
      "Auf der Seite eines PCs gibt es den Reiter „Zeit“. Dort legst du bei Bedarf ein Konto ohne Administratorrechte an und richtest dafür ein, wie viele Minuten am Tag "
-     "und zu welchen Uhrzeiten es an den PC darf. Fünf Minuten und eine Minute vor dem Ende kommt dort ein Hinweis, danach wird das Kind abgemeldet.\n\n"
+     "und zu welchen Uhrzeiten es an den PC darf. Gemeint ist immer das Konto des Kindes, deins bleibt frei. Fünf Minuten und eine Minute vor dem Ende kommt dort ein Hinweis, danach wird das Kind abgemeldet.\n\n"
+     "• „Programme und Spiele fürs Kind …“ holt von einem anderen Konto, was das Kind noch nicht hat. Anmeldungen kommen nur mit, wenn du das einschaltest\n"
      "• Bonuszeit gilt nur für heute und hebt „Jetzt sperren“ auf\n"
      "• Administratoren werden nie gesperrt, und ohne ein zweites Konto mit Administratorrechten richtet sich nichts ein\n"
      "• Der Not-Aus hebt alle Sperren auf, auch am PC selbst, falls dein Gerät einmal nicht da ist\n"
      "• Ist der PC aus, merkt sich FamilyTux die Änderung und schickt sie, sobald er erreichbar ist und FamilyTux läuft\n\n"
-     "Ist FamilyTux auch auf dem PC des Kindes installiert, geht dort nach dem Anmelden ein kleines Fenster mit der Restzeit auf. "
+     "Ist FamilyTux auch auf dem PC des Kindes installiert, geht dort nach dem Anmelden ein kleines Fenster mit der Restzeit und Antworten auf einfache Fragen auf. Alle anderen Konten sehen dort statt der ganzen App nur eine kurze Erklärung. "
      "Legst du im Reiter „Zeit“ eine PIN fest, kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das geht, solange das Kind angemeldet ist, "
      "und noch zwei Minuten nach dem Ende. „Jetzt sperren“ hebt die PIN nicht auf.\n\n"
      "Mit einem Knopf kann das Kind um 15 Minuten mehr bitten. Du bekommst dann eine Benachrichtigung und sagst Ja oder Nein. Dafür muss FamilyTux bei dir laufen. "
@@ -184,7 +186,7 @@ EN = [
      "on the PC uses, on Fedora that is its package sources and Flatpak. If an app is in both, you choose the source below the button. "
      "FamilyTux loads screenshots from the projects' websites.\n\n"
      "“Installed” lists what is already there, and “Add package …” also finds packages without a window. The bin removes what someone installed on purpose. You always see beforehand what else comes or goes.\n\n"
-     "FamilyTux does not see Flatpak apps that a user installed only for themselves."),
+     "Flatpak apps that a user installed only for themselves are not listed here. FamilyTux still finds updates for them, and you can take them over for a child in the “Time” tab."),
     ("Several PCs at once",
      "The “Groups” button in the toolbar on the left creates groups, for example Family, and lets you tick the PCs in them. You can then filter the overview by it.\n\n"
      "“Update all” in the toolbar installs the open updates on all PCs, PCs that are off catch up later. "
@@ -199,6 +201,7 @@ EN = [
      "If a web server hosts several sites, you only see the default certificate."),
     ("Inviting a PC",
      "“Invite a new PC …” (through + or Ctrl+N) makes an install file for exactly one PC. "
+     "You make up the name, it does not have to match the name of the PC itself. You can leave the group empty.\n\n"
      "Install it there, open FamilyTux, click “Pair” and confirm here that both show the same number.\n\n"
      "• Both PCs have to be on the same network, and FamilyTux has to run on both\n"
      "• The file is valid for seven days and only once. You can withdraw it in the same window\n"
@@ -230,12 +233,13 @@ EN = [
      "It also works without FamilyTux, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
     ("Screen time",
      "The page of a PC has a “Time” tab. There you create an account without administrator rights if needed, and decide for it how many minutes per day "
-     "and at what times it may use the PC. Five minutes and one minute before the end a notice appears there, then the child is logged out.\n\n"
+     "and at what times it may use the PC. This always means the child's account, yours stays free. Five minutes and one minute before the end a notice appears there, then the child is logged out.\n\n"
+     "• “Programs and games for the child …” brings what the child does not have yet from another account. Sign-ins only come along if you turn that on\n"
      "• Bonus time only counts for today and lifts “Lock now”\n"
      "• Administrators are never locked, and nothing is set up without a second account that has administrator rights\n"
      "• The emergency off lifts all locks, also on the PC itself in case your device is not around\n"
      "• If the PC is off, FamilyTux remembers the change and sends it once the PC is reachable and FamilyTux is running\n\n"
-     "If FamilyTux is installed on the child's PC as well, a small window with the time left opens there after logging in. "
+     "If FamilyTux is installed on the child's PC as well, a small window with the time left and answers to simple questions opens there after logging in. All other accounts there only see a short explanation instead of the whole app. "
      "If you set a PIN in the “Time” tab, a parent can add 15 minutes there, even while your device is off. This works while the child is logged in "
      "and for two more minutes after the end. The PIN does not lift “Lock now”.\n\n"
      "With a button the child can ask for 15 more minutes. You then get a notification and say yes or no. FamilyTux has to be running on your side for this. "

@@ -22,6 +22,11 @@ func TestPolkitRulesAndAdmin(t *testing.T) {
 		t.Fatal("USB permission misspelled (polkit names are lower case)")
 	}
 
+	// GNOME hides every program if it may not read this; writing stays forbidden
+	if !strings.Contains(r, `"com.endlessm.ParentalControls.AppFilter.ReadOwn"`) || strings.Contains(r, "ChangeOwn") {
+		t.Fatal("GNOME cannot read the parental controls of the account")
+	}
+
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "etc"), 0o755)
 	group := filepath.Join(dir, "etc/group")

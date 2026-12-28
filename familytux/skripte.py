@@ -4,7 +4,8 @@ Die Skripte laufen über die Standardeingabe von `ssh ... sh -s`. Auf dem PC wir
 Jeder Abschnitt der Ausgabe beginnt mit @@name, ausgewertet wird er in auswertung.py.
 
 Zwei Paketwelten: "dnf" (Fedora) und "apt" (Debian, Ubuntu). Welche gilt, meldet SYSTEM im Abschnitt @@paket.
-Programme aus Flatpak kommen bei beiden dazu, aber nur die systemweit installierten.
+Programme aus Flatpak kommen bei beiden dazu. Verwaltet werden die systemweit installierten, Updates gibt es auch für die, die ein
+Benutzer nur für sich installiert hat.
 """
 import re
 import shlex
@@ -52,9 +53,34 @@ for r in fedora updates; do
 done
 """
 
+# Was sich ein Benutzer in seinen eigenen Ordner installiert hat, sieht nur er. Braucht root und läuft dann als dieser Benutzer.
+_FLATPAK_EIGENE = r"""
+rc=0
+for z in $(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $6 !~ /[ \t]/ { print $1 ":" $6 }'); do
+    k=${z%%:*}; h=${z#*:}
+    [ -d "$h/.local/share/flatpak/repo" ] || continue
+    TUN
+done
+exit $rc
+"""
+_ALS_K = 'timeout ZEIT runuser -u "$k" -- env -i PATH="$PATH" LC_ALL=C HOME="$h" '
+_FLATPAK_EIGENE_NEU = _FLATPAK_EIGENE.replace("TUN", _ALS_K.replace("ZEIT", "60") + "flatpak remote-ls --updates --user --columns=application,name,version </dev/null 2>/dev/null | sed \"s/^/$k\\t/\"")
+_FLATPAK_EIGENE_UPDATE = _FLATPAK_EIGENE.replace("TUN", _ALS_K.replace("ZEIT", "1800") + "flatpak update -y --user --noninteractive </dev/null || rc=1")
+
 # Beim Verbinden, nach Aktionen und alle 15 Minuten: Systemzustand und offene Updates, ohne sudo.
+# Mit dem eigenen Konto geht das ohne Passwort und ohne Nachfrage, siehe fernsitzung.sh.
+_FERNSITZUNG = Path(__file__).with_name("fernsitzung.sh").read_text()
+_FERNSITZUNG_PRUEFEN = r"""
+if [ "$(id -un)" = familytux ] && [ -r /etc/pam.d/sshd ]; then
+    wer=familytux; [ -x /usr/local/bin/hearthguard-agent ] && wer=familytux:root
+    grep -qxF "session    [success=ignore default=1] pam_succeed_if.so quiet user in $wer" /etc/pam.d/sshd ||
+        { sudo -n sh -c """ + shlex.quote(_FERNSITZUNG) + r""" >/dev/null 2>&1 && echo @@neu_anmelden && echo ja; }
+fi
+"""
+
 SYSTEM = r"""
 LC_ALL=C; export LC_ALL
+""" + _FERNSITZUNG_PRUEFEN + r"""
 echo @@os; cat /etc/os-release
 echo @@kernel; uname -r; uname -m
 PATH=$PATH:/usr/sbin:/sbin; T=$(printf '\t')
@@ -78,7 +104,11 @@ if [ "$paket" = dnf ]; then
 fi
 echo @@flatpak
 if command -v flatpak >/dev/null; then
-    timeout 60 flatpak remote-ls --updates --system --columns=application,name,version 2>/dev/null
+    timeout 60 flatpak remote-ls --updates --system --columns=application,name,version 2>/dev/null || unklar=ja
+    echo @@flatpak_eigene
+    if [ "$(id -u)" = 0 ]; then sh -c """ + shlex.quote(_FLATPAK_EIGENE_NEU) + r"""
+    elif sudo -n true 2>/dev/null; then sudo -n sh -c """ + shlex.quote(_FLATPAK_EIGENE_NEU) + r"""; fi
+    [ -z "$unklar" ] || { echo @@flatpak_unklar; echo ja; }
 fi
 echo @@gehalten; [ "$paket" = apt ] && apt-mark showhold 2>/dev/null
 echo @@listenalter
@@ -167,6 +197,7 @@ f=/home/familytux/.ssh/authorized_keys
 rest=$(grep -vF " $1 " "$f"); printf '%s' "${rest:+$rest
 }" > "$f"
 [ -z "$rest" ] || { echo bleibt; exit 0; }
+sh -c "$2" sh aus
 rm -f /etc/sudoers.d/familytux-konto
 if [ -e /etc/familytux/ssh-war-aus ]; then
     systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" 2>&1
@@ -177,7 +208,7 @@ fi
 userdel -f -r familytux 2>/dev/null     # -f, weil das Konto gerade noch angemeldet ist
 id familytux >/dev/null 2>&1 && exit 1
 echo weg
-""") + f" sh {shlex.quote(schluessel)}\n"
+""") + f" sh {shlex.quote(schluessel)} {shlex.quote(_FERNSITZUNG)}\n"
 
 
 # --- Bildschirmzeit ---
@@ -242,7 +273,7 @@ echo '{{"fehler": "niemand"}}'
 # Bestehende Konfigurationsdateien bleiben erhalten; auf eine fremde apt-Sperre wird bis zu 60 s gewartet.
 _APT = ("apt-get -y -o DPkg::Lock::Timeout=60 "
         "-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold ")
-_FLATPAK_UPDATE = "als_root flatpak update -y --system --noninteractive"
+_FLATPAK_UPDATE = "als_root flatpak update -y --system --noninteractive && als_root sh -c " + shlex.quote(_FLATPAK_EIGENE_UPDATE)
 
 # {} steht für die Paketnamen. "listen" braucht bei dnf kein root: Es füllt den Zwischenspeicher des Benutzers, aus dem auch
 # die Anzeige liest. root hat einen eigenen, darum dort --refresh.

@@ -1,0 +1,82 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"hash/fnv"
+	"time"
+
+	"github.com/Woitzi/hearthguard/internal/protocol"
+)
+
+// Waiting (added by FamilyTux): whoever wants to know at once when something changes sends the
+// last Rev along and gets the answer only when it differs or the time is up.
+
+// revision: identifies everything except the counters and clocks, which change all the time.
+func (a *Agent) revision() string {
+	var logout int64
+	if !a.logoutAt.IsZero() {
+		logout = a.logoutAt.Unix()
+	}
+	b, _ := json.Marshal([]any{a.st.Configured, a.st.Rules, a.st.Bonus, a.st.BlockedDay, a.st.Pin, a.st.Ask,
+		a.st.Locked, a.st.ShutdownAt, a.active, a.childAdm, a.off(), logout})
+	h := fnv.New64a()
+	h.Write(b)
+	return fmt.Sprintf("%016x", h.Sum64())
+}
+
+// announce wakes those who wait if something has changed. Call it with a.mu held.
+func (a *Agent) announce() {
+	rev := a.revision()
+	if rev == a.rev && a.changed != nil {
+		return
+	}
+	if a.changed != nil {
+		close(a.changed)
+	}
+	a.rev, a.changed = rev, make(chan struct{})
+}
+
+// waitFor returns when the state is no longer rev, after the given seconds, or with ctx.
+func (a *Agent) waitFor(ctx context.Context, rev string, seconds int) {
+	if seconds <= 0 || rev == "" {
+		return
+	}
+	end := time.NewTimer(time.Duration(min(seconds, protocol.MaxWait)) * time.Second)
+	defer end.Stop()
+	for {
+		a.mu.Lock()
+		a.announce()
+		now, changed := a.rev, a.changed
+		a.mu.Unlock()
+		if now != rev {
+			return
+		}
+		select {
+		case <-changed:
+		case <-end.C:
+			return
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+// pause: how long until the next check. Shorter than the interval when the time runs out
+// before, so that the session ends when it was announced.
+func (a *Agent) pause() time.Duration {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	d := a.Interval
+	if !a.active || !a.restricted() {
+		return d
+	}
+	local := a.clock(a.Now())
+	if !a.logoutAt.IsZero() {
+		d = min(d, a.logoutAt.Sub(local))
+	} else if rem := a.remaining(local); rem > 0 {
+		d = min(d, time.Duration(rem)*time.Second)
+	}
+	return max(d, time.Second)
+}

@@ -18,7 +18,7 @@ class Dienst:
     def __init__(self):
         self.da, self.post, self.antwort = True, [], {}
 
-    def agent(self, server, text):
+    def agent(self, server, text, zeit=20):
         if not self.da:
             raise Fehler("weg", "offline")
         self.post.append(json.loads(text))
@@ -103,6 +103,25 @@ class Ablauf(unittest.TestCase):
         self.z.bonus(PC, 30)
         self.assertEqual(self.dienst.post[-1]["desired"]["blocked_day"], "")
         self.assertEqual(self.dienst.post[-1]["desired"]["bonus"], {self.heute: 900})
+
+    def test_weniger_als_nichts_gibt_es_nicht(self):
+        self.z.plan(PC).limit, self.z.plan(PC).zeiten[self.heute] = 90, 80 * 60
+        self.z.bonus(PC, -15)
+        self.assertEqual(self.dienst.post[-1]["desired"]["bonus"], {self.heute: -600})
+        self.assertEqual(zeiten.budget(self.z.plan(PC), self.heute), 0)
+        davor = len(self.dienst.post)
+        self.z.bonus(PC, -15)
+        self.assertEqual(len(self.dienst.post), davor)
+        self.z.bonus(PC, 15)        # und danach zählt jede Minute wieder
+        self.assertEqual(zeiten.budget(self.z.plan(PC), self.heute), 900)
+
+    def test_warten(self):
+        self.dienst.antwort = {"rev": "a"}
+        self.z.abgleichen(PC)
+        self.assertFalse(self.z.warten(PC))
+        self.assertEqual(self.dienst.post[-1], {"device_id": "abc", "wait": zeiten.WARTEN, "rev": "a"})
+        self.dienst.antwort = {"rev": "b"}
+        self.assertTrue(self.z.warten(PC))
 
     def test_ausschalten(self):
         self.z.ausschalten(PC, 15)

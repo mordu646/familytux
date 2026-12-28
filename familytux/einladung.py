@@ -157,6 +157,7 @@ def bauen(ziel, nummer, eintrag, schluessel, von):
         for f in sorted(HIER.glob("*.py")):
             dazu(f"/usr/share/familytux/familytux/{f.name}", f.read_bytes())
         dazu("/usr/share/familytux/familytux/einrichten.sh", (HIER / "einrichten.sh").read_bytes(), 0o755)
+        dazu("/usr/share/familytux/familytux/fernsitzung.sh", (HIER / "fernsitzung.sh").read_bytes())
         dazu("/usr/bin/familytux", b'#!/bin/sh\nPYTHONPATH=/usr/share/familytux exec /usr/bin/python3 -B -m familytux "$@"\n', 0o755)
         for quelle, ort in BEILAGEN:
             dazu(ort, _quelle(quelle, ort).read_bytes())

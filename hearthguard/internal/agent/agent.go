@@ -26,7 +26,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.9.0-familytux.2"
+const Version = "0.9.0-familytux.3"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often
@@ -121,6 +121,8 @@ type Agent struct {
 	load        loadMeter      // has its own lock: measures without a.mu (nvidia-smi can take a while)
 	flatpakScan atomic.Bool    // a Flatpak scan is running
 	flatpakWG   sync.WaitGroup // for tests: wait for the scan
+	rev         string         // see wait.go
+	changed     chan struct{}  // closed when rev changes
 	lockApplied *bool          // state of the polkit rule as last written
 }
 
@@ -231,8 +233,6 @@ func (a *Agent) clock(now time.Time) time.Time {
 
 // Run runs until ctx is done.
 func (a *Agent) Run(ctx context.Context) {
-	t := time.NewTicker(a.Interval)
-	defer t.Stop()
 	if a.st.Removing {
 		if err := a.Sys.Uninstall(); err != nil {
 			log.Printf("Continue uninstall: %v", err)
@@ -244,7 +244,7 @@ func (a *Agent) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case <-time.After(a.pause()):
 			a.Tick()
 			Watchdog() // only if Tick got through (no stuck lock)
 		}
@@ -260,6 +260,7 @@ func (a *Agent) Tick() {
 	a.measure(now)
 	a.enforce(now)
 	a.applyLockdown() // the emergency off or admin rights may have changed
+	a.announce()
 	a.save(false)
 	if a.lockedDown() && a.active {
 		a.blockUserFlatpaks()
@@ -354,6 +355,7 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 	a.enforce(now)
 	a.applyLockdown()
 	a.st.Removing = a.st.Removing || uninstall
+	a.announce()
 	a.save(req.Release || uninstall) // save writes rule changes immediately anyway
 	st := a.status(now)
 	st.Stale, st.Load, st.Uninstalling = stale, load, a.st.Removing
@@ -408,6 +410,7 @@ func (a *Agent) apply(d *protocol.Desired, now time.Time) {
 func (a *Agent) status(now time.Time) protocol.Status {
 	_, up := a.Sys.BootClock()
 	return protocol.Status{
+		Rev:      a.revision(),
 		DeviceID: a.Cfg.DeviceID, Hostname: a.hostname, Version: Version, ChildIsAdmin: a.childAdm,
 		Active: a.active, GameAppID: a.game, Locked: a.st.Locked, PeerError: a.peerErr,
 		PeerSince: a.peerSince, PeerSeen: a.peerSeen(), Addrs: localAddrs(),

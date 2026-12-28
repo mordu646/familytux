@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.9.0
+Version:        0.10.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -70,6 +70,7 @@ done
 install -d %{buildroot}%{_datadir}/%{name}/%{name}
 install -p -m 0644 %{name}/*.py %{buildroot}%{_datadir}/%{name}/%{name}/
 install -p -m 0755 %{name}/einrichten.sh %{buildroot}%{_datadir}/%{name}/%{name}/
+install -p -m 0644 %{name}/fernsitzung.sh %{buildroot}%{_datadir}/%{name}/%{name}/
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.policy %{buildroot}%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 install -d %{buildroot}%{_libexecdir}/%{name}
 install -p -m 0755 bau/hearthguard-agent-* %{buildroot}%{_libexecdir}/%{name}/
@@ -104,6 +105,12 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.10.0-1
+- A small bright window with explanations on PCs that are looked after
+- Programs are visible again for locked-down child accounts, the screen view works on more screens
+- Questions and changes of the screen time arrive at once
+- Take over programs and games for a child from another account
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.9.0-1
 - A parent can add 15 minutes with a PIN at the child's PC
 - Paired PCs get an account of their own for FamilyTux, unpairing removes it

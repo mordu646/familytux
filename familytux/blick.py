@@ -9,9 +9,12 @@ ANFANG, SCHLUSS = b"\xff\xd8\xff", b"\xff\xd9"
 ZU_GROSS = 20 << 20
 
 
-def warum(kennung):
+def warum(kennung, grund=""):
+    if kennung == "strom" and grund:
+        return tr("Der Bildschirm ließ sich nicht übertragen. Diese Meldung hilft beim Suchen: {}").format(grund)
     return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet."),
             "gnome": tr("Auf diesem PC geht der Blick nicht. Er braucht GNOME, wie in Fedora Workstation."),
+            "beendet": tr("Der Blick wurde am PC beendet."),
             "pakete": tr("Auf dem PC fehlen Pakete. Fedora: pipewire-gstreamer und gstreamer1-plugins-good. "
                          "Debian und Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good und gir1.2-gstreamer-1.0.")
             }.get(kennung, tr("Der Blick hat nicht geklappt."))
@@ -68,7 +71,7 @@ class Blick:
                 b = z.dazu(daten)
                 if neu and z.kopf:
                     if "fehler" in z.kopf:
-                        text = warum(z.kopf["fehler"])
+                        text = warum(z.kopf["fehler"], z.kopf.get("grund", ""))
                         break
                     kopf(z.kopf)
                 if b:

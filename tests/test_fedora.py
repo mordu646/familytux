@@ -48,8 +48,10 @@ class Stand(unittest.TestCase):
         self.assertFalse(self.system(dnf_neu="").updates_unklar)
         s = self.system(dnf_neu="tuxmalen\t0:2.0-1\tnoarch\nkernel-core\t7.2.1-300\tx86_64\nglibc\t2.44-1\ti686",
                         dnf_sicher="kernel-core", dnf_alt="tuxmalen\t1.0-1\tnoarch\nkernel-core\t7.1.7-300\tx86_64\nkernel-core\t7.1.8-300\tx86_64",
-                        flatpak="org.kde.krita\tKrita\t5.3.2")
-        self.assertEqual([(u.name, u.alt, u.neu, u.sicherheit, u.flatpak) for u in s.updates],
+                        flatpak="org.kde.krita\tKrita\t5.3.2", flatpak_eigene="papa\tcom.rtosta.zapzap\tZapZap\t6.2\npapa\torg.kde.Platform\tKDE Application Platform\t")
+        self.assertEqual([(u.name, u.neu, u.konto) for u in s.updates if u.konto], [("KDE Application Platform", "", "papa"), ("ZapZap", "6.2", "papa")])
+        self.assertTrue(self.system(flatpak_unklar="ja").flatpak_unklar)
+        self.assertEqual([(u.name, u.alt, u.neu, u.sicherheit, u.flatpak) for u in s.updates if not u.konto],
                          [("kernel-core", "7.1.8-300", "7.2.1-300", True, False), ("glibc", "–", "2.44-1", False, False),
                           ("tuxmalen", "1.0-1", "2.0-1", False, False), ("Krita", "", "5.3.2", False, True)])
 

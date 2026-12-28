@@ -26,8 +26,9 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
-DIENST = "0.9.0-familytux.2"      # die Version in hearthguard/, erst sie kennt die PIN
+DIENST = "0.9.0-familytux.3"      # die Version in hearthguard/, erst sie kennt die PIN
 PIN_RUNDEN = 300_000
+WARTEN = 50             # Sekunden, so lange hält der Dienst eine Antwort zurück, wenn sich nichts ändert
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
 PROGRAMME = (Path("/usr/libexec/familytux"), Path(__file__).resolve().parent.parent / "bau")
 ARCH = {"x86_64": "amd64", "aarch64": "arm64"}
@@ -84,6 +85,11 @@ def erlaubt(z, tag):
     return z.limit * 60 + z.bonus.get(tag, 0) + z.pin_bonus.get(tag, 0)
 
 
+def budget(z, tag):
+    """Sekunden, die von der Zeit für diesen Tag noch nicht verbraucht sind"""
+    return max(erlaubt(z, tag) - z.zeiten.get(tag, 0), 0)
+
+
 def pin_gut(pin):
     return re.fullmatch(r"[0-9]{4,8}", pin) is not None
 
@@ -98,7 +104,7 @@ def rest(z, jetzt):
     """Sekunden, die heute noch übrig sind. Dieselbe Regel wie im Dienst."""
     if z.gesperrt == tag(jetzt):
         return 0
-    r = max(erlaubt(z, tag(jetzt)) - z.zeiten.get(tag(jetzt), 0), 0)
+    r = budget(z, tag(jetzt))
     f = fenster_rest(z.von, z.bis, jetzt)
     if f is not None and z.pin_bis:
         f = max(f, int(datetime.fromisoformat(z.pin_bis).timestamp() - jetzt.timestamp()))
@@ -196,9 +202,9 @@ class Zeiten:
             neu.replace(self.datei)
 
     # --- Gespräch mit dem Dienst ---
-    def _rufen(self, server, nachricht):
+    def _rufen(self, server, nachricht, zeit=20):
         try:
-            a = json.loads(self.ssh.agent(server, json.dumps(nachricht)))
+            a = json.loads(self.ssh.agent(server, json.dumps(nachricht), zeit))
         except ValueError:
             raise Fehler(tr("Der Dienst für die Bildschirmzeit antwortet nicht richtig.")) from None
         if a.get("error"):
@@ -215,9 +221,19 @@ class Zeiten:
             self._sichern()
         return self.abgleichen(server)
 
+    def warten(self, server):
+        """Kehrt zurück, sobald sich auf dem PC etwas geändert hat, etwa eine Frage des Kindes, spätestens nach WARTEN Sekunden.
+        True = es gibt etwas Neues"""
+        z, stand = self.plan(server), self.lage(server)["rev"]
+        return self._rufen(server, {"device_id": z.geraet, "wait": WARTEN, "rev": stand}, WARTEN + 15).get("rev") != stand
+
     def bonus(self, server, minuten):
+        """Weniger als nichts geht nicht: Abgezogen wird höchstens, was heute noch übrig ist."""
         z, heute = self.plan(server), tag(datetime.now())
-        neu = z.bonus | {heute: z.bonus.get(heute, 0) + minuten * 60}
+        dazu = max(minuten * 60, -budget(z, heute)) if minuten < 0 else minuten * 60
+        if not dazu:
+            return self.lage(server)
+        neu = z.bonus | {heute: z.bonus.get(heute, 0) + dazu}
         return self.aendern(server, bonus=neu, **({"gesperrt": ""} if minuten > 0 else {}))
 
     def sperren(self, server, ja):

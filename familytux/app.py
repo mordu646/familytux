@@ -13,11 +13,11 @@ from . import APP_ID, __version__, appkatalog, auswertung, i18n, kind, koppeln, 
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
-from .demo import SERVER, Demo, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
+from .demo import SERVER, Demo, DemoKinderapps, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
 from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
-from .einladung import Anfrage, Einladungen, am_pc  # noqa: E402
-from .einladungsdialog import Eingeladen, Einladungsdialog, zahl_fragen  # noqa: E402
+from .einladung import Anfrage, Einladungen  # noqa: E402
+from .einladungsdialog import Eingeladen, Einladungsdialog, eingeladen, zahl_fragen  # noqa: E402
 from .netzsuche import Suche  # noqa: E402
 from .verbindung import Server  # noqa: E402
 from .melder import Melder  # noqa: E402
@@ -29,8 +29,10 @@ from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
+from .kinderapps import Kinderapps  # noqa: E402
+from .betreutfenster import Betreutfenster  # noqa: E402
 from .kindfenster import Kindfenster  # noqa: E402
-from .zeiten import Zeiten  # noqa: E402
+from .zeiten import DIENST, Zeiten  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
 TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
@@ -48,9 +50,11 @@ class Fenster(Adw.ApplicationWindow):
         super().__init__(application=app, title="FamilyTux", default_width=1060, default_height=760)
         self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
+        self.kinderapps = DemoKinderapps(self.ssh) if demo else Kinderapps(self.ssh)
         self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=koppeln.eigener_schluessel)
         self.einladungen = Einladungen(None) if demo else Einladungen()
         self._einladungssuche, self._koppelt, self._naechste = None, False, {}
+        self._wartet, self._erneuert = set(), set()     # Beobachter: Anfrage läuft, Dienst schon erneuert
         self._zeit_wann, self._fragen_da = {}, {}       # Beobachter: nächster Abgleich, (Zeitpunkt, Hinweis) einer offenen Frage
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
@@ -138,9 +142,7 @@ class Fenster(Adw.ApplicationWindow):
             GLib.idle_add(self.betreuen_lassen)
 
     def _eingeladen_von(self):
-        """Die Einladung, mit der FamilyTux auf diesen PC kam. Die eigene zählt nicht, falls jemand die Datei am Adminplatz öffnet."""
-        e = None if self.ssh.demo else am_pc()
-        return e if e and not (koppeln.SCHLUESSEL.exists() and koppeln.eigener_schluessel() == e["schluessel"]) else None
+        return None if self.ssh.demo else eingeladen()
 
     def betreuen_lassen(self):
         e = self._eingeladen_von()
@@ -777,7 +779,10 @@ class Fenster(Adw.ApplicationWindow):
     # --- Bildschirmzeit ---
     def _zeit_abgleichen(self, b):
         """Einmal in der Minute: Regeln nachreichen, gezählte Zeit holen und sehen, ob das Kind etwas fragt. Kommt bei jeder Messung vorbei."""
-        if b.status != "online" or not self.zeiten.plan(b.server) or time.monotonic() < self._zeit_wann.get(b, 0):
+        if b.status != "online" or not self.zeiten.plan(b.server):
+            return
+        self._zeit_warten(b)
+        if time.monotonic() < self._zeit_wann.get(b, 0):
             return
         self._zeit_wann[b] = time.monotonic() + ZEIT_TAKT
 
@@ -786,7 +791,48 @@ class Fenster(Adw.ApplicationWindow):
             self._zeit_frage(b)
             if b in self.beobachter:
                 b.emit("neu")
+                if not fehler:
+                    self._dienst_erneuern(b)
         im_hintergrund(lambda: self.zeiten.abgleichen(b.server), fertig)
+
+    def _zeit_warten(self, b):
+        """Der Dienst meldet sich, sobald sich etwas ändert. So kommt eine Frage des Kindes sofort an, ohne dass ständig jemand nachsieht."""
+        if b in self._wartet or not (self.zeiten.lage(b.server) or {}).get("rev"):
+            return                  # ein älterer Dienst kann das nicht
+        self._wartet.add(b)
+
+        def fertig(neues, fehler):
+            self._wartet.discard(b)
+            if b not in self.beobachter or fehler:
+                return              # die nächste Messung versucht es wieder
+            if neues:
+                self._zeit_wann.pop(b, None)
+                self._zeit_abgleichen(b)
+            else:
+                self._zeit_warten(b)
+        im_hintergrund(lambda: self.zeiten.warten(b.server), fertig)
+
+    def _dienst_erneuern(self, b):
+        """Nach einem Update von FamilyTux bekommt der betreute PC den passenden Dienst von selbst, wenn dafür kein Passwort nötig ist."""
+        z = self.zeiten.plan(b.server)
+        if b in self._erneuert or b.vorgang or not z or not z.version or z.version == DIENST:
+            return
+        self._erneuert.add(b)       # nur einmal versuchen, sonst bleibt der Knopf im Reiter „Zeit“
+
+        def arbeit():
+            if self.ssh.braucht_passwort(b.server):
+                return False
+            arch, _konten = self.zeiten.konten(b.server)
+            self.zeiten.einrichten(b.server, arch, z.konto, z.abgeriegelt)
+            return True
+
+        def fertig(neu, fehler):
+            if fehler:
+                b.zeitfehler = str(fehler)
+            elif neu:
+                self.melden(tr("Der Dienst für die Bildschirmzeit auf „{}“ ist jetzt aktuell.").format(b.server.name))
+            b.emit("neu")
+        im_hintergrund(arbeit, fertig)
 
     def _zeit_frage(self, b):
         """Zeigt eine neue Frage des Kindes einmal an und räumt sie weg, wenn sie beantwortet ist."""
@@ -966,9 +1012,9 @@ class Fenster(Adw.ApplicationWindow):
 
 
 class App(Adw.Application):
-    def __init__(self, demo=False, fuer_kind=False):
+    def __init__(self, demo=False, fuer_kind=False, betreut=False):
         super().__init__(application_id=APP_ID + (".Demo" if demo else ""), flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-        self.demo, self.fuer_kind = demo, fuer_kind
+        self.demo, self.fuer_kind, self.betreut = demo, fuer_kind, betreut
         zeigen = Gio.SimpleAction(name="zeigen")
         zeigen.connect("activate", lambda *_: self.activate())
         self.add_action(zeigen)
@@ -990,7 +1036,20 @@ class App(Adw.Application):
         Adw.StyleManager.get_default().set_color_scheme(FARBEN[i18n.farbe()])
 
     def do_activate(self):
-        (next(iter(self.get_windows()), None) or (Kindfenster if self.fuer_kind else Fenster)(self, self.demo)).present()
+        (next(iter(self.get_windows()), None) or self._fenster()).present()
+
+    def _fenster(self):
+        if self.fuer_kind:
+            return Kindfenster(self, self.demo)
+        # Ein betreuter PC ist kein Adminplatz, es sei denn, jemand hat hier selbst schon PCs eingetragen.
+        if self.betreut or not self.demo and not verbindung.laden() and (kind.betreut() or eingeladen()):
+            return Betreutfenster(self, self.demo, self._verwaltung)
+        return Fenster(self, self.demo)
+
+    def _verwaltung(self, bisher):
+        Adw.StyleManager.get_default().set_color_scheme(FARBEN[i18n.farbe()])
+        Fenster(self, self.demo).present()
+        bisher.close()
 
 
 def main():
@@ -1000,4 +1059,4 @@ def main():
         return 0
     # Auf dem Konto des Kindes ist FamilyTux nur die Anzeige der Restzeit.
     fuer_kind = "--kind" in sys.argv or not demo and kind.zugang()
-    return App(demo, fuer_kind).run([a for a in sys.argv if a not in ("--demo", "--kind", "--anmeldung")])
+    return App(demo, fuer_kind, "--betreut" in sys.argv).run([a for a in sys.argv if a not in ("--demo", "--kind", "--betreut", "--anmeldung")])

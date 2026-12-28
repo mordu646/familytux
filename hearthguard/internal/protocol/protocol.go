@@ -48,7 +48,14 @@ type Request struct {
 	// AnswerAsk: answer to Status.Ask (only with DeviceID). Extra time is sent as a bonus
 	// in Desired.
 	AnswerAsk *AskAnswer `json:"answer_ask,omitempty"`
+	// Wait: hold the answer back until something else than Rev applies, at most this many
+	// seconds (added by FamilyTux). So a question arrives at once, without asking all the time.
+	Wait int    `json:"wait,omitempty"`
+	Rev  string `json:"rev,omitempty"`
 }
+
+// MaxWait: longest Request.Wait in seconds.
+const MaxWait = 55
 
 // Ask: the child asks for more time (added by FamilyTux).
 type Ask struct {
@@ -104,10 +111,12 @@ type Status struct {
 	// – the newer one contains all changes up to then).
 	Stale bool `json:"stale,omitempty"`
 	// Uninstalling: the agent is about to remove itself.
-	Uninstalling bool   `json:"uninstalling,omitempty"`
-	DeviceID     string `json:"device_id"`
-	Hostname     string `json:"hostname"`
-	Version      string `json:"version"`
+	Uninstalling bool `json:"uninstalling,omitempty"`
+	// Rev changes with everything the main app wants to know at once (see Request.Wait).
+	Rev      string `json:"rev,omitempty"`
+	DeviceID string `json:"device_id"`
+	Hostname string `json:"hostname"`
+	Version  string `json:"version"`
 	// PeerError: the direct sync with the child's other PCs is failing.
 	PeerError string `json:"peer_error,omitempty"`
 	// PeerSince: since when the sync has been running; PeerSeen: when the last valid

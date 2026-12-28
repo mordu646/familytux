@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from gi.repository import Adw, GLib, Gtk
 
 from . import kind
+from .betreutfenster import erklaerungen, fuer_kinder, hell, orange
 from .bausteine import text
 from .i18n import merken, tr, wert
 from .waechter import im_hintergrund
@@ -18,7 +19,7 @@ class DemoDienst:
     def __init__(self):
         self.stand = {"rules": True, "remaining": 42 * 60, "used": 48 * 60, "allowed": 90 * 60, "until": "20:00", "pin": True}
 
-    def fragen(self, minuten=0, pin=""):
+    def fragen(self, minuten=0, pin="", stand=""):
         if pin:
             if pin != "1234":
                 return self.stand | {"error": "pin"}
@@ -38,10 +39,11 @@ class DemoDienst:
 
 class Kindfenster(Adw.ApplicationWindow):
     def __init__(self, app, demo=False):
-        super().__init__(application=app, title=tr("Meine Zeit"), default_width=360, default_height=500)
+        super().__init__(application=app, title=tr("Meine Zeit"), default_width=400, default_height=680)
         self.set_size_request(300, 440)
+        hell()
         self.fragen = DemoDienst().fragen if demo else kind.fragen
-        self.stand, self.laeuft, self.gemahnt = {}, False, 0
+        self.stand, self.laeuft, self.wartet, self.gemahnt = {}, False, False, 0
         self.pindialog = None
         self.ring = Gtk.DrawingArea(content_width=210, content_height=210, halign=Gtk.Align.CENTER)
         self.ring.set_draw_func(self._malen)
@@ -58,16 +60,17 @@ class Kindfenster(Adw.ApplicationWindow):
         self.knopf.connect("clicked", lambda _k: self.holen(MEHR))
         self.pin = Gtk.Button(label=tr("Mit PIN verlängern …"), css_classes=["pill"], halign=Gtk.Align.CENTER, visible=False)
         self.pin.connect("clicked", lambda _k: self.pin_fragen())
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, margin_start=20, margin_end=20, margin_bottom=20)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=6, margin_start=18, margin_end=18, margin_bottom=24)
         for w in (lage, self.heute, self.knopf, self.pin, self.antwort):
             box.append(w)
-        ansicht = Adw.ToolbarView(content=box)
+        box.append(erklaerungen(tr("Fragen und Antworten"), fuer_kinder()))
+        ansicht = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=520), hscrollbar_policy=Gtk.PolicyType.NEVER))
         ansicht.add_top_bar(Adw.HeaderBar())
         self.set_content(ansicht)
         self.demo = demo
         self.connect("map", lambda _f: GLib.idle_add(self._erklaeren))
         self.holen()
-        uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.holen() or True)
+        uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.wartet or self.holen() or True)
         self.connect("close-request", lambda _f: self._schliessen())
         self.connect("destroy", lambda _f: GLib.source_remove(uhr))
 
@@ -75,10 +78,7 @@ class Kindfenster(Adw.ApplicationWindow):
         """Einmal: was das orange Zeichen von GNOME bedeutet."""
         if wert("zeichen_erklaert"):
             return
-        zeichen = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER, css_classes=["blickzeichen"])
-        for bild in ("screen-shared-symbolic", "media-playback-stop-symbolic"):
-            zeichen.append(Gtk.Image(icon_name=bild))
-        d = Adw.AlertDialog(heading=tr("Gut zu wissen"), extra_child=zeichen, body=tr(
+        d = Adw.AlertDialog(heading=tr("Gut zu wissen"), extra_child=orange(), body=tr(
             "Manchmal schauen deine Eltern kurz auf deinen Bildschirm, zum Beispiel um dir zu helfen. Dann siehst du oben rechts dieses orange Zeichen. "
             "Ohne das Zeichen schaut niemand zu. Wenn du darauf klickst, ist der Blick vorbei."))
         d.add_response("ok", tr("Verstanden"))
@@ -145,7 +145,24 @@ class Kindfenster(Adw.ApplicationWindow):
             self.laeuft = False
             self.stand = {} if fehler else stand
             self._zeigen()
+            self._warten()
         im_hintergrund(lambda: self.fragen(minuten), fertig)
+
+    def _warten(self):
+        """Der Dienst antwortet, sobald sich etwas ändert. So sieht das Kind ein Ja oder neue Minuten sofort."""
+        if self.wartet or not self.stand.get("rev"):
+            return
+        self.wartet, bekannt = True, self.stand["rev"]
+
+        def fertig(stand, fehler):
+            self.wartet = False
+            if fehler:
+                return              # gleich fragt die Uhr wieder nach
+            if not self.laeuft:
+                self.stand = stand
+                self._zeigen()
+            self._warten()
+        im_hintergrund(lambda: self.fragen(0, stand=bekannt), fertig)
 
     def _zeigen(self):
         s = self.stand

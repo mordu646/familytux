@@ -3,11 +3,14 @@
 Dieser Ordner enthält den Dienst aus [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi),
 Version 0.9.0, Commit `bc993c1`, unter der GPL-3.0 (siehe `LICENSE`). Danke dafür!
 
-Für FamilyTux geändert (28.12.2026, Version `0.9.0-familytux.2`):
+Für FamilyTux geändert (28.12.2026, Version `0.9.0-familytux.3`):
 
 - `internal/agent/session.go` ist neu: ein zweiter Anschluss nur für das Konto des Kindes. Darüber sieht es seine Restzeit und kann um mehr bitten, sonst nichts
 - Die Nachrichten zwischen Hauptgerät und Dienst kennen dafür die Frage (`ask`) und die Antwort (`answer_ask`), ältere Fassungen ignorieren sie
 - `internal/agent/pin.go` ist neu: Eltern können am PC des Kindes mit einer PIN um 15 Minuten verlängern, auch ohne das Hauptgerät. Der Dienst kennt nur den gesalzenen Prüfwert
+- `internal/agent/wait.go` ist neu: Mit `wait` und `rev` antwortet der Dienst erst, wenn sich etwas geändert hat. So kommen Fragen und Änderungen sofort an. Außerdem prüft er genau dann wieder, wenn die Zeit abläuft
+- `internal/agent/lockdown.go`: GNOME darf beim abgeriegelten Konto die eigene Kindersicherung lesen. Ohne Antwort blendet es alle Programme aus
+- `internal/agent/system.go`: Bleibt eine Sitzung nach dem Abmelden länger als acht Sekunden offen, werden ihre Programme beendet
 
 Übernommen sind nur der Dienst für den betreuten PC (`cmd/hearthguard-agent`) und die Pakete, die er braucht. Die Hauptanwendung fehlt hier.
 Weggelassen ist auch `internal/i18n/i18n_test.go`: Der Test zählt die Texte des ganzen Projekts und passt nicht zu einem Ausschnitt.

@@ -63,6 +63,15 @@ var polkitAllowed = []string{
 	"org.freedesktop.bolt.*", "org.freedesktop.color-manager.*",
 	"org.freedesktop.ModemManager1.*",
 	"org.a11y.brlapi.*", "org.debian.pcsc-lite.*",
+	// GNOME reads its own parental controls at login. Without an answer the shell hides
+	// EVERY program of the account – only reading, changing them stays with an admin.
+	"com.endlessm.ParentalControls.AppFilter.ReadOwn",
+	"com.endlessm.ParentalControls.SessionLimits.ReadOwn",
+	"com.endlessm.ParentalControls.AccountInfo.ReadOwn", "com.endlessm.ParentalControls.AccountInfo.ReadAny",
+	"org.freedesktop.Malcontent.WebFilter.ReadOwn",
+	// screen: brightness, rotation
+	"org.gnome.mutter.backlight-helper", "org.gnome.settings-daemon.plugins.power.backlight-helper",
+	"net.hadess.SensorProxy.claim-sensor",
 }
 
 var safeUser = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*\$?$`)

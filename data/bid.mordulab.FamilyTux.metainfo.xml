@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.10.0" date="2026-12-28">
+      <description>
+        <p>PCs that are looked after only show a small bright window with explanations. Children get programs and games from another account if you want, questions about more time arrive at once, and viewing the screen works on more screens.</p>
+        <p xml:lang="de">Betreute PCs zeigen nur noch ein kleines helles Fenster mit Erklärungen. Kinder bekommen auf Wunsch Programme und Spiele von einem anderen Konto, Bitten um mehr Zeit kommen sofort an, und der Blick auf den Bildschirm geht auf mehr Bildschirmen.</p>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-28">
       <description>
         <p>A PIN gives 15 more minutes right at the child's PC, even while your device is off. Paired PCs get an account of their own for FamilyTux, so there are no more password prompts, and unpairing removes it.</p>

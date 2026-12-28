@@ -32,6 +32,11 @@ class Kind(unittest.TestCase):
                 self.assertEqual(kind.fragen(30, pfad=pfad)["remaining"], 60)
                 t.join()
                 self.assertEqual(angekommen, [{"ask": 30}])
+                t = threading.Thread(target=dienst)
+                t.start()
+                kind.fragen(stand="abc", pfad=pfad)
+                t.join()
+                self.assertEqual(angekommen[-1], {"wait": kind.WARTEN, "rev": "abc"})
 
     def test_bitte(self):
         jetzt = datetime.now(timezone.utc)

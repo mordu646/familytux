@@ -2,6 +2,30 @@
 
 What changed for users, newest version first.
 
+## 0.10.0 – 2026-12-28
+
+The first test on real PCs brought these changes. Install this version on both PCs.
+
+**New**
+
+- A PC that is looked after no longer shows the whole app, only a small bright window with explanations. The child's window has answers to simple questions, too.
+- After setting up screen time, FamilyTux asks which programs and games the child should get from another account, for example Prism Launcher or Steam. Sign-ins only come along if you turn that on.
+- A guide for beginners, in English and German.
+
+**Fixed**
+
+- A locked-down child account did not see any programs in GNOME. This needs the new screen time service, which FamilyTux now installs by itself on PCs paired since 0.9.0.
+- Viewing the screen broke off on large screens. If it still fails, the window now says why.
+- Updates for Flatpak apps that a user installed only for themselves are found and installed.
+- The child's questions, your answers and changed times arrive at once instead of after up to a minute.
+- When the time is up, logging out no longer waits for programs that hang.
+- "−15 min" stops at zero.
+- GNOME no longer warns about FamilyTux's remote session when somebody restarts the PC.
+
+**Clearer**
+
+- Setting up screen time says that it is about the child's account. The invitation explains the name and the group.
+
 ## 0.9.0 – 2026-12-28
 
 - A PIN gives 15 more minutes right at the child's PC, even while your device is off. You set it in the Time tab. When the time is up, there are two more minutes to type it.

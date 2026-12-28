@@ -186,11 +186,14 @@ class SSH:
             raise deuten(p.stderr)
         return p.stdout
 
+    @staticmethod
+    def _als_root(server):
+        return replace(server, benutzer="root", schluessel=str(Path.home() / ".ssh" / "familytux"))
+
     def agent(self, server, text, zeit=20):
         """Eine Nachricht an den Hearthguard-Dienst. Er hat einen eigenen Zugang, der nur diesen einen Befehl erlaubt, darum ohne Passwort."""
-        als_root = replace(server, benutzer="root", schluessel=str(Path.home() / ".ssh" / "familytux"))
         try:
-            p = subprocess.run(self.befehl(als_root, "hearthguard"), input=text, capture_output=True, text=True, errors="replace", timeout=zeit)
+            p = subprocess.run(self.befehl(self._als_root(server), "hearthguard"), input=text, capture_output=True, text=True, errors="replace", timeout=zeit)
         except subprocess.TimeoutExpired:
             raise Fehler(tr("Der PC antwortet nicht rechtzeitig."), "offline") from None
         if p.returncode:
@@ -237,6 +240,11 @@ class SSH:
         if p.returncode:
             raise deuten(fehler)
         return roh
+
+    def neu_anmelden(self, server):
+        """Die offenen Verbindungen nehmen nichts Neues mehr an. Was gerade läuft, läuft darin zu Ende."""
+        for s, kommando in ((server, "sh -s"), (self._als_root(server), "hearthguard")):
+            subprocess.run(self.befehl(s, kommando)[:1] + ["-O", "stop"] + self.befehl(s, kommando)[1:-1], capture_output=True, stdin=subprocess.DEVNULL, timeout=10)
 
     def neustarten(self, server, skript):
         try:

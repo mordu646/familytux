@@ -510,7 +510,9 @@ class ServerSeite(Adw.NavigationPage):
             stand = tr("Der PC erreicht die Paketquellen von Fedora gerade nicht. Ob Updates offen sind, ist darum unklar.")
         erklaerung = tr("\nBeide Update-Knöpfe bleiben bei {}. Der mit Paket-Entfernung ist nur nötig, wenn nach "
                          "„Updates installieren“ noch etwas offen bleibt.").format(s.os) if s.updates and s.paket == "apt" else ""
-        self.update_info.set_label(("" if s.updates or s.updates_unklar or s.paket not in skripte.SOFTWARE else tr("Alles installiert, keine Updates offen. ")) + stand + gehalten + erklaerung)
+        if s.flatpak_unklar:
+            stand += " " + tr("Ob es Updates für Flatpak-Programme gibt, ließ sich gerade nicht herausfinden.")
+        self.update_info.set_label(("" if s.updates or s.updates_unklar or s.flatpak_unklar or s.paket not in skripte.SOFTWARE else tr("Alles installiert, keine Updates offen. ")) + stand + gehalten + erklaerung)
         self.neustart_zeile.set_visible(bool(s.neustart))
         self.neustart_zeile.set_subtitle(s.neustart)
         self.release_zeile.set_visible(bool(s.release))
@@ -521,7 +523,7 @@ class ServerSeite(Adw.NavigationPage):
         for u in s.updates:
             z = Adw.ActionRow(title=u.name, subtitle=" → ".join(v for v in (u.alt, u.neu) if v), use_markup=False)
             if u.flatpak:
-                m = marke("Flatpak")
+                m = marke("Flatpak" + (" · " + tr("nur für {}").format(u.konto) if u.konto else ""))
                 m.set_valign(Gtk.Align.CENTER)
                 z.add_suffix(m)
             if u.sicherheit:

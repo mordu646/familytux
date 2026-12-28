@@ -41,6 +41,7 @@ class Update:
     alt: str
     sicherheit: bool
     flatpak: bool = False
+    konto: str = ""          # nur für dieses Konto installiert
 
 
 @dataclass
@@ -96,6 +97,8 @@ class System:
     fehler: list = field(default_factory=list)
     updates: list = field(default_factory=list)
     updates_unklar: bool = False     # die Paketquellen waren nicht erreichbar
+    flatpak_unklar: bool = False
+    neu_anmelden: bool = False      # die Anmeldung dort hat sich geändert, die offene Verbindung ist noch von der alten Art
     gehalten: list = field(default_factory=list)
     listenalter: int | None = None   # Sekunden
     zertifikate: list = field(default_factory=list)   # bald ablaufende zuerst
@@ -189,12 +192,13 @@ def dnf_updates(a):
     return sorted(liste.values(), key=lambda u: (not u.sicherheit, u.name))
 
 
-def flatpak_updates(zeilen):
+def flatpak_updates(zeilen, eigene=()):
+    """eigene: mit dem Konto davor, für das sie installiert sind"""
     liste = []
-    for z in zeilen:
+    for konto, z in [("", z) for z in zeilen] + [z.split("\t", 1) for z in eigene if "\t" in z]:
         w = z.split("\t")
         if len(w) >= 2 and "." in w[0]:
-            liste.append(Update(w[1] or w[0], w[2] if len(w) > 2 else "", "", False, True))
+            liste.append(Update(w[1] or w[0], w[2] if len(w) > 2 else "", "", False, True, konto))
     return sorted(liste, key=lambda u: u.name.lower())
 
 
@@ -217,8 +221,10 @@ def system(text):
     if t and not t[1].startswith(os.get("VERSION_ID", "-").strip('"')):
         s.release = t[1]
     s.fehler = [z for z in a["fehler"] if z]
-    s.updates = (dnf_updates(a) if s.paket == "dnf" else updates(a["updates"])) + flatpak_updates(a["flatpak"])
+    s.updates = (dnf_updates(a) if s.paket == "dnf" else updates(a["updates"])) + flatpak_updates(a["flatpak"], a.get("flatpak_eigene", []))
     s.updates_unklar = bool(a.get("dnf_unklar"))
+    s.neu_anmelden = bool(a.get("neu_anmelden"))
+    s.flatpak_unklar = bool(a.get("flatpak_unklar"))
     s.gehalten = [z for z in a["gehalten"] if z]
     s.listenalter = int(a["listenalter"][0]) if a["listenalter"] else None
     s.zertifikate = zertifikate(a.get("zertifikate", []))

@@ -103,7 +103,32 @@ func (s LinuxSystem) Logout(username string) error {
 		log.Printf("[dry run] would log out %s", username)
 		return nil
 	}
-	return RunCommand("loginctl", "terminate-user", username)
+	sessions := sessionsOf(username)
+	err := RunCommand("loginctl", "terminate-user", username)
+	// A program that ignores the request may delay the end by up to two minutes. Nothing is
+	// killed if only a new session is left, one that a parent has allowed since.
+	time.AfterFunc(logoutGrace, func() {
+		if slices.ContainsFunc(sessionsOf(username), func(id string) bool { return slices.Contains(sessions, id) }) {
+			log.Printf("%s is still logged in, closing all programs", username)
+			if err := RunCommand("loginctl", "kill-user", "--signal=SIGKILL", username); err != nil {
+				log.Print(err)
+			}
+		}
+	})
+	return err
+}
+
+// logoutGrace: how long the programs of a session have to finish.
+const logoutGrace = 8 * time.Second
+
+func sessionsOf(username string) []string {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "loginctl", "show-user", username, "--property=Sessions", "--value").Output()
+	if err != nil {
+		return nil // not logged in (any more)
+	}
+	return strings.Fields(string(out))
 }
 
 // SetLocked locks the account through its expiry date. That makes automatic login (Gaming

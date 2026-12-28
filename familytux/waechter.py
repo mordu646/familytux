@@ -86,7 +86,10 @@ class Beobachter(GObject.Object):
                 if time.monotonic() >= self._system_faellig:
                     # Erst den Termin setzen: Ein auffrischen() während der Abfrage soll nicht verloren gehen.
                     self._system_faellig = time.monotonic() + TAKT_SYSTEM
-                    self._melden(system=auswertung.system(self.ssh.ausfuehren(self.server, skripte.SYSTEM, 240)))
+                    s = auswertung.system(self.ssh.ausfuehren(self.server, skripte.SYSTEM, 240))
+                    if s.neu_anmelden:
+                        self.ssh.neu_anmelden(self.server)
+                    self._melden(system=s)
             except Fehler as f:
                 vorher, weg_faellig, pause = None, 0, TAKT_OFFLINE
                 self._system_faellig = 0

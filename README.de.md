@@ -6,7 +6,7 @@
 
 FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmzeit einrichtet, bekommt dort den Dienst von [Hearthguard](https://github.com/Woitzi/hearthguard) dazu.
 
-🇬🇧 [English version](README.md) · 📖 [Wiki](https://wiki.mordulab.bid)
+🇬🇧 [English version](README.md) · 🧭 [Schritt für Schritt für den Einstieg](docs/anleitung.de.md) · 📖 [Wiki](https://wiki.mordulab.bid)
 
 [![Geschrieben in: Python + Go](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/python-go-de.svg)](https://github.com/mordu646/familytux)
 [![Lizenz: GPL-3.0](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/gpl-3.0-only-de.svg)](LICENSE)
@@ -44,6 +44,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert
 - **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
 - **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
+- **Ein ruhiges Fenster am anderen PC:** klein und hell, mit Erklärungen statt der ganzen App
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, Verlängern per PIN, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
 - **Blick auf den Bildschirm:** auf Knopfdruck, über SSH und ohne Zusatzdienst. GNOME zeigt am anderen PC immer ein oranges Zeichen
@@ -86,7 +87,7 @@ Auf diesen PCs fragt FamilyTux für Updates, Software und Neustart einmal nach d
 
 ![Der Reiter Zeit mit einer Bitte um 15 Minuten](docs/screenshots/de/time.png)
 
-Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen oder ein neues anlegen. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
+Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen, nicht deins, oder ein neues anlegen. Danach fragt FamilyTux, welche Programme und Spiele das Kind von einem anderen Konto bekommen soll. Anmeldungen kommen nur mit, wenn du das einschaltest. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
 Ist FamilyTux auch dort installiert, sieht das Kind nach dem Anmelden seine Restzeit und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Zeit** fest. Anschauen: `python3 -m familytux --demo --kind`.
 
@@ -104,6 +105,7 @@ Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, so
 - Beim Koppeln entsteht auf dem anderen PC ein Administratorkonto namens `familytux`. Es hat kein Passwort und geht nur mit deinem Schlüssel. Wer den hat, steuert den PC. Verschlüssele also dein Gerät und sperre deinen Bildschirm.
 - Dein Passwort für andere PCs bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
 - Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Das Entkoppeln schaltet es wieder aus, wenn es vorher aus war.
+- FamilyTux hält seine Verbindung offen. Damit GNOME nicht bei jedem Neustart vor einer Fernsitzung warnt, melden drei Zeilen in `/etc/pam.d/sshd` sie als Hintergrunddienst an. Anmeldungen mit anderen Konten bleiben sichtbar. Was dort passiert, steht in [`fernsitzung.sh`](familytux/fernsitzung.sh).
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
 
 Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
@@ -126,7 +128,9 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 **Der Schlüssel wird abgelehnt.** Prüfe den Benutzer und frage danach mit <kbd>F5</kbd> neu ab.
 
-**Kein Bild beim Blick auf den Bildschirm.** Dort muss jemand angemeldet sein, und der PC braucht GNOME.
+**Kein Bild beim Blick auf den Bildschirm.** Dort muss jemand angemeldet sein, und der PC braucht GNOME. Steht eine Meldung im Fenster, nimm sie bitte in ein Issue auf.
+
+**Nach einem Update fehlt am anderen PC etwas.** Installiere dort dieselbe Version. Den Dienst für die Bildschirmzeit erneuert FamilyTux von selbst.
 
 **Grafikfehler.** Starte die App mit `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan-Warnungen im Terminal sind harmlos.
 

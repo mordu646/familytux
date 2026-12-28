@@ -66,11 +66,11 @@ func (a *Agent) Serve(ctx context.Context, ln net.Listener) {
 			}
 			return
 		}
-		go a.serveConn(conn)
+		go a.serveConn(ctx, conn)
 	}
 }
 
-func (a *Agent) serveConn(conn net.Conn) {
+func (a *Agent) serveConn(ctx context.Context, conn net.Conn) {
 	defer conn.Close()
 	conn.SetDeadline(time.Now().Add(connTimeout))
 	var req protocol.Request
@@ -79,6 +79,10 @@ func (a *Agent) serveConn(conn net.Conn) {
 	if err := dec.Decode(&req); err != nil {
 		json.NewEncoder(conn).Encode(protocol.Status{Error: i18n.T("invalid command: ") + err.Error()})
 		return
+	}
+	if req.Wait > 0 {
+		a.waitFor(ctx, req.Rev, req.Wait)
+		conn.SetDeadline(time.Now().Add(connTimeout))
 	}
 	json.NewEncoder(conn).Encode(a.Handle(req))
 }
@@ -101,7 +105,7 @@ func Forward(in io.Reader, out io.Writer, socket string) error {
 		return fmt.Errorf(i18n.T("agent not running? %w"), err)
 	}
 	defer conn.Close()
-	conn.SetDeadline(time.Now().Add(connTimeout))
+	conn.SetDeadline(time.Now().Add(connTimeout + protocol.MaxWait*time.Second))
 	if _, err := conn.Write(body); err != nil {
 		return err
 	}

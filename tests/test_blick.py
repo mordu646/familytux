@@ -2,7 +2,7 @@ import io
 import unittest
 
 from familytux import skripte
-from familytux.blick import Blick, Zerleger
+from familytux.blick import Blick, Zerleger, warum
 
 A, B = b"\xff\xd8\xffeins\xff\x00\xff\xd9", b"\xff\xd8\xffzwei\xff\xd9"
 KOPF = b'{"monitore": 1, "nummer": 0}\n'
@@ -53,3 +53,9 @@ class Ablauf(unittest.TestCase):
         s = skripte.blick(1)
         self.assertIn("org.gnome.Mutter.ScreenCast", s)
         self.assertIn("als_root", s)        # sonst käme das Passwort nicht mit
+
+
+class Gruende(unittest.TestCase):
+    def test_grund_steht_in_der_meldung(self):
+        self.assertIn("no element", warum("strom", "no element"))
+        self.assertNotEqual(warum("beendet"), warum("irgendwas"))

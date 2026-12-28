@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from . import sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
+from .kinderapps import Daten, Eigene, Kinderapps
 from .verbindung import Fehler, Server
 from .zeiten import DIENST, Zeiten, Zeitplan, kontoname, rest, tag
 from .ziele import Archivdatei
@@ -323,6 +324,16 @@ def demo_sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
     a = Archivdatei(sicherung.archivname(server), 415_800_000, time.time())
     ziel.archive.append(a)
     return sicherung.Ergebnis(a.name, a.groesse, sicherung.Inhalt([o.lstrip("/") for o in ordner], {}, 3184, 936_000_000), False)
+
+
+class DemoKinderapps(Kinderapps):
+    def angebot(self, server, kind):
+        time.sleep(.8)
+        return ([Eigene("familie", "com.rtosta.zapzap", "ZapZap"), Eigene("familie", "org.kde.krita", "Krita")],
+                [Daten("familie", "prism", ".local/share/PrismLauncher", 3_400_000), Daten("familie", "steam", ".local/share/Steam", 41_000_000)])
+
+    def geben(self, server, kind, programme, spiele):
+        time.sleep(3)
 
 
 class DemoZeiten(Zeiten):

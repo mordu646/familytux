@@ -4,12 +4,14 @@ Der Anschluss gehört dem Konto des Kindes und kann nur das. Regeln ändern oder
 """
 import json
 import os
+import pwd
 import socket
 import time
 from datetime import datetime
 
 from .i18n import tr
 
+WARTEN = 15
 ANSCHLUSS = "/run/hearthguard-session/agent.sock"
 DIENST = "/usr/local/bin/hearthguard-agent"
 
@@ -17,6 +19,14 @@ DIENST = "/usr/local/bin/hearthguard-agent"
 def zugang(pfad=ANSCHLUSS):
     """Ist das hier das Konto, für das die Bildschirmzeit gilt?"""
     return os.access(pfad, os.R_OK | os.W_OK) and os.stat(pfad).st_uid == os.getuid()
+
+
+def betreut():
+    """Wird dieser PC von einem anderen betreut? Beim Koppeln entsteht dafür ein eigenes Konto, beim Entkoppeln verschwindet es."""
+    try:
+        return pwd.getpwnam("familytux").pw_dir == "/home/familytux"
+    except KeyError:
+        return False
 
 
 def warten(sekunden=20, pfad=ANSCHLUSS):
@@ -27,12 +37,12 @@ def warten(sekunden=20, pfad=ANSCHLUSS):
     return zugang(pfad)
 
 
-def fragen(minuten=0, pin="", pfad=ANSCHLUSS):
-    """Holt den Stand, mit minuten bittet es dabei um mehr Zeit, mit pin verlängern die Eltern gleich hier."""
+def fragen(minuten=0, pin="", stand="", pfad=ANSCHLUSS):
+    """Holt den Stand, mit stand erst, wenn er sich geändert hat oder WARTEN Sekunden um sind. Mit minuten bittet es dabei um mehr Zeit, mit pin verlängern die Eltern gleich hier."""
     with socket.socket(socket.AF_UNIX) as s:
-        s.settimeout(5)
+        s.settimeout(5 + (WARTEN if stand else 0))
         s.connect(pfad)
-        s.sendall(json.dumps({"pin": pin} if pin else {"ask": minuten}).encode() + b"\n")
+        s.sendall(json.dumps({"pin": pin} if pin else {"ask": minuten} if minuten or not stand else {"wait": WARTEN, "rev": stand}).encode() + b"\n")
         with s.makefile() as f:
             return json.loads(f.readline(1 << 16))
 

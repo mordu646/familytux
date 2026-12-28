@@ -6,7 +6,7 @@
 
 FamilyTux itself needs no service on the other PCs. Only if you set up screen time, the [Hearthguard](https://github.com/Woitzi/hearthguard) service is added there.
 
-🇩🇪 [Deutsche Version](README.de.md) · 📖 [Wiki](https://wiki.mordulab.bid)
+🇩🇪 [Deutsche Version](README.de.md) · 🧭 [Getting started, step by step](docs/guide.md) · 📖 [Wiki](https://wiki.mordulab.bid)
 
 [![Written in: Python + Go](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/python-go-en.svg)](https://github.com/mordu646/familytux)
 [![License: GPL-3.0](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/badges/gpl-3.0-only-en.svg)](LICENSE)
@@ -44,6 +44,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **Updates:** dnf, apt and Flatpak, with a preview of what changes
 - **Software:** the PC's store with icons, categories, age ratings and search, from package sources and Flatpak
 - **Clean up and restart:** says who is at the screen, and warns if a new kernel lacks the Wi-Fi driver
+- **A quiet window on the other PC:** small and bright, with explanations instead of the whole app
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Screen time for children:** a daily limit, allowed times, bonus time, more time by PIN, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
 - **View the screen:** at the press of a button, over SSH and without an extra service. GNOME always shows an orange sign on the other PC
@@ -86,7 +87,7 @@ On these PCs, FamilyTux asks for that user's password once for updates, software
 
 ![The Time tab with a request for 15 minutes](docs/screenshots/time.png)
 
-On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account or create a new one. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
+On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account, not yours, or create a new one. FamilyTux then asks which programs and games the child should get from another account. Sign-ins only come along if you turn that on. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
 If FamilyTux is installed there too, the child sees the time left after logging in and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Time** tab. Have a look: `python3 -m familytux --demo --kind`.
 
@@ -104,6 +105,7 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 - Pairing creates an administrator account named `familytux` on the other PC. It has no password, so it only works with your key. Whoever has that key controls the PC, so encrypt your device and lock your screen.
 - Your password for other PCs stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
 - Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
+- FamilyTux keeps its connection open. So that GNOME does not warn about a remote session at every restart, three lines in `/etc/pam.d/sshd` mark it as a background service. Logins with other accounts still show up. What they do is in [`fernsitzung.sh`](familytux/fernsitzung.sh).
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
@@ -126,7 +128,9 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 
 **The key is rejected.** Check the user name, then refresh with <kbd>F5</kbd>.
 
-**No picture when viewing the screen.** Somebody has to be logged in there, and the PC needs GNOME.
+**No picture when viewing the screen.** Somebody has to be logged in there, and the PC needs GNOME. If the window shows a message, please add it to an issue.
+
+**After an update, something is missing on the other PC.** Install the same version there. FamilyTux renews the screen time service by itself.
 
 **Rendering glitches.** Start the app with `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan warnings in the terminal are harmless.
 

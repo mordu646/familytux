@@ -8,6 +8,7 @@ daten="${XDG_DATA_HOME:-$HOME/.local/share}"
 install -d "$daten/familytux/familytux" "$HOME/.local/bin"
 install -m 644 familytux/*.py "$daten/familytux/familytux/"
 install -m 755 familytux/einrichten.sh "$daten/familytux/familytux/"
+install -m 644 familytux/fernsitzung.sh "$daten/familytux/familytux/"
 # Daraus baut FamilyTux die Installationsdatei für einen eingeladenen PC.
 install -d "$daten/familytux/data" "$daten/familytux/LICENSES"
 install -m 644 data/bid.mordulab.* "$daten/familytux/data/"

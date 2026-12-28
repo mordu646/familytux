@@ -6,6 +6,7 @@ from gi.repository import Adw, GLib, Gtk
 from . import zeiten
 from .bausteine import leeren, text
 from .i18n import tr
+from .kinderappsdialog import anbieten
 from .waechter import im_hintergrund
 
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
@@ -109,7 +110,9 @@ class Zeitseite(Gtk.Stack):
         weg = Adw.ButtonRow(title=tr("Bildschirmzeit von diesem PC entfernen …"))
         weg.add_css_class("destructive-action")
         weg.connect("activated", lambda _z: self._entfernen())
-        for z in (self.aus, self.riegel, self.not_aus, self.neuer, weg):
+        self.apps = Adw.ButtonRow(title=tr("Programme und Spiele fürs Kind …"))
+        self.apps.connect("activated", lambda _z: anbieten(fenster, b, self.zeiten.plan(b.server).konto))
+        for z in (self.aus, self.apps, self.riegel, self.not_aus, self.neuer, weg):
             g.add(z)
         box.append(g)
         self.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=700), hscrollbar_policy=Gtk.PolicyType.NEVER), "da")
@@ -136,7 +139,7 @@ class Zeitseite(Gtk.Stack):
                             tr("Jetzt keine Zeit") if zeiten.fenster_rest(z.von, z.bis, jetzt) == 0 else tr("Zeit ist um"))
         t = [tr("{} von {} verbraucht").format(spanne(gebraucht), spanne(darf))]
         if z.bonus.get(heute):
-            t.append(tr("Bonus heute: {} Min.").format(f"{z.bonus[heute] // 60:+d}"))
+            t.append((tr("heute {} mehr") if z.bonus[heute] > 0 else tr("heute {} weniger")).format(spanne(abs(z.bonus[heute]))))
         if z.pin_bonus.get(heute):
             t.append(tr("Per PIN heute: {} Min.").format(f"{z.pin_bonus[heute] // 60:+d}"))
         if zeiten.fenster_rest(z.von, z.bis, jetzt) == 0:
@@ -147,7 +150,7 @@ class Zeitseite(Gtk.Stack):
         self.balken.set_fraction(min(1, gebraucht / darf) if darf > 0 else 1)
         self.sperre.set_label(tr("Sperre aufheben") if gesperrt else tr("Jetzt sperren"))
         self.sperre.set_css_classes([] if gesperrt else ["destructive-action"])
-        self.weniger.set_sensitive(darf > 0)
+        self.weniger.set_sensitive(zeiten.budget(z, heute) > 0)
         m = tr("Das Konto {} hat Administratorrechte. Für Administratoren gilt keine Regel.").format(z.konto) if a.get("child_is_admin") else \
             tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler or self.b.zeitfehler
         self.meldung.set_label(m)
@@ -347,14 +350,16 @@ class Einrichten(Adw.Dialog):
         self.arch, konten = ergebnis
         self.konten = sorted(konten, key=lambda k: k[2])        # Konten ohne Administratorrechte zuerst
         seite = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(description=tr("Die Regeln gelten nur für dieses Konto. Ein Administrator wird nie gesperrt, du kommst also immer an den PC."))
+        g = Adw.PreferencesGroup(description=tr(
+            "Gemeint ist das Konto, mit dem sich das Kind an diesem PC anmeldet, nicht deins. Nur dafür gelten die Zeiten. "
+            "Hat das Kind noch kein eigenes, wähle „Neues Konto anlegen“. Dein Konto bleibt, wie es ist, und wird nie gesperrt."))
         self.wahl = Adw.ComboRow(title=tr("Konto des Kindes"), model=Gtk.StringList.new(
             [n if n == k else f"{n} ({k})" for k, n, _a in self.konten] + [tr("Neues Konto anlegen")]))
         if all(k[2] for k in self.konten):      # nur Administratoren, also fehlt dem Kind noch eins
             self.wahl.set_selected(len(self.konten))
         self.wahl.connect("notify::selected", lambda *_: self._gewaehlt())
         self.kindname = Adw.EntryRow(title=tr("Name des Kindes"))
-        self.passwort = Adw.PasswordEntryRow(title=tr("Passwort zum Anmelden, mindestens 4 Zeichen"))
+        self.passwort = Adw.PasswordEntryRow(title=tr("Neues Passwort fürs Kind, mindestens 4 Zeichen"))
         for z in (self.kindname, self.passwort):
             z.connect("changed", lambda _z: self._gewaehlt())
         self.weg = Adw.SwitchRow(title=tr("Administratorrechte entziehen"), subtitle=tr("Dieses Konto hat welche. Mit ihnen gilt keine Regel, und das Kind könnte alles abschalten."), active=True)
@@ -390,6 +395,7 @@ class Einrichten(Adw.Dialog):
             self.close()
             self.seite.zeigen()
             self.seite.fenster.melden(tr("Die Bildschirmzeit ist eingerichtet. Erlaubt sind erst einmal 90 Minuten am Tag."))
+            anbieten(self.seite.fenster, self.b, self.seite.zeiten.plan(self.b.server).konto, leise=True)
 
         def arbeit():
             z, s = self.seite.zeiten, self.b.server
