@@ -49,6 +49,7 @@ class Leitung:
         self.post, self.neu = deque(), threading.Condition()
         self.geschickt = self.bestaetigt = self.bekommen = 0
         self.zu, self.grund, self.auf_ganzes = False, "", False
+        self.schluss_info = {}          # das abschließende Zeichen, etwa ob ein Nein mitzählt
         self.zuletzt = time.monotonic()
         self.brauche_ganzes = lambda: None      # bestellt ein vollständiges Bild
         self.danach = lambda: None              # wenn das letzte Zeichen geschickt ist
@@ -129,6 +130,7 @@ class Leitung:
                     z = json.loads(daten)
                     if z["art"] in ("auflegen", "ablehnen", "niemand", "fehlt", "fenster"):
                         self.grund = self.grund or z["art"]
+                        self.schluss_info = z
                         break
                     self.empfang(art, z)
                 else:
@@ -234,17 +236,36 @@ class Medien:
 
     senden(art, daten), fern(breite, hoehe, daten), eigen(breite, hoehe, daten) und geaendert() kommen aus Threads.
     """
-    def __init__(self, senden, fern, eigen, geaendert):
+    def __init__(self, senden, fern, eigen, geaendert, empfangend=False):
+        """empfangend: nur Bild und Ton von drüben, die eigene Kamera und das eigene Mikrofon bleiben aus, bis annehmen() kommt.
+        So sieht und hört ein Kind die Eltern sofort, gibt aber erst nach dem Annehmen selbst etwas her."""
         self.senden, self.fern, self.eigen, self.geaendert = senden, fern, eigen, geaendert
         self.schloss = threading.RLock()
         self.film = self.ton = self.schirm = None
         self.zu = self.fehlt = False        # fehlt: GStreamer ist nicht da
-        self.kamera_da = self.kamera_an = self.mikro_da = self.mikro_an = True
+        self.empfangend = empfangend
+        self.kamera_da = self.mikro_da = True
+        self.kamera_an = self.mikro_an = not empfangend
         self.weg_zur_kamera = 0             # der Versuch, der zuletzt geklappt hat
         with self.schloss:
             self._schirm(0)
+            self._ton(2 if empfangend else 0)
+            if not empfangend:
+                self._film(0)
+
+    def annehmen(self):
+        """Das Kind nimmt an: ab jetzt gehen auch die eigene Kamera und das eigene Mikrofon an."""
+        with self.schloss:
+            if not self.empfangend or self.zu:
+                return
+            self.empfangend, self.mikro_an = False, True
+            if self.ton:
+                self.ton.stopp()
+            self.ton = None
             self._ton(0)
-            self._film(0)
+            self.kamera_an = True
+            self._film(self.weg_zur_kamera)
+        self.geaendert()
 
     def _bild(self, tun, daten):
         tun(*MASSE.unpack_from(daten), daten[MASSE.size:])

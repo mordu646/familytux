@@ -2,6 +2,18 @@
 
 What changed for users, newest version first.
 
+## 0.14.0 – 2026-12-28
+
+Install this version on your own PC only. It brings the small program to the others by itself.
+
+**New**
+
+- You choose at setup who uses the other PC, and that decides whether taking control and video calls can be refused there: under 12 cannot refuse, 12 to 17 can say no twice a day and the third time it goes ahead, from 18 a no is a no. You can change the tier later on your own PC, in the Time tab or with the new button in the screen-view window.
+- A video call now appears full screen and cannot be missed. The parents are seen and heard right away (depending on the tier), while the child's own camera and microphone only turn on after a big "Accept". They turn off again when the call ends.
+- The looked-after PC explains in plain words which rule applies, matching the chosen tier.
+- Searching for updates, installing them and cleaning up no longer block each other. Click the next action while one is running: it is queued, shown as "Then: …", and starts by itself when the PC is free.
+- The guide now has pictures for every step and says openly what has been tried on which system. There is a short form for reports about other systems.
+
 ## 0.13.0 – 2026-12-28
 
 Install this version on your own PC only.

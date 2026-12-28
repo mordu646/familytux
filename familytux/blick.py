@@ -17,6 +17,8 @@ def warum(kennung, grund=""):
     return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter."),
             "gnome": tr("Auf diesem PC geht der Blick nicht. Er braucht GNOME, wie in Fedora Workstation."),
             "beendet": tr("Der Blick wurde am PC beendet."),
+            "abgelehnt": tr("Am anderen PC wurde das Steuern abgelehnt."),
+            "keine_antwort": tr("Am anderen PC hat niemand auf die Frage geantwortet. Ohne ein Ja beginnt das Steuern dort nicht."),
             "pakete": tr("Auf dem PC fehlen Pakete. Fedora: pipewire-gstreamer und gstreamer1-plugins-good. "
                          "Debian und Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good und gir1.2-gstreamer-1.0.")
             }.get(kennung, tr("Der Blick hat nicht geklappt."))
@@ -39,17 +41,21 @@ def anteil(x, y, breite, hoehe, bild_breite, bild_hoehe):
 class Zerleger:
     """Schneidet den Datenstrom in die Kopfzeile, die einzelnen Bilder und die Schlusszeile."""
     def __init__(self):
-        self.rest, self.kopf, self.beendet = b"", None, False
+        self.rest, self.kopf, self.frage, self.beendet = b"", None, None, False
 
     def dazu(self, daten):
         """Liefert nur das neueste fertige Bild, ältere sind schon überholt."""
         self.rest += daten
         bild = None
-        if self.kopf is None:
+        while self.kopf is None:
             zeile, da, rest = self.rest.partition(b"\n")
             if not da:
                 return None
-            self.kopf, self.rest = json.loads(zeile), rest
+            z, self.rest = json.loads(zeile), rest
+            if "frage" in z:        # beim Steuern vorweg: ob dort jetzt jemand gefragt wird
+                self.frage = z
+            else:
+                self.kopf = z
         while True:
             a = self.rest.find(ANFANG)
             # Im Inneren eines Bildes kommt die Schlussmarke nicht vor, JPEG verändert dort jedes FF.
@@ -65,12 +71,13 @@ class Zerleger:
 
 
 class Blick:
-    """Ein laufender Blick. kopf(dict), bild(bytes) und ende(Text) kommen aus einem eigenen Thread."""
-    def __init__(self, ssh, server, nummer, kopf, bild, ende, hinweis=()):
-        self.melden = kopf, bild, ende
-        self.zu = False
-        self.p = ssh.blick(server, nummer, hinweis)
-        self.post = queue.SimpleQueue() if hinweis else None
+    """Ein laufender Blick. kopf(dict), bild(bytes), ende(Text) und frage(Sekunden) kommen aus einem eigenen Thread.
+    regel: siehe steuern.regel, damit wird aus dem Blick das Steuern. nein: dort wollte es jemand nicht, für den die Stufe gilt"""
+    def __init__(self, ssh, server, nummer, kopf, bild, ende, regel="", frage=lambda _s: None):
+        self.melden, self.frage = (kopf, bild, ende), frage
+        self.zu = self.nein = False
+        self.p = ssh.blick(server, nummer, regel)
+        self.post = queue.SimpleQueue() if regel else None
         threading.Thread(target=self._lesen, daemon=True).start()
 
     def senden(self, *was):
@@ -106,23 +113,28 @@ class Blick:
 
     def _lesen(self):
         kopf, bild, ende = self.melden
-        z, text, fehler = Zerleger(), "", []
+        z, text, fehler, gefragt = Zerleger(), "", [], False
         leser = threading.Thread(target=lambda: fehler.append(self.p.stderr.read(1 << 16)), daemon=True)
         leser.start()
         try:
             while daten := self.p.stdout.read1(1 << 18):
                 neu = z.kopf is None
                 b = z.dazu(daten)
+                if z.frage and not gefragt:
+                    gefragt = True
+                    self.frage(z.frage["frage"])
+                    if self.post:       # erst jetzt hört der Helfer zu
+                        threading.Thread(target=self._schreiben, daemon=True).start()
                 if neu and z.kopf:
                     if "fehler" in z.kopf:
+                        self.nein = z.kopf["fehler"] in ("abgelehnt", "beendet") and bool(z.frage) and not z.frage["anderes"]
                         text = warum(z.kopf["fehler"], z.kopf.get("grund", ""))
                         break
                     kopf(z.kopf)
-                    if self.post:       # erst jetzt hört der Helfer zu
-                        threading.Thread(target=self._schreiben, daemon=True).start()
                 if b:
                     bild(b)
                 if z.beendet:
+                    self.nein = bool(z.frage) and not z.frage["anderes"]
                     break
         except (ValueError, OSError):
             text = tr("Der Blick hat nicht geklappt.")

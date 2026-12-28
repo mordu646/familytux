@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.14.0" date="2026-12-28">
+      <description>
+        <p>Taking control and video calls now follow an age tier you choose at setup. Under 12 cannot refuse, 12 to 17 can say no twice a day, and from 18 a no is a no. A call appears full screen and cannot be missed, and the child's camera and microphone only turn on after a clear Accept. Searching, installing updates and cleaning up can be queued and start on their own.</p>
+        <p xml:lang="de">Steuern und Videoanrufe richten sich jetzt nach einer Altersstufe, die du beim Einrichten wählst. Unter 12 lässt sich nichts ablehnen, von 12 bis 17 geht ein Nein zweimal am Tag, ab 18 gilt ein Nein. Ein Anruf erscheint im Vollbild und ist nicht zu übersehen, und Kamera und Mikrofon des Kindes gehen erst nach einem deutlichen Annehmen an. Updates suchen, installieren und Aufräumen lassen sich einreihen und starten von selbst.</p>
+      </description>
+    </release>
     <release version="0.13.0" date="2026-12-28">
       <description>
         <p>Video calls work with real cameras and no longer freeze the window. Updates that are already installed disappear from the list, and extra time for a child is never cut short.</p>

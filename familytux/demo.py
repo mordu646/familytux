@@ -123,8 +123,9 @@ class DemoMedien:
     """Zwei gemalte Gesichter. In der Demo bleiben die echte Kamera und das echte Mikrofon aus."""
     fehlt = False
 
-    def __init__(self, _senden, fern, eigen, geaendert):
-        self.geaendert, self.kamera_da, self.mikro_da, self.kamera_an, self.mikro_an = geaendert, True, True, True, True
+    def __init__(self, _senden, fern, eigen, geaendert, empfangend=False):
+        self.geaendert, self.kamera_da, self.mikro_da, self.empfangend = geaendert, True, True, empfangend
+        self.kamera_an = self.mikro_an = not empfangend
         fern(640, 480, self._gesicht((.95, .75, .45), (.35, .2, .1), (.55, .78, .9)))
         eigen(640, 480, self._gesicht((.85, .65, .5), (.15, .15, .2), (.75, .7, .6)))
 
@@ -153,6 +154,10 @@ class DemoMedien:
         rund((.7, .2, .2), 320, 285, 38, 26, 0, math.pi)
         f.flush()
         return bytes(f.get_data())
+
+    def annehmen(self):
+        self.empfangend, self.kamera_an, self.mikro_an = False, True, True
+        self.geaendert()
 
     def kamera(self, an):
         self.kamera_an = an
@@ -351,12 +356,12 @@ class Demo:
         self._da(server)
         return random.uniform(.6, 3), "LAN"
 
-    def blick(self, server, nummer, _hinweis=()):
+    def blick(self, server, nummer, _regel=""):
         """Ein gemalter Bildschirm, auf dem sich etwas bewegt."""
         self._da(server)
         return subprocess.Popen([sys.executable, "-c", BLICK, str(nummer)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
-    def anruf(self, server, art, name):
+    def anruf(self, server, art, name, regel=""):
         self._da(server)
         return subprocess.Popen([sys.executable, "-c", ANRUF], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 

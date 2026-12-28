@@ -68,7 +68,8 @@ class Kindfenster(Adw.ApplicationWindow):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=6, margin_start=18, margin_end=18, margin_bottom=24)
         for w in (lage, self.heute, self.knopf, self.pin, self.antwort, self.anruf):
             box.append(w)
-        box.append(erklaerungen(tr("Fragen und Antworten"), fuer_kinder()))
+        self.box, self.hilfe, self.stufe = box, None, None
+        self._hilfe()
         ansicht = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=520), hscrollbar_policy=Gtk.PolicyType.NEVER))
         ansicht.add_top_bar(Adw.HeaderBar())
         self.set_content(ansicht)
@@ -78,6 +79,15 @@ class Kindfenster(Adw.ApplicationWindow):
         uhr = GLib.timeout_add_seconds(5 if demo else TAKT, lambda: self.wartet or self.holen() or True)
         self.connect("close-request", lambda _f: self._schliessen())
         self.connect("destroy", lambda _f: GLib.source_remove(uhr))
+
+    def _hilfe(self):
+        """Die Eltern können ändern, wer das Steuern ablehnen darf. Dann stimmt auch die Erklärung wieder."""
+        stufe = kind.steuerregel().get("stufe", "")
+        if stufe != self.stufe:
+            if self.hilfe:
+                self.box.remove(self.hilfe)
+            self.stufe, self.hilfe = stufe, erklaerungen(tr("Fragen und Antworten"), fuer_kinder(stufe))
+            self.box.append(self.hilfe)
 
     def _erklaeren(self):
         """Einmal: was das orange Zeichen von GNOME bedeutet."""
@@ -244,6 +254,7 @@ class Kindfenster(Adw.ApplicationWindow):
         self.knopf.set_visible(regeln)
         self.knopf.set_sensitive(darf)
         self.pin.set_visible(regeln and bool(s.get("pin")))
+        self._hilfe()
         self._mahnen()
         self.ring.queue_draw()
         self.ring.update_property([Gtk.AccessibleProperty.LABEL], [f"{self.zahl.get_label()} {self.einheit.get_label()}"])

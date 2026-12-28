@@ -25,10 +25,14 @@ def rate(w):
     return "–" if w is None else groesse(w, "/s")
 
 
+def danach(b):
+    return tr("Danach: {}").format(", ".join(tr(skripte.TITEL[a[0]]) for a in b.schlange))
+
+
 def marken(b):
     """Alles, was Aufmerksamkeit braucht: [(Text, Art)]"""
     if b.vorgang:
-        return [(b.vorgang, "")]
+        return [(b.vorgang, "")] + ([(danach(b), "")] if b.schlange else [])
     s = b.system
     m = [(tr("Updates vorgemerkt"), "")] if b.vorgemerkt else []
     if b.status != "online" or not s:
@@ -393,6 +397,11 @@ class ServerSeite(Adw.NavigationPage):
         self.release_zeile = Adw.ActionRow(use_markup=False, subtitle=(
             tr("Neue Hauptversion, kein normales Update. FamilyTux installiert sie nicht. Vor dem Umstieg ein Backup machen "
             "und prüfen, ob deine Dienste die neue Version unterstützen.")))
+        self.schlange_zeile = Adw.ActionRow(use_markup=False, subtitle=tr("Startet von selbst, sobald der laufende Vorgang fertig ist."))
+        weg = Gtk.Button(label=tr("Doch nicht"), valign=Gtk.Align.CENTER)
+        weg.connect("clicked", lambda _k: self.fenster.schlange_leeren(self.b))
+        self.schlange_zeile.add_suffix(weg)
+        self.hinweise.append(self.schlange_zeile)
         self.hinweise.append(self.neustart_zeile)
         self.hinweise.append(self.release_zeile)
         box.append(self.hinweise)
@@ -461,11 +470,12 @@ class ServerSeite(Adw.NavigationPage):
         frei = online and not b.vorgang
         self.aus.set_sensitive(frei)
         self.neustart_knopf.set_sensitive(frei)
-        geht = frei and bool(s and s.paket in skripte.SOFTWARE)
-        self.dazu.set_sensitive(geht)
+        # Updates und Aufräumen bleiben anklickbar, solange ein Vorgang läuft: der Klick reiht die Aktion ein.
+        kann = online and bool(s and s.paket in skripte.SOFTWARE)
+        self.dazu.set_sensitive(kann)
         self.knoepfe["voll"].set_visible(bool(s and s.paket == "apt"))
         for name, k in self.knoepfe.items():
-            k.set_sensitive(geht and (name in ("listen", "aufraeumen") or bool(s and s.updates)))
+            k.set_sensitive(kann and (name in ("listen", "aufraeumen") or bool(s and s.updates)))
         self._kurven_zeigen()
         self.sicherung.zeigen()
         self.zeit.zeigen()
@@ -520,7 +530,9 @@ class ServerSeite(Adw.NavigationPage):
         self.neustart_zeile.set_subtitle(s.neustart)
         self.release_zeile.set_visible(bool(s.release))
         self.release_zeile.set_title(tr("Ubuntu {} ist verfügbar").format(s.release))
-        self.hinweise.set_visible(bool(s.neustart or s.release))
+        self.schlange_zeile.set_visible(bool(self.b.schlange))
+        self.schlange_zeile.set_title(danach(self.b))
+        self.hinweise.set_visible(bool(s.neustart or s.release or self.b.schlange))
         leeren(self.update_liste)
         self.update_liste.set_visible(bool(s.updates))
         for u in s.updates:

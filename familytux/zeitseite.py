@@ -3,11 +3,12 @@ from datetime import datetime, timedelta
 
 from gi.repository import Adw, GLib, Gtk
 
-from . import zeiten
+from . import steuern, zeiten
 from .bausteine import leeren, text
 from .i18n import tr
 from .kinderappsdialog import anbieten
 from .nebenbei import im_hintergrund
+from .stufenwahl import Stufenzeile
 
 WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
@@ -101,6 +102,8 @@ class Zeitseite(Gtk.Stack):
         self.aus_doch_nicht.set_valign(Gtk.Align.CENTER)
         self.aus.add_suffix(self.aus_knoepfe)
         self.aus.add_suffix(self.aus_doch_nicht)
+        self.stufe = Stufenzeile()
+        self.stufe.connect("notify::selected", lambda z, _p: self.fuellt or z.stufe and self.fenster.stufe_setzen(b, z.stufe))
         self.neuer = Adw.ButtonRow(title=tr("Dienst auf diesem PC erneuern"))
         self.neuer.connect("activated", lambda _z: self._einspielen(self.zeiten.plan(b.server).abgeriegelt))
         self.riegel = Adw.SwitchRow(title=tr("Abriegeln"), subtitle=tr("Software installieren und Systemeinstellungen ändern geht nur noch mit dem Passwort eines Administrators."))
@@ -115,7 +118,7 @@ class Zeitseite(Gtk.Stack):
         ganz = Adw.ButtonRow(title=tr("Diesen PC ganz entkoppeln …"))
         ganz.add_css_class("destructive-action")
         ganz.connect("activated", lambda _z: fenster.entfernen(b))
-        for z in (self.aus, self.apps, self.riegel, self.not_aus, self.neuer, weg, ganz):
+        for z in (self.aus, self.stufe, self.apps, self.riegel, self.not_aus, self.neuer, weg, ganz):
             g.add(z)
         box.append(g)
         self.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=700), hscrollbar_policy=Gtk.PolicyType.NEVER), "da")
@@ -169,6 +172,7 @@ class Zeitseite(Gtk.Stack):
         self.neuer.set_visible(bool(z.version) and z.version != zeiten.DIENST)
 
         self.fuellt = True
+        self.stufe.setzen(self.fenster.steuerregeln.stufe(self.b.server))
         if not self._spaeter:       # sonst tippt gerade jemand
             self.limit.set_value(z.limit)
             self.grenze.set_active(bool(z.von))
@@ -367,7 +371,9 @@ class Einrichten(Adw.Dialog):
             z.connect("changed", lambda _z: self._gewaehlt())
         self.weg = Adw.SwitchRow(title=tr("Administratorrechte entziehen"), subtitle=tr("Dieses Konto hat welche. Mit ihnen gilt keine Regel, und das Kind könnte alles abschalten."), active=True)
         self.riegel = Adw.SwitchRow(title=tr("Abriegeln"), active=True, subtitle=tr("Software installieren und Systemeinstellungen ändern geht nur noch mit dem Passwort eines Administrators."))
-        for z in (self.wahl, self.kindname, self.passwort, self.weg, self.riegel):
+        self.stufe = Stufenzeile(self.seite.fenster.steuerregeln.stufe(self.b.server) or steuern.KLEIN)
+        self.stufe.set_title(tr("Wie alt ist das Kind?"))
+        for z in (self.wahl, self.kindname, self.passwort, self.stufe, self.weg, self.riegel):
             g.add(z)
         seite.add(g)
         self.ansicht.set_content(seite)
@@ -385,6 +391,7 @@ class Einrichten(Adw.Dialog):
         i = self.wahl.get_selected()
         konto, _name, admin = self.konten[i] if i < len(self.konten) else ("", "", False)
         name, passwort = self.kindname.get_text(), self.passwort.get_text()
+        stufe = self.stufe.stufe
         weg, riegel = admin and self.weg.get_active(), self.riegel.get_active()
         self.ok.set_sensitive(False)
         self._melden("")
@@ -396,6 +403,7 @@ class Einrichten(Adw.Dialog):
                 im_hintergrund(lambda: self.seite.zeiten.konten(self.b.server), lambda e, f: (self._konten_da(e, f), self._melden(str(fehler))))
                 return
             self.close()
+            self.seite.fenster.stufe_setzen(self.b, stufe)
             self.seite.zeigen()
             self.seite.fenster.melden(tr("Die Bildschirmzeit ist eingerichtet. Erlaubt sind erst einmal 90 Minuten am Tag."))
             anbieten(self.seite.fenster, self.b, self.seite.zeiten.plan(self.b.server).konto, leise=True)

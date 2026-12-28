@@ -13,6 +13,10 @@ from pathlib import Path
 
 from .anruf import zeichen
 
+# Beschriftung der Paketaktionen, auch für die Warteschlange gebraucht.
+TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
+         "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
+
 # Alle paar Sekunden: nur /proc und df, ohne sudo.
 METRIKEN = r"""
 LC_ALL=C; export LC_ALL
@@ -324,7 +328,7 @@ if [ -e /etc/familytux/ssh-war-aus ]; then
     if systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" >/dev/null 2>&1; then echo "@@weg ssh"; else echo "@@offen ssh"; fi
 else echo "@@bleibt ssh"; fi
 rm -f /var/cache/dnf5daemon-server/@commandline-*/packages/*FamilyTux-*.rpm    # die Einladung, von GNOME Software aufgehoben
-rm -f /etc/familytux/ssh-war-aus /etc/familytux/firewall-war-zu /etc/familytux/einladung.json
+rm -f /etc/familytux/ssh-war-aus /etc/familytux/firewall-war-zu /etc/familytux/einladung.json /etc/familytux/steuern
 rmdir /etc/familytux 2>/dev/null
 rm -f /etc/sudoers.d/familytux-konto
 userdel -f -r familytux 2>/dev/null     # -f, weil das Konto gerade noch angemeldet ist
@@ -386,14 +390,20 @@ mit_eingabe() {
 """
 
 
-def blick(nummer, hinweis=()):
+def steuerregel(zettel):
+    """Legt auf dem PC ab, wer dort das Steuern ablehnen darf. Lesen darf es jeder, ändern nur root."""
+    return _ROOT + "als_root sh -c " + shlex.quote("""mkdir -p /etc/familytux && printf '%s\\n' "$1" > /etc/familytux/steuern.neu &&
+chmod 644 /etc/familytux/steuern.neu && mv /etc/familytux/steuern.neu /etc/familytux/steuern""") + f" sh {shlex.quote(zettel)}\n"
+
+
+def blick(nummer, regel=""):
     """Sucht die Sitzung, die gerade zu sehen ist, und startet darin blick_helfer.py als ihr Benutzer.
-    hinweis: Titel, Text und Knopf für den Hinweis am PC. Damit wird aus dem Blick das Steuern."""
+    regel: siehe steuern.regel. Damit wird aus dem Blick das Steuern."""
     helfer = Path(__file__).with_name("blick_helfer.py").read_text()
-    aufruf = f'/usr/bin/python3 -I -c "$helfer" {int(nummer)} {shlex.join(hinweis)}'
-    wie = "mit_eingabe" if hinweis else "als_root"
+    aufruf = f'/usr/bin/python3 -I -c "$helfer" {int(nummer)} {shlex.quote(regel) if regel else ""}'
+    wie = "mit_eingabe" if regel else "als_root"
     # In Klammern, damit die Shell alles gelesen hat, bevor über dieselbe Leitung Maus und Tasten kommen.
-    return _ROOT + (_MIT_EINGABE if hinweis else "") + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(wie, aufruf) + """echo '{"fehler": "niemand"}'
+    return _ROOT + (_MIT_EINGABE if regel else "") + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(wie, aufruf) + """echo '{"fehler": "niemand"}'
 exit
 }
 """
@@ -415,14 +425,14 @@ done
 FAMILYTUX = "/usr/share/familytux"
 
 
-def anruf(art, name):
-    """Öffnet am anderen PC das Fenster für den Anruf, siehe gegenstelle.py. art: "klingeln" oder "rueckruf", name: wer anruft"""
+def anruf(art, name, regel=""):
+    """Öffnet am anderen PC das Fenster für den Anruf, siehe gegenstelle.py. art: "klingeln" oder "rueckruf", name: wer anruft, regel: siehe steuern.anrufregel"""
     def melden(grund):          # als Rahmen, wie ihn anruf.py versteht
         return "printf '" + "".join(f"\\{b:03o}" for b in zeichen(grund)) + "'"
     start = f"import sys; sys.path.insert(0, '{FAMILYTUX}'); from familytux.gegenstelle import main; main()"
     return _ROOT + _MIT_EINGABE + f"""{{
 [ -f {FAMILYTUX}/familytux/gegenstelle.py ] || {{ {melden("fehlt")}; exit; }}
-""" + _am_bildschirm("mit_eingabe", f"/usr/bin/python3 -I -c {shlex.quote(start)} {shlex.quote(art)} {shlex.quote(name)}") + f"""{melden("niemand")}
+""" + _am_bildschirm("mit_eingabe", f"/usr/bin/python3 -I -c {shlex.quote(start)} {shlex.quote(art)} {shlex.quote(name)} {shlex.quote(regel) if regel else ''}") + f"""{melden("niemand")}
 exit
 }}
 """

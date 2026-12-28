@@ -47,4 +47,4 @@ def main():
     except (ImportError, ValueError, RuntimeError):
         aus.write(anruf.zeichen("fenster"))
         return
-    angerufen(ein, aus, *sys.argv[1:3])
+    angerufen(ein, aus, *sys.argv[1:4])

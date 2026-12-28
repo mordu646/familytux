@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.13.0
+Version:        0.14.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -114,6 +114,12 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.14.0-1
+- Taking control and video calls now follow an age tier chosen at setup: under 12 cannot refuse, 12 to 17 can decline twice a day, 18 and older decide every time
+- An incoming call is shown full screen and unmissable; the child's camera and microphone only turn on after a big Accept
+- The looked-after PC explains in plain words which rule applies
+- Searching, installing updates and cleaning up can be queued and start by themselves
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.13.0-1
 - Video calls work with real cameras and can no longer freeze the window
 - Hide Flatpak updates that are already installed

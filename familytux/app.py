@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, verbindung, ziele  # noqa: E402
+from . import appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, steuern, stufenwahl, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
@@ -40,8 +40,7 @@ from .anruffenster import Anruffenster, mein_name  # noqa: E402
 from .zeiten import DIENST, Zeiten  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
-TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
-         "aufraeumen": "Aufräumen", "installieren": "Installieren", "entfernen": "Entfernen"}
+TITEL = skripte.TITEL
 BREITESTENS = 1280  # so weit wächst das Fenster von selbst, danach wandern die Reiter nach unten
 OBEN = 40           # Platz für die Leiste des Desktops
 ZEIT_TAKT = 60      # Sekunden zwischen zwei Abgleichen der Bildschirmzeit
@@ -74,6 +73,8 @@ class Fenster(Adw.ApplicationWindow):
         self.benutzt = set()        # Archive, aus denen gerade wiederhergestellt wird
         self.sammellaeufe = set()
         self.nachholliste = Nachholliste(None) if demo else Nachholliste()
+        self.steuerregeln = steuern.Steuerregeln(None) if demo else steuern.Steuerregeln()
+        self._stufe_laeuft = set()  # Beobachter, deren Regel gerade auf den PC geschrieben wird
         self._gefragt = {}          # vorgemerkte PCs, die schon dran waren, mit dem Hinweis auf das fehlende Passwort
         self.gruppe = ""            # Filter der Übersicht, leer = alle
         self.laeufe = set()         # laufende Sicherungen und Wiederherstellungen
@@ -193,6 +194,8 @@ class Fenster(Adw.ApplicationWindow):
         b.connect("neu", self._nachholen_pruefen)
         b.connect("neu", self._zeit_abgleichen)
         b.connect("neu", self._klient_pruefen)
+        b.connect("neu", self._steuerregel_pruefen)
+        b.connect("neu", self._schlange_pruefen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
 
@@ -535,6 +538,7 @@ class Fenster(Adw.ApplicationWindow):
         if not self.ssh.demo:
             verbindung.speichern([b.server for b in self.beobachter])
             self.nachholliste.behalten([b.server for b in self.beobachter])
+            self.steuerregeln.behalten([b.server for b in self.beobachter])
         self._karten_bauen()
 
     def _dazu(self):
@@ -545,6 +549,7 @@ class Fenster(Adw.ApplicationWindow):
                 alt.beenden()
                 self.melder.vergessen(alt)
                 self._zeit_vergessen(alt)
+                self.steuerregeln.umziehen(alt.server, s)
                 self.beobachter[self.beobachter.index(alt)] = self._beobachten(s)
             else:
                 self.beobachter.append(self._beobachten(s))
@@ -640,6 +645,7 @@ class Fenster(Adw.ApplicationWindow):
                 self.melder.vergessen(b)
                 self._zeit_vergessen(b)
                 self.zeiten.umziehen(b.server, s)
+                self.steuerregeln.umziehen(b.server, s)
                 self.beobachter[self.beobachter.index(b)] = neu
                 self.nav.pop_to_tag("start")
             else:
@@ -758,34 +764,79 @@ class Fenster(Adw.ApplicationWindow):
             self.melden(str(f))
 
     # --- Aktionen auf dem PC ---
-    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False, nein_text="", dazu=None):
+    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False, nein_text="", dazu=None, nein=None):
         d = Adw.AlertDialog(heading=titel, body=inhalt, extra_child=dazu)
         d.add_response("nein", nein_text or tr("Abbrechen"))
         d.add_response("ja", ja_text)
         d.set_response_appearance("ja", Adw.ResponseAppearance.DESTRUCTIVE if gefahr else Adw.ResponseAppearance.SUGGESTED)
         d.set_default_response("nein")
         d.set_close_response("nein")
-        d.connect("response", lambda _d, r: ja() if r == "ja" else None)
+        d.connect("response", lambda _d, r: ja() if r == "ja" else (nein() if nein else None))
         d.present(self)
 
     def vorgang(self, b, t):
         b.vorgang = t
         b.emit("neu")
 
-    def paket(self, b, name, was=(), art=""):
-        """Paketaktion mit Vorschau und Rückfrage. was: Paketnamen, art: "flatpak" für Programme von dort"""
-        if b.vorgang or not b.system:
+    def _einreihen(self, b, name, was, art):
+        """Läuft auf dem PC schon etwas, kommt die nächste Aktion danach von selbst dran."""
+        if any(a[:3] == (name, was, art) for a in b.schlange):
+            self.melden(tr("Das steht schon an."))
             return
+
+        def dazu():
+            # Entfernen fragt erst, wenn es dran ist, weil vorher niemand weiß, was alles mitgeht.
+            b.schlange.append((name, was, art, name != "entfernen"))
+            b.emit("neu")
+            self.melden(tr("„{}“ kommt auf „{}“ als Nächstes von selbst dran.").format(tr(TITEL[name]), b.server.name))
+        if name == "aufraeumen":
+            self._fragen(tr("„{}“ danach aufräumen?").format(b.server.name), tr("Sobald der laufende Vorgang fertig ist, entfernt FamilyTux nicht mehr benötigte Pakete und alte Downloads."),
+                         tr("Aufräumen"), dazu)
+        else:
+            dazu()
+
+    def _schlange_pruefen(self, b):
+        """Startet die nächste eingereihte Aktion, sobald der PC frei ist."""
+        if b.schlange and not b.vorgang and not b.belegt:
+            GLib.idle_add(lambda: self._schlange_weiter(b) and False)
+
+    def _schlange_weiter(self, b):
+        if b.vorgang or b.belegt or not b.schlange or b not in self.beobachter or b.status == "verbinde":
+            return
+        if b.status != "online":
+            b.schlange.clear()
+            self.melden(tr("„{}“ ist nicht mehr erreichbar. Die eingereihten Aktionen starten nicht.").format(b.server.name))
+            b.emit("neu")
+            return
+        self.paket(b, *b.schlange.pop(0))
+
+    def schlange_leeren(self, b):
+        b.schlange.clear()
+        b.emit("neu")
+
+    def _paket_frei(self, b):
+        """Vorschau und Rückfrage sind vorbei, ohne dass etwas startet."""
+        b.belegt = False
+        b.emit("neu")
+
+    def paket(self, b, name, was=(), art="", bestaetigt=False):
+        """Paketaktion mit Vorschau und Rückfrage. was: Paketnamen, art: "flatpak" für Programme von dort, bestaetigt: schon beim Einreihen gefragt"""
+        if not b.system:
+            return
+        if b.vorgang or b.belegt:
+            self._einreihen(b, name, was, art)
+            return
+        b.belegt = True         # bis die Aktion läuft oder jemand abbricht
         art = art or b.system.paket
         titel = tr("{} auf „{}“?").format(tr(TITEL[name]), b.server.name)
         if was:
             titel = (tr("„{}“ von „{}“ entfernen?") if name == "entfernen" else tr("„{}“ auf „{}“ installieren?")).format(was[-1], b.server.name)
         if name == "listen" or art == "flatpak":
-            if name == "listen":
+            if name == "listen" or bestaetigt:
                 self._paket_start(b, name, art, was)
             else:
                 self._fragen(titel, tr("Ein Flatpak-Programm, für alle Benutzer dieses PCs."), tr(TITEL[name]),
-                    lambda: self._paket_start(b, name, art, was), name == "entfernen")
+                    lambda: self._paket_start(b, name, art, was), name == "entfernen", nein=lambda: self._paket_frei(b))
             return
         self.vorgang(b, tr("Prüfe …"))
 
@@ -793,21 +844,28 @@ class Fenster(Adw.ApplicationWindow):
             self.vorgang(b, "")
             if fehler:
                 self.melden(str(fehler))
+                self._paket_frei(b)
                 return
             text, (alt, neu, weg) = ergebnis
             if name == "aufraeumen" and auswertung.laufender_kernel_faellt_weg(text):
                 self.melden(tr("Der laufende Kernel würde entfernt. Bitte den PC zuerst neu starten."))
+                self._paket_frei(b)
                 return
             if UNENTBEHRLICH.intersection(weg):
                 self.melden(tr("Dabei würde {} entfernt. Ohne das käme FamilyTux nicht mehr auf den PC.").format(
                     ", ".join(sorted(UNENTBEHRLICH.intersection(weg)))))
+                self._paket_frei(b)
                 return
             if name == "aufraeumen":
-                self._aufraeumen_fragen(b, weg, auswertung.apt_cache(text))
+                self._aufraeumen_fragen(b, weg, auswertung.apt_cache(text), bestaetigt)
+                return
+            if bestaetigt and not weg and (neu or alt or name == "upgrade"):
+                self._paket_start(b, name, art, was)    # Ob Flatpaks offen sind, weiß b.system so kurz nach dem Suchen noch nicht.
                 return
             programme = [u.name for u in b.system.updates if u.flatpak] if name in ("upgrade", "voll") else []
             if not (alt or neu or weg or programme):
                 self.melden(tr("Es gibt nichts zu tun.") if was else tr("Es gibt nichts zu installieren."))
+                self._paket_frei(b)
                 return
             teile = []
             if alt:
@@ -821,16 +879,21 @@ class Fenster(Adw.ApplicationWindow):
             if not was:
                 teile.append(tr("Dienste können dabei kurz neu starten."))
             self._fragen(titel, "\n".join(teile),
-                         tr("Entfernen") if name == "entfernen" else tr("Installieren"), lambda: self._paket_start(b, name, art, was), bool(weg))
+                         tr("Entfernen") if name == "entfernen" else tr("Installieren"), lambda: self._paket_start(b, name, art, was), bool(weg),
+                         nein=lambda: self._paket_frei(b))
 
         def pruefen():
             text = self.ssh.ausfuehren(b.server, skripte.vorschau(name, art, was), 240)
             return text, auswertung.vorschau(text, art)
         im_hintergrund(pruefen, fertig)
 
-    def _aufraeumen_fragen(self, b, weg, cache):
+    def _aufraeumen_fragen(self, b, weg, cache, bestaetigt):
         if not weg and not cache:
             self.melden(tr("Es gibt nichts aufzuräumen."))
+            self._paket_frei(b)
+            return
+        if bestaetigt:
+            self._paket_start(b, "aufraeumen", b.system.paket)
             return
         teile = []
         if weg:
@@ -838,13 +901,13 @@ class Fenster(Adw.ApplicationWindow):
         if cache:
             teile.append(tr("Heruntergeladene Paketdateien: {}").format(auswertung.groesse(cache)))
         self._fragen(tr("„{}“ aufräumen?").format(b.server.name), "\n\n".join(teile), tr("Aufräumen"),
-                     lambda: self._paket_start(b, "aufraeumen", b.system.paket), bool(weg))
+                     lambda: self._paket_start(b, "aufraeumen", b.system.paket), bool(weg), nein=lambda: self._paket_frei(b))
 
     def _paket_start(self, b, name, art, was=()):
         if name == "listen" and art == "dnf":       # braucht kein root
             self._paket_los(b, name, art, was)
         else:
-            self.mit_rechten([b], lambda gut: self._paket_los(b, name, art, was))
+            self.mit_rechten([b], lambda gut: self._paket_los(b, name, art, was), lambda: self._paket_frei(b))
 
     # --- Bildschirmzeit ---
     def _zeit_abgleichen(self, b):
@@ -924,6 +987,40 @@ class Fenster(Adw.ApplicationWindow):
             ziel = GLib.Variant("(ss)", (b.server.name, neu))
             self._benachrichtigen("zeitfrage-" + b.server.name, titel, b.server.name, ((tr("Ja"), "app.zeit-ja", ziel), (tr("Nein"), "app.zeit-nein", ziel)))
 
+    # --- Steuern und Anrufen nach Alter ---
+    def stufe_setzen(self, b, stufe):
+        """Legt fest, wer an diesem PC sitzt und ob sich Steuern und Anrufe dort ablehnen lassen."""
+        self.steuerregeln.setzen(b.server, stufe)
+        self._steuerregel_pruefen(b)
+        b.emit("neu")
+
+    def stufe_waehlen(self, b, fenster):
+        """Fragt nach der Stufe, ohne gleich etwas zu starten (Knopf im Blick-Fenster)."""
+        stufenwahl.fragen(fenster, b.server.name, self.steuerregeln.stufe(b.server), lambda s: self.stufe_setzen(b, s), tr("Übernehmen"))
+
+    def mit_stufe(self, b, fenster, dann, knopf):
+        """Ist für diesen PC noch keine Stufe gewählt, erst fragen, dann dann() aufrufen."""
+        if self.steuerregeln.stufe(b.server):
+            dann()
+            return
+        stufenwahl.fragen(fenster, b.server.name, "", lambda s: (self.stufe_setzen(b, s), dann()), knopf)
+
+    def _steuerregel_pruefen(self, b):
+        """Legt auf dem betreuten PC ab, wer dort ablehnen darf, damit es dort jeder nachlesen kann. Nur wenn nötig und ohne Passwortabfrage."""
+        if self.ssh.demo or b.status != "online" or b.server.benutzer != Helfer.BENUTZER or b in self._stufe_laeuft:
+            return
+        z = self.zeiten.plan(b.server)
+        zettel = self.steuerregeln.offen(b.server, z.konto if z else "")
+        if not zettel:
+            return
+        self._stufe_laeuft.add(b)
+
+        def fertig(_r, fehler):
+            self._stufe_laeuft.discard(b)
+            if not fehler:
+                self.steuerregeln.angekommen(b.server, zettel)
+        im_hintergrund(lambda: self.ssh.ausfuehren(b.server, skripte.steuerregel(zettel), 30), fertig)
+
     # --- Videoanruf ---
     def _anruf_offen(self, b):
         f = self._anrufe.get(b)
@@ -931,6 +1028,10 @@ class Fenster(Adw.ApplicationWindow):
             f.present()
             return True
         return False
+
+    def _anrufregel(self, b):
+        r, z = self.steuerregeln, self.zeiten.plan(b.server)
+        return steuern.anrufregel(r.stufe(b.server) or steuern.GROSS, r.nein(b.server, "anruf"), z.konto if z else "")
 
     def _anruf_verbinden(self, b, art):
         def verbinden(f):
@@ -946,17 +1047,31 @@ class Fenster(Adw.ApplicationWindow):
                         p.terminate()
                         p.wait()
                 f.stecken(p.stdout, p.stdin, danach=danach)
-            im_hintergrund(lambda: self.ssh.anruf(b.server, art, mein_name()), da)
+            im_hintergrund(lambda: self.ssh.anruf(b.server, art, mein_name(), self._anrufregel(b)), da)
         return verbinden
 
     def _anruffenster(self, b, art, verbinden, abgelehnt=None):
         f = self._anrufe[b] = Anruffenster(self.get_application(), b.server.name, art, verbinden, abgelehnt,
                                            **({"medien": self.ssh.medien} if self.ssh.demo else {}))
         f.present()
+        return f
 
-    def anrufen(self, b):
+    def anrufen(self, b, fenster=None):
         if not self._anruf_offen(b):
-            self.mit_rechten([b], lambda _gut: self._anruffenster(b, "raus", self._anruf_verbinden(b, "klingeln")))
+            def los(_gut):
+                f = self._anruffenster(b, "raus", self._anruf_verbinden(b, "klingeln"))
+                f.nachher = lambda grund: self._anruf_vorbei(b, f, grund)       # vor dem ersten Zeichen von drüben, das kommt erst über GTK
+            self.mit_stufe(b, fenster or self, lambda: self.mit_rechten([b], los), tr("Anrufen"))
+
+    def _anruf_vorbei(self, b, f, grund):
+        """Merkt sich ein Nein, das zählt. Hat dort niemand abgelehnt und wurde hier aufgelegt, zählt es wieder von vorn. Liefert einen Satz dazu."""
+        r, schluss = self.steuerregeln, f.leitung.schluss_info if f.leitung else {}
+        if schluss.get("art") == "ablehnen" and schluss.get("zaehlt"):
+            r.abgelehnt(b.server, "anruf")
+            return r.danach(b.server, "anruf")
+        if f.medien and not schluss and grund == "auflegen":
+            r.zugelassen(b.server, "anruf")
+        return ""
 
     def _anruf_annehmen(self, b):
         """Das Kind klingelt. Das Fenster kommt für jeden Anruf nur einmal."""
@@ -1039,7 +1154,12 @@ class Fenster(Adw.ApplicationWindow):
 
     def _paket_los(self, b, name, art, was, nachholen=False):
         """nachholen: ohne Fenster beginnen und vorher frische Paketlisten holen"""
-        if b.vorgang:
+        if not nachholen:
+            b.belegt = False
+        if b.vorgang:           # Dazwischen hat etwas anderes begonnen.
+            if not nachholen:
+                b.schlange.insert(0, (name, was, art, True))
+                b.emit("neu")
             return
         self.vorgang(b, {"listen": tr("Sucht Updates …"), "aufraeumen": tr("Räumt auf …"), "installieren": tr("Installiert …"),
                          "entfernen": tr("Entfernt …")}.get(name, tr("Installiert Updates …")))

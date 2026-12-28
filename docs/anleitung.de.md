@@ -40,6 +40,8 @@ Setze den angezeigten Ort hinter `sudo dnf install` ein.
 
 Danach öffnest du **FamilyTux** über das App-Menü (Taste mit dem Logo drücken und „FamilyTux“ tippen).
 
+Alle Bilder in dieser Anleitung zeigen eine Demo mit erfundenen PCs und Personen.
+
 ## 2. Den anderen PC einladen
 
 Das geht auch, während der andere PC noch Updates installiert. Die Einladung gilt sieben Tage.
@@ -49,6 +51,8 @@ Das geht auch, während der andere PC noch Updates installiert. Die Einladung gi
 3. **Gruppe:** Lass sie leer. Du brauchst sie erst, wenn du viele PCs hast und nach ihnen filtern willst.
 4. Klick auf **Datei speichern …** und bring die Datei auf den anderen PC, zum Beispiel mit einem USB-Stick.
 
+![Links Name eingeben und Datei speichern, rechts die drei nächsten Schritte](screenshots/de/invite.png)
+
 Beim ersten Mal fragt Fedora vielleicht nach deinem Passwort, weil noch ein Werkzeug fehlt, das die Datei baut.
 
 ## 3. Am anderen PC koppeln
@@ -57,7 +61,12 @@ Nimm die Datei aus Schritt 2, nicht die von deinem eigenen PC. Öffnest du sie v
 
 1. Doppelklick auf die Datei und auf **Installieren** klicken. Öffnet sich nichts, hilft das Terminal: `sudo dnf install`, ein Leerzeichen, dann die Datei mit der Maus ins Terminal ziehen und die Eingabetaste drücken.
 2. FamilyTux öffnen und auf **Koppeln …** klicken. Das Passwort ist das eines Administrators an **diesem** PC.
+
+   <img src="screenshots/de/other.png" width="300" alt="FamilyTux am anderen PC mit dem Knopf Koppeln">
+
 3. Beide PCs zeigen jetzt eine Zahl. Ist es dieselbe, klickst du auf **deinem** PC auf **Ja, koppeln**. Ist sie verschieden, klick auf Nein.
+
+   ![Links die Zahl am anderen PC, rechts dieselbe Zahl auf deinem](screenshots/de/numbers.png)
 
 FamilyTux muss dabei auf beiden PCs offen sein.
 
@@ -68,15 +77,23 @@ Nach dem Koppeln fragt FamilyTux, ob es ein Kinder-PC ist. Bei **Ja, einrichten*
 - **Hat das Kind schon ein eigenes Konto?** Dann wähl es aus.
 - **Hat es noch keins?** Wähl **Neues Konto anlegen** und gib den Namen des Kindes und ein neues Passwort ein. Damit meldet sich das Kind künftig an.
 
+Darunter wählst du, **wie alt** das Kind ist. Davon hängt ab, ob es ablehnen kann, wenn du seinen PC steuerst oder anrufst, siehe [Schritt 6](#6-helfen-und-anrufen).
+
+<img src="screenshots/de/account.png" width="420" alt="Konto und Alter des Kindes wählen">
+
 Dein eigenes Konto auf diesem PC bleibt, wie es ist. Es hat nie eine Zeitgrenze.
 
 Danach zeigt dir FamilyTux, was das Kind noch nicht hat: Programme, die nur für dein Konto installiert sind, und Spiele wie Prism Launcher oder Steam. Hak an, was es bekommen soll. Anmeldungen kommen nur mit, wenn du das eigens einschaltest, denn dann spielt das Kind mit **deinem** Konto. Später findest du das im Reiter **Zeit** unter **Programme und Spiele fürs Kind …**.
 
 Am Anfang sind 90 Minuten am Tag erlaubt. Das änderst du im Reiter **Zeit**. Dort legst du auch eine **PIN** fest, mit der ein Elternteil direkt am PC des Kindes um 15 Minuten verlängern kann.
 
+![Der Reiter Zeit: Restzeit, Knöpfe für mehr Zeit und die Bitte des Kindes](screenshots/de/time.png)
+
 ## 5. Was das Kind sieht
 
 Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und Antworten auf die wichtigsten Fragen.
+
+<img src="screenshots/de/child.png" width="300" alt="Das Fenster des Kindes mit der Restzeit">
 
 - **Noch 15 Minuten bitte** schickt dir eine Frage. Du antwortest auf deinem PC mit Ja oder Nein, FamilyTux muss dafür offen sein.
 - Fünf Minuten und eine Minute vor dem Ende kommt eine Warnung. Mit PIN bleiben danach noch zwei Minuten, um sie einzugeben.
@@ -87,9 +104,29 @@ Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und A
 
 Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafür brauchst:
 
-- **Auge:** Du siehst den Bildschirm des anderen PCs. Klickst du oben im Fenster auf **Steuern**, bewegst du dort auch die Maus und tippst. Am anderen PC steht dann groß, dass er ferngesteuert wird, und mit **Beenden** kann man es dort sofort stoppen. Mit **Nur ansehen** gibst du Maus und Tastatur wieder frei.
-- **Telefonhörer:** Am anderen PC klingelt es. Erst wenn dort jemand auf **Annehmen** klickt, gehen auf beiden Seiten Kamera und Mikrofon an. Mit dem roten Hörer legst du auf, danach ist beides wieder aus.
+- **Auge:** Du siehst den Bildschirm des anderen PCs. Klickst du oben im Fenster auf **Steuern**, bewegst du dort auch die Maus und tippst. Am anderen PC steht dann immer, dass er ferngesteuert wird. Mit **Nur ansehen** gibst du Maus und Tastatur wieder frei.
+- **Telefonhörer:** Am anderen PC füllt der Anruf den ganzen Bildschirm. Die Kamera und das Mikrofon dort gehen immer erst an, wenn jemand auf **Annehmen** klickt. Mit dem roten Hörer legst du auf, danach ist beides wieder aus.
 - **Terminal:** Das Fenster sieht aus wie das Terminal deines eigenen PCs, aber alles darin passiert auf dem **anderen**. Das steht auch in der ersten Zeile. Mit `exit` gehst du wieder. Für den Alltag brauchst du es nicht.
+
+![Du steuerst den anderen PC. Die Leiste oben ist dann orange](screenshots/de/view.png)
+
+**Kann man dort ablehnen?** Das richtet sich nach dem Alter, das du gewählt hast:
+
+| | Steuern | Anruf |
+|---|---|---|
+| Unter 12 | beginnt sofort | geht sofort auf, du bist zu sehen und zu hören |
+| 12 bis 17 | wird gefragt, zweimal am Tag geht ein Nein, danach beginnt es trotzdem | klingelt, zweimal am Tag geht ein Nein, danach geht er sofort auf |
+| Ab 18 | wird gefragt, und ein Nein gilt | klingelt, und ein Nein gilt |
+
+Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nur für den Tag, und sobald du einmal steuern oder anrufen konntest, wird wieder von vorn gezählt. Andere Konten auf dem PC des Kindes werden immer wie Erwachsene gefragt. Ändern kannst du die Stufe im Reiter **Zeit** oder im Fenster mit dem Bildschirm (Knopf mit den Personen).
+
+So sieht ein Anruf beim Kind aus, bevor es annimmt. Es sieht und hört dich schon, du siehst und hörst noch nichts von dort:
+
+![Der Anruf am PC des Kindes mit dem Knopf Annehmen](screenshots/de/called.png)
+
+## 7. Updates und Aufräumen
+
+Im Reiter **Updates** suchst und installierst du Updates für den anderen PC und räumst dort auf. Du musst nicht warten, bis eins fertig ist: Klick einfach auf das Nächste. Oben steht dann **Danach** und was noch kommt, und es startet von selbst. Mit **Doch nicht** nimmst du es zurück.
 
 ## Wenn etwas nicht klappt
 
@@ -103,10 +140,37 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
+## Grenzen je nach Zielsystem
+
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.14.0:
+
+| System des anderen PCs | Wie geprüft | Was |
+|---|---|---|
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Bildschirmzeit, Blick, Steuern und Videoanruf |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | neu in 0.14.0: Altersstufen beim Steuern und Anrufen, Einreihen von Aktionen |
+| Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
+| Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
+| Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |
+| Silverblue und andere atomare Systeme | **ungetestet** | werden nur angezeigt, nicht gepflegt |
+
+Einladungsdatei, das kleine Programm am anderen PC und der Videoanruf brauchen dort Fedora.
+
+Diese Grenzen kennen wir:
+
+- **Anmeldebildschirm und Bildschirmsperre:** Dort geht das Auge nicht. GNOME gibt diese Bilder absichtlich nicht weiter.
+- **Oranges Zeichen:** Ein Klick darauf beendet Blick und Steuern immer, auch unter 12. Das ist von GNOME so gewollt, du kannst aber gleich wieder beginnen.
+- **Andere Tastatur:** Beim Steuern fehlen Zeichen, die es auf der Tastatur des anderen PCs nicht gibt, zum Beispiel ü bei einer englischen.
+- **Kamera:** Bei manchen älteren MacBooks bringt Linux keinen Treiber für die Kamera mit. Der Anruf geht dann ohne Bild von dort.
+
+**Du hast ein anderes System?** Erzähl uns, was geht und was nicht: [Rückmeldung zu deinem System](https://github.com/mordu646/familytux/issues/new?template=system_report.yml). Du kannst auch selbst etwas verbessern und einen [Pull Request](https://github.com/mordu646/familytux/pulls) schicken. Schreib dort bitte **keine Passwörter, PINs, privaten Adressen oder Namen** hinein, denn das kann jeder lesen.
+
 ## Wieder loswerden
 
 1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken (oder im Reiter **Zeit** ganz unten auf **Diesen PC ganz entkoppeln …**), dann auf **Entkoppeln**. Der andere PC muss dafür an sein. FamilyTux räumt dort alles weg, was es mitgebracht hat: die Bildschirmzeit mit allen Sperren, sein Programm, sein Konto und seinen Schlüssel. War der Fernzugang (SSH) vorher aus, ist er danach wieder aus.
 2. Am Ende steht da, was entfernt wurde und was blieb. Das Konto und die Dateien des Kindes bleiben, außer du setzt vor dem Entkoppeln den Haken zum Löschen. Das lässt sich nicht rückgängig machen.
+
+   <img src="screenshots/de/unpair.png" width="340" alt="Die Liste nach dem Entkoppeln: entfernt und geblieben">
+
 3. Willst du FamilyTux ganz loswerden, danach auf deinem PC: `sudo dnf remove familytux`
 
 **Nur für den Notfall**, wenn dein PC weg ist oder das Entkoppeln nicht geht: Diese Befehle räumen am **anderen** PC von Hand auf. Meldet einer, dass es etwas nicht gibt, ist das in Ordnung. Die letzte Zeile lässt du weg, wenn du SSH dort selbst benutzt.

@@ -2,6 +2,9 @@
 
 Solange es klingelt, sind Kamera und Mikrofon aus. Sie gehen erst an, wenn beide Seiten zugestimmt haben, und mit dem Fenster wieder aus.
 """
+import json
+import os
+import pwd
 import time
 
 import gi
@@ -66,11 +69,14 @@ class Anruffenster(Adw.ApplicationWindow):
 
     verbinden(fenster) baut bei "raus" die Leitung auf, bei "rein" erst nach dem Annehmen. Ohne verbinden steht die Leitung schon.
     abgelehnt() sagt der Gegenseite Bescheid, falls es noch keine Leitung gibt.
+    regel: nur am angerufenen PC, siehe steuern.anrufregel. nachher(grund) kommt einmal am Ende und darf einen Satz dazu liefern.
     """
-    def __init__(self, app, name, art, verbinden=None, abgelehnt=None, medien=anruf.Medien):
+    def __init__(self, app, name, art, verbinden=None, abgelehnt=None, medien=anruf.Medien, regel=None):
         super().__init__(application=app, title=tr("Videoanruf mit {}").format(name), default_width=720, default_height=600)
         self.set_size_request(440, 420)
         self.name, self.art, self.verbinden, self.abgelehnt, self.Medien = name, art, verbinden, abgelehnt, medien
+        self.regel, self.nachher = regel or {}, lambda _grund: ""
+        self.offen = False      # Drüben ist der Anruf zu sehen, aber noch nicht angenommen.
         self.leitung = self.medien = self.meldung = self.klingel = None
         self.fertig, self.neu, self.seit, self.wecker, self.uhr = False, {}, 0, 0, 0
         self.stapel = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
@@ -86,9 +92,16 @@ class Anruffenster(Adw.ApplicationWindow):
         ansicht.add_top_bar(Adw.HeaderBar(title_widget=self.titel))
         self.set_content(ansicht)
         self.connect("close-request", lambda _f: self._schliessen())
+        if regel:                   # Über allem anderen, damit der Anruf nicht zu übersehen ist. Offene Programme laufen darunter weiter.
+            self.fullscreen()
+            self.set_deletable(not regel.get("sofort"))
         if art == "rein":
             self.klingel = anruf.Klingel("phone-incoming-call")
-            self.wecker = GLib.timeout_add_seconds(anruf.KLINGELN + 15, lambda: self._abgelaufen("verpasst"))
+            if self.regel.get("noch", -1) > 0:
+                self.wecker = GLib.timeout_add_seconds(self.regel["warten"], self._von_selbst)
+            else:
+                self.wecker = GLib.timeout_add_seconds(anruf.KLINGELN + 15, lambda: self._abgelaufen("verpasst"))
+        if art == "rein" and not self.regel.get("sofort"):
             self.meldung = Meldung(tr("{} ruft an").format(name), tr("Kamera und Mikrofon gehen erst an, wenn du annimmst."),
                                    ((tr("Annehmen"), self.annehmen), (tr("Ablehnen"), self.ablehnen)))
         elif art == "raus":
@@ -106,7 +119,11 @@ class Anruffenster(Adw.ApplicationWindow):
         self.lage = text(tr("ruft dich an") if rein else tr("Verbinde …"), "title-4", **mitte)
         box.append(self.lage)
         box.append(text(tr("Kamera und Mikrofon sind noch aus. Sie gehen erst an, wenn du annimmst.") if rein else
-                        tr("Kamera und Mikrofon sind noch aus. Sie gehen erst an, wenn drüben jemand annimmt."), "dim-label", **mitte))
+                        tr("Kamera und Mikrofon sind noch aus. Sie gehen an, sobald der Anruf drüben aufgeht."), "dim-label", **mitte))
+        noch = self.regel.get("noch", -1)
+        if rein and noch > 0:       # Die Regel steht da, wo sie gilt.
+            box.append(text(tr("Passt es gerade nicht, klick auf „Ablehnen“.") + " " + (tr("Das geht heute noch einmal.") if noch == 1 else tr("Das geht heute noch zweimal.")) + " " +
+                            tr("Ohne Antwort geht der Anruf nach {} Sekunden auf.").format(self.regel["warten"]), **mitte))
         knoepfe = Gtk.Box(spacing=48, halign=Gtk.Align.CENTER, margin_top=12)
 
         def mit_text(k, t):
@@ -118,7 +135,8 @@ class Anruffenster(Adw.ApplicationWindow):
         if rein:
             self.ja = rund("call-start-symbolic", tr("Annehmen"), self.annehmen, "annehmen")
             mit_text(self.ja, tr("Annehmen"))
-            mit_text(rund("call-stop-symbolic", tr("Ablehnen"), self.ablehnen, "auflegen"), tr("Ablehnen"))
+            if not self.regel.get("sofort"):
+                mit_text(rund("call-stop-symbolic", tr("Ablehnen"), self.ablehnen, "auflegen"), tr("Ablehnen"))
         else:
             mit_text(rund("call-stop-symbolic", tr("Auflegen"), lambda: self.beenden("auflegen"), "auflegen"), tr("Auflegen"))
         box.append(knoepfe)
@@ -147,9 +165,25 @@ class Anruffenster(Adw.ApplicationWindow):
         leiste = Gtk.Box(spacing=18, halign=Gtk.Align.CENTER, margin_top=12, margin_bottom=12)
         for k in (self.mikro, self.kamera, rund("call-stop-symbolic", tr("Auflegen"), lambda: self.beenden("auflegen"), "auflegen")):
             leiste.append(k)
+        if self.regel.get("sofort"):
+            k.set_visible(False)
+            leiste.append(text(tr("{} legt auf, wenn ihr fertig seid.").format(self.name), "dim-label"))
+        # Solange hier niemand angenommen hat, ist nur die Gegenseite zu sehen und zu hören.
+        self.annehmen_leiste = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=18, halign=Gtk.Align.CENTER, visible=False)
+        self.annehmen_leiste.append(text(tr("{} ruft dich an. Klick auf „Annehmen“, dann gehen deine Kamera und dein Mikrofon an, und ihr könnt reden.").format(self.name),
+                                         "title-4", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER))
+        wahl = Gtk.Box(spacing=24, halign=Gtk.Align.CENTER)
+        for titel, tun, klasse in ((tr("Annehmen"), self.annehmen, "annehmen"), (tr("Ablehnen"), self.ablehnen, "auflegen")):
+            if klasse == "annehmen" or self.regel.get("noch", -1) > 0:
+                k = Gtk.Button(label=titel, css_classes=["pill", "title-4", "anrufknopf", klasse])
+                k.connect("clicked", lambda _k, tun=tun: tun())
+                wahl.append(k)
+        self.annehmen_leiste.append(wahl)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.append(lage)
+        box.append(self.annehmen_leiste)
         box.append(leiste)
+        self.leiste = leiste
         return box
 
     # --- Ablauf ---
@@ -178,9 +212,15 @@ class Anruffenster(Adw.ApplicationWindow):
             return
         if z["art"] == "klingelt" and self.art == "raus":
             self.lage.set_label(tr("Es klingelt …"))
-        elif z["art"] == "annehmen" and self.art in ("raus", "gleich"):
+        elif z["art"] == "offen" and self.art == "raus":
+            self.offen = True
             self._los()
-        elif z["art"] == "geraete":
+            self.ohne.set_description(tr("Man sieht und hört dich dort schon. Kamera und Mikrofon drüben gehen erst mit „Annehmen“ an."))
+            self.titel.set_subtitle(tr("Noch nicht angenommen"))
+        elif z["art"] == "annehmen" and self.art in ("raus", "gleich"):
+            self.offen = False
+            self._los()
+        elif z["art"] == "geraete" and not self.offen:
             self.ohne.set_description(tr("Hat gerade keine Kamera an") if not z.get("kamera") else tr("Noch kein Bild"))
             if not z.get("kamera"):
                 self.gross.set_visible_child_name("ohne")
@@ -188,7 +228,12 @@ class Anruffenster(Adw.ApplicationWindow):
 
     def annehmen(self):
         """Erst dieser Klick macht Kamera und Mikrofon hier an."""
-        if self.fertig or self.medien or self.art != "rein":
+        if self.fertig or self.art != "rein":
+            return
+        if self.medien:
+            if self.medien.empfangend:
+                self.leitung.melden("annehmen")
+                self.medien.annehmen()
             return
         self._ruhe()
         self.ja.set_sensitive(False)
@@ -200,6 +245,14 @@ class Anruffenster(Adw.ApplicationWindow):
             self.lage.set_label(tr("Verbinde …"))
             self.wecker = GLib.timeout_add_seconds(20, lambda: self._abgelaufen("abgerissen"))
             self.verbinden(self)
+
+    def _von_selbst(self):
+        """Der Anruf geht auf, ohne dass hier jemand annimmt. Zu sehen und zu hören ist nur die Gegenseite."""
+        self.wecker = 0
+        if self.leitung and not self.fertig and not self.medien:
+            self.leitung.melden("offen")
+            self._los(empfangend=True)
+        return False
 
     def ablehnen(self):
         if self.abgelehnt and not self.leitung:
@@ -222,14 +275,14 @@ class Anruffenster(Adw.ApplicationWindow):
             GLib.source_remove(self.wecker)
         self.klingel, self.meldung, self.wecker = None, None, 0
 
-    def _los(self):
+    def _los(self, empfangend=False):
         if self.medien or self.fertig:
             return
         self._ruhe()
         self.stapel.set_visible_child_name("gespraech")
         self.seit = time.monotonic()
         self.medien = self.Medien(self.leitung.senden, lambda *b: self._bild("fern", *b), lambda *b: self._bild("eigen", *b),
-                                  lambda: GLib.idle_add(lambda: self._geraete() and False))
+                                  lambda: GLib.idle_add(lambda: self._geraete() and False), empfangend=empfangend)
         self.leitung.brauche_ganzes = self.medien.ganzes_bild
         self._geraete()
 
@@ -241,6 +294,8 @@ class Anruffenster(Adw.ApplicationWindow):
         m = self.medien
         if not m or self.fertig:
             return
+        self.annehmen_leiste.set_visible(m.empfangend)
+        self.leiste.set_visible(not m.empfangend)
         if m.fehlt:
             self.beenden("auflegen")
             self.ende.set_description(tr("Auf diesem PC fehlen Pakete für Bild und Ton: gstreamer1-plugins-good und gstreamer1-plugins-base."))
@@ -283,13 +338,17 @@ class Anruffenster(Adw.ApplicationWindow):
         if self.fertig:
             return
         if self.leitung:
-            self.leitung.melden("ablehnen" if grund == "ablehnen" else "auflegen")
+            if grund == "ablehnen":
+                self.leitung.melden("ablehnen", zaehlt=self.regel.get("noch", -1) > 0)
+            else:
+                self.leitung.melden("auflegen")
         self.beendet(grund)
 
     def beendet(self, grund):
         if self.fertig:
             return
         self.fertig = True
+        dazu = self.nachher(grund)
         if self.art == "rein" and not self.medien and grund != "ablehnen":
             grund = "verpasst"
         self._ruhe()
@@ -299,13 +358,20 @@ class Anruffenster(Adw.ApplicationWindow):
             self.leitung.schliessen(grund)
         self.eigen.set_paintable(None)
         self.fern.set_paintable(None)
-        self.ende.set_description(anruf.warum(grund) + (" " + tr("Kamera und Mikrofon sind wieder aus.") if self.medien else ""))
+        self.ende.set_description(anruf.warum(grund) + (" " + tr("Kamera und Mikrofon sind wieder aus.") if self.medien else "") + (dazu or ""))
         self.stapel.set_visible_child_name("ende")
+        if self.regel:              # Alles ist wieder wie vorher.
+            self.set_deletable(True)
+            self.unfullscreen()
+            if grund != "verpasst":
+                GLib.timeout_add_seconds(5, lambda: self.close() and False)
 
     def _schliessen(self):
         if self.art == "rein" and not self.fertig and not self.leitung and self.abgelehnt:
             self.abgelehnt()
-        self.beenden("ablehnen" if self.art == "rein" and not self.medien else "auflegen")
+        if self.regel.get("sofort") and not self.fertig:
+            return True             # Auflegen kann hier nur die Gegenseite. Reißt die Verbindung ab, endet der Anruf von selbst.
+        self.beenden("ablehnen" if self.art == "rein" and (not self.medien or self.medien.empfangend) else "auflegen")
         return False
 
 
@@ -315,11 +381,15 @@ def css_laden():
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
 
-def angerufen(ein, aus, art, name):
-    """Am angerufenen PC, siehe gegenstelle.py"""
+def angerufen(ein, aus, art, name, regel=""):
+    """Am angerufenen PC, siehe gegenstelle.py. regel entscheidet, ob hier gefragt werden darf (siehe steuern.anrufregel)."""
     if not Gtk.init_check():
         aus.write(anruf.zeichen("fenster"))
         return
+    gilt = {"sofort": False, "noch": -1, "warten": 0}       # ohne Regel wie bei Erwachsenen
+    if regel:
+        r = json.loads(regel)
+        gilt = r["gilt" if r["konto"] in ("", pwd.getpwuid(os.getuid()).pw_name) else "sonst"]
     app = Adw.Application(application_id=APP_ID, flags=Gio.ApplicationFlags.NON_UNIQUE)
 
     def auf(a):
@@ -333,12 +403,14 @@ def angerufen(ein, aus, art, name):
                 kind.anrufen("stop")
             except (OSError, ValueError):
                 pass
-        f = Anruffenster(a, name, "gleich" if selbst else "rein")
+        f = Anruffenster(a, name, "gleich" if selbst else "rein", regel=None if selbst else gilt)
         f.stecken(ein, aus, anfangen=True)
         f.leitung.melden("annehmen" if selbst else "klingelt")
         f.present()
         if selbst:
             f._los()
+        elif gilt["sofort"]:            # kurz klingeln, dann geht es auf
+            GLib.timeout_add_seconds(2, f._von_selbst)
         offen.append(f)
     offen = []
     app.connect("activate", auf)

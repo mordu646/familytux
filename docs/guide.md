@@ -40,6 +40,8 @@ Put that place after `sudo dnf install`.
 
 After that, open **FamilyTux** from the app menu (press the key with the logo and type "FamilyTux").
 
+All pictures in this guide show a demo with made-up PCs and people.
+
 ## 2. Invite the other PC
 
 You can do this while the other PC is still installing updates. The invitation is valid for seven days.
@@ -49,6 +51,8 @@ You can do this while the other PC is still installing updates. The invitation i
 3. **Group:** leave it empty. You only need it once you have many PCs and want to filter them.
 4. Click **Save file …** and take the file to the other PC, for example on a USB stick.
 
+![Left: enter a name and save the file. Right: the three next steps](screenshots/invite.png)
+
 The first time, Fedora may ask for your password because a tool that builds the file is still missing.
 
 ## 3. Pair on the other PC
@@ -57,7 +61,12 @@ Use the file from step 2, not the one from your own PC. If you open it on your P
 
 1. Double-click the file and click **Install**. If nothing opens, use the terminal: type `sudo dnf install`, a space, then drag the file into the terminal with the mouse and press Enter.
 2. Open FamilyTux and click **Pair …**. The password is the one of an administrator on **this** PC.
+
+   <img src="screenshots/other.png" width="300" alt="FamilyTux on the other PC with the Pair button">
+
 3. Both PCs now show a number. If it is the same, click **Yes, pair** on **your** PC. If it differs, click No.
+
+   ![Left: the number on the other PC. Right: the same number on yours](screenshots/numbers.png)
 
 FamilyTux has to be open on both PCs.
 
@@ -68,15 +77,23 @@ After pairing, FamilyTux asks whether this is a child's PC. If you choose **Yes,
 - **Does the child already have an account of its own?** Then choose it.
 - **Not yet?** Choose **Create a new account** and enter the child's name and a new password. The child logs in with it from now on.
 
+Below that you choose **how old** the child is. This decides whether it can say no when you control its PC or call, see [step 6](#6-helping-and-calling).
+
+<img src="screenshots/account.png" width="420" alt="Choosing the child's account and age">
+
 Your own account on that PC stays as it is. It never has a time limit.
 
 FamilyTux then shows you what the child does not have yet: programs installed only for your account, and games such as Prism Launcher or Steam. Tick what the child should get. Sign-ins only come along if you turn that on separately, because the child then plays with **your** account. Later you find this in the **Time** tab under **Programs and games for the child …**.
 
 At first, 90 minutes a day are allowed. You change that in the **Time** tab. There you can also set a **PIN** that lets a parent add 15 minutes right at the child's PC.
 
+![The Time tab: time left, buttons for more time and the child's request](screenshots/time.png)
+
 ## 5. What the child sees
 
 After logging in, a small bright window opens with the time left and answers to the most important questions.
+
+<img src="screenshots/child.png" width="300" alt="The child's window with the time left">
 
 - **15 more minutes, please** sends you a question. You answer yes or no on your PC, FamilyTux has to be open for that.
 - A warning appears five minutes and one minute before the end. With a PIN, two more minutes remain to type it.
@@ -87,9 +104,29 @@ After logging in, a small bright window opens with the time left and answers to 
 
 Click the PC in the overview. On the left there are three buttons for this:
 
-- **Eye:** you see the screen of the other PC. If you click **Control** at the top of the window, you also move the mouse and type there. The other PC then says in plain sight that it is being controlled, and **Stop** ends it there at once. **View only** gives mouse and keyboard back.
-- **Telephone receiver:** the other PC rings. Only when somebody clicks **Accept** there, camera and microphone turn on, on both sides. The red receiver hangs up, and then both are off again.
+- **Eye:** you see the screen of the other PC. If you click **Control** at the top of the window, you also move the mouse and type there. The other PC then always says that it is being controlled. **View only** gives mouse and keyboard back.
+- **Telephone receiver:** the call fills the whole screen of the other PC. The camera and microphone there only ever turn on when somebody clicks **Accept**. The red receiver hangs up, and then both are off again.
 - **Terminal:** the window looks like the terminal of your own PC, but everything in it happens on the **other** one. The first line says so, too. `exit` takes you back. You do not need it for everyday use.
+
+![You are controlling the other PC. The bar at the top is orange then](screenshots/view.png)
+
+**Can it be declined there?** That depends on the age you chose:
+
+| | Control | Call |
+|---|---|---|
+| Under 12 | starts at once | opens at once, you can be seen and heard |
+| 12 to 17 | asks, a no works twice a day, after that it starts anyway | rings, a no works twice a day, after that it opens at once |
+| 18 and older | asks, and a no counts | rings, and a no counts |
+
+If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for that day, and once you were able to control or call, counting starts over. Other accounts on the child's PC are always asked like adults. You can change the tier in the **Time** tab or in the window with the screen (the button with the people).
+
+This is what a call looks like for the child before accepting. It can already see and hear you, but you see and hear nothing from there yet:
+
+![The call on the child's PC with the Accept button](screenshots/called.png)
+
+## 7. Updates and cleaning up
+
+In the **Updates** tab you search for and install updates for the other PC, and clean it up. You do not have to wait until one is done: just click the next one. **Then** and what is coming shows at the top, and it starts by itself. **Never mind** takes it back.
 
 ## If something goes wrong
 
@@ -103,10 +140,37 @@ Click the PC in the overview. On the left there are three buttons for this:
 | Letters such as ü are missing while controlling | The other PC is set to a keyboard that does not have them. Choose yours there under Settings, Keyboard. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
+## Limits by target system
+
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.14.0:
+
+| System of the other PC | How it was checked | What |
+|---|---|---|
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, screen time, viewing, control and video calls |
+| Fedora Workstation 45 with GNOME | only in a test environment | new in 0.14.0: age tiers for control and calls, queued actions |
+| Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
+| Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
+| Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |
+| Silverblue and other atomic systems | **untested** | only displayed, not maintained |
+
+The invitation file, the small program on the other PC and video calls need Fedora there.
+
+These limits are known:
+
+- **Login screen and lock screen:** the eye does not work there. GNOME does not share these on purpose.
+- **Orange sign:** a click on it always ends viewing and control, even under 12. GNOME wants it that way, but you can start again right away.
+- **Different keyboard:** while controlling, characters are missing that the other PC's keyboard does not have, such as ü on an English one.
+- **Camera:** for some older MacBooks, Linux comes without a camera driver. The call then works without a picture from there.
+
+**You have a different system?** Tell us what works and what does not: [report about your system](https://github.com/mordu646/familytux/issues/new?template=system_report.yml). You can also improve something yourself and send a [pull request](https://github.com/mordu646/familytux/pulls). Please do **not write passwords, PINs, private addresses or names** there, because everybody can read it.
+
 ## Getting rid of it
 
 1. On your PC, open the page of the other PC, click the trash can on the left (or **Unpair this PC completely …** at the bottom of the **Time** tab), then **Unpair**. The other PC has to be on. FamilyTux removes everything it brought there: screen time with all its locks, its program, its account and its key. If remote access (SSH) was off before, it is off again.
 2. At the end you see what was removed and what stayed. The child's account and files stay, unless you tick the box to delete them before unpairing. That cannot be undone.
+
+   <img src="screenshots/unpair.png" width="340" alt="The list after unpairing: removed and kept">
+
 3. To get rid of FamilyTux completely, then on your PC: `sudo dnf remove familytux`
 
 **Only for emergencies**, when your PC is gone or unpairing does not work: these commands clean up the **other** PC by hand. If one says that something does not exist, that is fine. Leave out the last line if you use SSH there yourself.

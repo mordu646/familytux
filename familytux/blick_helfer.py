@@ -5,10 +5,12 @@ Schnittstelle, über die GNOME selbst den Bildschirm teilt. Darum zeigt GNOME ob
 Klick darauf beendet den Blick. Zuerst kommt eine Zeile JSON, danach ein Bild nach dem anderen.
 
 Beim Steuern kommen über die Standardeingabe Maus und Tasten an, je Zeile ein Ereignis als JSON. Dann steht am PC zusätzlich ein
-Hinweis mit einem Knopf zum Beenden. Bleibt die Leitung stumm, hört der Helfer von selbst auf.
+Hinweis. Ob vorher gefragt wird und ob der Hinweis einen Knopf zum Beenden hat, steht in der mitgegebenen Regel, siehe steuern.py.
+Bleibt die Leitung stumm, hört der Helfer von selbst auf.
 """
 import json
 import os
+import pwd
 import select
 import signal
 import sys
@@ -22,6 +24,7 @@ BILDER = 8          # höchstens pro Sekunde
 BREITE = 1920
 STILLE = 15         # Sekunden ohne Lebenszeichen, dann endet das Steuern
 FERN = "org.gnome.Mutter.RemoteDesktop"
+MELDUNGEN = "org.freedesktop.Notifications"
 GEDULD = 4000       # so lange darf das erste Bild auf sich warten lassen (Millisekunden)
 
 # Ist die Leitung langsam, fallen Bilder weg, statt sich zu stauen. Ändert sich nichts, kommt trotzdem jede Sekunde eins.
@@ -80,7 +83,13 @@ def zuhoeren(tun, ende):
     ende()
 
 
-def main(nummer, hinweis=()):
+def teil(regel, konto):
+    """(Was für dieses Konto gilt, ist es ein anderes als das des Kindes?)"""
+    anderes = regel["konto"] not in ("", konto)
+    return regel["sonst" if anderes else "gilt"], anderes
+
+
+def main(nummer, regel=None):
     try:
         import gi
         gi.require_version("Gst", "1.0")
@@ -94,15 +103,69 @@ def main(nummer, hinweis=()):
 
     def ruf(pfad, art, was, werte=None, ziel=name):
         return bus.call_sync(ziel, pfad, art, was, werte, None, 0, 5000, None).unpack()
+
+    def anzeigen(titel, inhalt, knoepfe):
+        try:
+            return ruf("/org/freedesktop/Notifications", MELDUNGEN, "Notify", GLib.Variant("(susssasa{sv}i)", (
+                "FamilyTux", 0, "bid.mordulab.FamilyTux", titel, inhalt, knoepfe, {"urgency": GLib.Variant("y", 2), "transient": GLib.Variant("b", True)}, 0)), ziel=MELDUNGEN)[0]
+        except GLib.Error:
+            return 0
+
+    def wegnehmen(nr):          # GNOME räumt sie nicht von selbst weg
+        try:
+            ruf("/org/freedesktop/Notifications", MELDUNGEN, "CloseNotification", GLib.Variant("(u)", (nr,)), ziel=MELDUNGEN)
+        except GLib.Error:
+            pass
+    schleife = GLib.MainLoop()
+    lage = {"weg": 0, "leitung": None, "da": False, "gruende": [], "wecker": 0, "neustarts": 0, "schluss": schleife.quit, "tun": lambda _was: None}
+
+    def fragen(titel, inhalt, ja, nein, sekunden, danach):
+        """True, wenn es losgehen darf. Wer die Frage wegwischt, lehnt ab."""
+        antwort = []
+
+        def fertig(a):
+            antwort.append(a)
+            schleife.quit()
+            return False
+
+        def signal_da(*s):
+            was, werte = s[4], s[5].unpack()
+            if werte[0] == nr and (was == "ActionInvoked" or werte[1] == 2):
+                fertig("ja" if werte[1] == "ja" else "abgelehnt")
+        nr = 0
+        abos = [bus.signal_subscribe(MELDUNGEN, MELDUNGEN, was, None, None, 0, signal_da) for was in ("ActionInvoked", "NotificationClosed")]
+        nr = anzeigen(titel, inhalt, ["ja", ja, "nein", nein])
+        uhr = GLib.timeout_add_seconds(sekunden, lambda: fertig("ja" if danach else "keine_antwort"))
+        lage["schluss"] = lambda: fertig("weg")
+        schleife.run()
+        for a in abos:
+            bus.signal_unsubscribe(a)
+        if len(antwort) and antwort[0] not in ("keine_antwort",) and GLib.MainContext.default().find_source_by_id(uhr):
+            GLib.source_remove(uhr)
+        wegnehmen(nr)
+        if antwort[0] != "ja":
+            melden(fehler=antwort[0])
+        return antwort[0] == "ja"
+    hinweis = ()
+    if regel:
+        gilt, anderes = teil(regel, pwd.getpwuid(os.getuid()).pw_name)
+        hinweis = gilt["hinweis"]
+        for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            GLib.unix_signal_add(0, s, lambda: lage["schluss"]() and False)
+        # Ab jetzt hört der Helfer zu und merkt, wenn am Adminplatz jemand das Fenster schließt.
+        melden(frage=gilt.get("warten", 0) if "frage" in gilt else 0, anderes=anderes)
+        threading.Thread(target=zuhoeren, args=(lambda was: lage["tun"](was), lambda: GLib.idle_add(lambda: lage["schluss"]() and False)), daemon=True).start()
+        if "frage" in gilt and not fragen(*gilt["frage"], gilt["warten"], gilt["danach"]):
+            return None
     try:
-        _nr, monitore, lage, _e = ruf("/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig", "GetCurrentState",
-                                      ziel="org.gnome.Mutter.DisplayConfig")
+        _nr, monitore, logisch, _e = ruf("/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig", "GetCurrentState",
+                                         ziel="org.gnome.Mutter.DisplayConfig")
         # Der Hauptbildschirm zuerst, dann von links nach rechts
-        an = [(m[0], drehung) for _x, _y, _s, drehung, _haupt, m, _p in sorted(lage, key=lambda x: (not x[4], x[0]))]
+        an = [(m[0], drehung) for _x, _y, _s, drehung, _haupt, m, _p in sorted(logisch, key=lambda x: (not x[4], x[0]))]
         schirm, drehung = an[nummer % len(an)]
         breite, hoehe = next(m[1:3] for m in next(modi for wer, modi, _p in monitore if wer[0] == schirm[0]) if m[6].get("is-current"))
         wahl = {}
-        if hinweis:
+        if regel:
             steuerung, = ruf("/org/gnome/Mutter/RemoteDesktop", FERN, "CreateSession", ziel=FERN)
             kennung, = ruf(steuerung, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", (FERN + ".Session", "SessionId")), ziel=FERN)
             wahl = {"remote-desktop-session-id": GLib.Variant("s", kennung)}
@@ -115,8 +178,6 @@ def main(nummer, hinweis=()):
     echt = breite, hoehe
     if breite > BREITE:
         breite, hoehe = BREITE, round(hoehe * BREITE / breite)
-    schleife = GLib.MainLoop()
-    lage = {"weg": 0, "leitung": None, "da": False, "gruende": [], "wecker": 0, "neustarts": 0}
 
     def los(*signal):
         lage["knoten"] = signal[5].unpack()[0]
@@ -132,7 +193,7 @@ def main(nummer, hinweis=()):
             schleife.quit()
             return
         try:
-            p = Gst.parse_launch(WEGE[lage["weg"]].replace(f"rate={BILDER}", f"rate={BILDER * (2 if hinweis else 1)}").format(knoten=lage["knoten"], breite=breite, hoehe=hoehe) +
+            p = Gst.parse_launch(WEGE[lage["weg"]].replace(f"rate={BILDER}", f"rate={BILDER * (2 if regel else 1)}").format(knoten=lage["knoten"], breite=breite, hoehe=hoehe) +
                                  " ! jpegenc quality=70 ! fdsink name=raus fd=1 sync=false")
         except GLib.Error as e:
             weiter(e.message)
@@ -187,23 +248,13 @@ def main(nummer, hinweis=()):
 
     def zeigen():
         """Bleibt stehen, bis es jemand wegklickt oder der Helfer endet."""
-        n = "org.freedesktop.Notifications"
         titel, inhalt, knopf = hinweis
-        try:
-            nr, = ruf("/org/freedesktop/Notifications", n, "Notify", GLib.Variant("(susssasa{sv}i)", (
-                "FamilyTux", 0, "bid.mordulab.FamilyTux", titel, inhalt, ["ende", knopf], {"urgency": GLib.Variant("y", 2), "transient": GLib.Variant("b", True)}, 0)), ziel=n)
-        except GLib.Error:
-            return
-        lage["hinweis"] = nr
-        bus.signal_subscribe(n, n, "ActionInvoked", None, None, 0, lambda *s: beendet() if s[5].unpack() == (nr, "ende") else None)
+        nr = lage["hinweis"] = anzeigen(titel, inhalt, ["ende", knopf] if knopf else [])
+        bus.signal_subscribe(MELDUNGEN, MELDUNGEN, "ActionInvoked", None, None, 0, lambda *s: beendet() if s[5].unpack() == (nr, "ende") else None)
 
     def beendet(*_):
-        if nr := lage.pop("hinweis", 0):        # GNOME räumt ihn nicht von selbst weg
-            try:
-                ruf("/org/freedesktop/Notifications", "org.freedesktop.Notifications", "CloseNotification", GLib.Variant("(u)", (nr,)),
-                    ziel="org.freedesktop.Notifications")
-            except GLib.Error:
-                pass
+        if nr := lage.pop("hinweis", 0):
+            wegnehmen(nr)
         if lage["leitung"]:
             lage["leitung"].set_state(Gst.State.NULL)
         if lage["da"]:
@@ -214,12 +265,11 @@ def main(nummer, hinweis=()):
     bus.signal_subscribe(name, name + ".Stream", "PipeWireStreamAdded", strom, None, 0, los)
     bus.signal_subscribe(name, name + ".Session", "Closed", sitzung, None, 0, beendet)
     try:
-        if hinweis:
+        if regel:
+            lage["schluss"] = beendet
             ruf(steuerung, FERN + ".Session", "Start", ziel=FERN)
             zeigen()
-            for s in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
-                GLib.unix_signal_add(0, s, beendet)
-            threading.Thread(target=zuhoeren, args=(tun, lambda: GLib.idle_add(beendet)), daemon=True).start()
+            lage["tun"] = tun
         else:
             ruf(sitzung, name + ".Session", "Start")
     except GLib.Error:
@@ -228,4 +278,4 @@ def main(nummer, hinweis=()):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]), sys.argv[2:5])
+    main(int(sys.argv[1]), json.loads(sys.argv[2]) if len(sys.argv) > 2 else None)

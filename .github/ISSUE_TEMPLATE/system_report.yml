@@ -1,0 +1,35 @@
+name: My system / Mein System
+description: Tell us how FamilyTux runs on your distribution / Erzähl uns, wie FamilyTux auf deiner Distribution läuft
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports about systems that work are just as helpful as problems. **Please do not post passwords, PINs, private addresses or names, everybody can read this.**
+
+        Auch Rückmeldungen, dass alles geht, helfen. **Bitte keine Passwörter, PINs, privaten Adressen oder Namen posten, das kann jeder lesen.**
+  - type: input
+    id: system
+    attributes:
+      label: "System of the other PC / System des anderen PCs"
+      placeholder: "Debian 13, GNOME 48"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "FamilyTux version / Version von FamilyTux"
+      placeholder: "0.14.0"
+    validations:
+      required: true
+  - type: textarea
+    id: works
+    attributes:
+      label: "What works? / Was geht?"
+      placeholder: "Updates, screen, call … / Updates, Blick, Anruf …"
+    validations:
+      required: true
+  - type: textarea
+    id: fails
+    attributes:
+      label: "What does not work? / Was geht nicht?"
+      description: "With the message, if there is one / Mit der Meldung, falls eine kommt"

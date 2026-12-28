@@ -82,7 +82,7 @@ class Steuern(unittest.TestCase):
         self.assertEqual(anteil(0, 0, 200, 200, 160, 80), (0, 0))       # über dem Bild
 
     def test_skript(self):
-        s = skripte.blick(0, ("Titel", "sagt 'hallo'", "Ende"))
+        s = skripte.blick(0, '{"konto": "kind", "gilt": {}, "sonst": {}}')
         self.assertIn("mit_eingabe runuser", s)
         self.assertNotIn("mit_eingabe", skripte.blick(0))
         self.assertEqual(subprocess.run(["sh", "-n"], input=s, text=True).returncode, 0)

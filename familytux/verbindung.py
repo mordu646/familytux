@@ -200,24 +200,24 @@ class SSH:
             raise deuten(p.stderr)
         return p.stdout
 
-    def blick(self, server, nummer, hinweis=()):
+    def blick(self, server, nummer, regel=""):
         """Startet die Übertragung des Bildschirms. Wer sie liest und beendet, steht in blick.py.
-        Mit hinweis bleibt die Eingabe offen, darüber laufen dann Maus und Tasten."""
+        Mit regel bleibt die Eingabe offen, darüber laufen dann Maus und Tasten."""
         p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
-            p.stdin.write(self._eingabe(server, skripte.blick(nummer, hinweis)).encode())
+            p.stdin.write(self._eingabe(server, skripte.blick(nummer, regel)).encode())
             p.stdin.flush()
-            if not hinweis:
+            if not regel:
                 p.stdin.close()
         except BrokenPipeError:     # ssh kam nicht durch, die Meldung steht in stderr
             pass
         return p
 
-    def anruf(self, server, art, name):
+    def anruf(self, server, art, name, regel=""):
         """Startet das Fenster für den Anruf am anderen PC. Über Ein- und Ausgabe laufen Bild und Ton, siehe anruf.py."""
         p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         try:
-            p.stdin.write(self._eingabe(server, skripte.anruf(art, name)).encode())
+            p.stdin.write(self._eingabe(server, skripte.anruf(art, name, regel)).encode())
             p.stdin.flush()
         except BrokenPipeError:
             pass

@@ -14,6 +14,17 @@ from .i18n import tr
 WARTEN = 15
 ANSCHLUSS = "/run/hearthguard-session/agent.sock"
 DIENST = "/usr/local/bin/hearthguard-agent"
+STEUERN = "/etc/familytux/steuern"
+
+
+def steuerregel(pfad=STEUERN):
+    """Was der Adminplatz hier abgelegt hat: {"stufe": .., "konto": ..} oder leer. So kann das kleine Programm erklären, was gilt."""
+    try:
+        with open(pfad) as f:
+            w = json.load(f)
+        return w if w.get("stufe") in ("klein", "teenie", "gross") else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
 
 
 def zugang(pfad=ANSCHLUSS):

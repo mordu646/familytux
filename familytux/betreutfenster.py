@@ -7,7 +7,7 @@ from gi.repository import Adw, GLib, Gtk
 from .bausteine import pille, text
 from .betreutdialog import Betreutdialog, Eingeladen, eingeladen
 from .i18n import tr
-from .kind import betreut
+from .kind import betreut, steuerregel
 
 
 def hell():
@@ -22,7 +22,23 @@ def orange():
     return zeichen
 
 
-def fuer_kinder():
+def _steuern(stufe):
+    """Was gilt, wenn jemand Maus und Tastatur übernimmt, siehe steuern.py"""
+    return {"klein": tr("Das geht sofort los, ohne vorher zu fragen. Oben steht dabei immer ein Hinweis, und gleich bist du wieder dran."),
+            "teenie": tr("Vorher wirst du gefragt. Zweimal am Tag kannst du ablehnen oder auf „Beenden“ klicken, beim dritten Mal geht es trotzdem los. Oben steht dabei immer ein Hinweis.")}.get(
+        stufe, tr("Vorher wirst du gefragt, und ohne dein Ja passiert nichts. Oben steht dabei immer ein Hinweis, und mit „Beenden“ ist sofort Schluss."))
+
+
+def _anruf(stufe):
+    """Was gilt, wenn hier jemand anruft"""
+    return {"klein": tr("Dann geht ein großes Fenster auf, und du siehst und hörst, wer anruft."),
+            "teenie": tr("Dann klingelt es im ganzen Bildschirm. Zweimal am Tag kannst du ablehnen, beim dritten Mal geht der Anruf trotzdem auf.")}.get(
+        stufe, tr("Dann klingelt es im ganzen Bildschirm, und du entscheidest, ob du annimmst.")) + " " + \
+        tr("Deine Kamera und dein Mikrofon gehen immer erst an, wenn du auf „Annehmen“ klickst, und mit dem Ende des Anrufs wieder aus.")
+
+
+def fuer_kinder(stufe=""):
+    """stufe: aus kind.steuerregel, damit hier genau die Regel steht, die gilt."""
     return (
         ("help-about-symbolic", tr("Was ist das hier?"), tr("Hier siehst du, wie lange du heute noch an den Computer darfst. Der Ring wird kleiner, je mehr Zeit vorbei ist. "
                                                             "Grün heißt: noch viel Zeit. Gelb: bald ist Schluss. Rot: jetzt speichern!"), None),
@@ -32,22 +48,21 @@ def fuer_kinder():
                                                                                  "Danach meldet dich der Computer ab. Morgen hast du wieder neue Zeit."), None),
         ("screen-shared-symbolic", tr("Schaut mir jemand zu?"), tr("Nur wenn du oben rechts dieses orange Zeichen siehst. Dann schaut jemand kurz auf deinen Bildschirm, zum Beispiel um dir zu helfen. "
                                                                    "Klickst du darauf, ist der Blick vorbei."), orange),
-        ("input-mouse-symbolic", tr("Die Maus bewegt sich von allein"), tr("Dann hilft dir gerade jemand aus deiner Familie von einem anderen Computer aus. Oben steht dabei ein Hinweis. "
-                                                                           "Klickst du dort auf „Beenden“, hört es sofort auf."), None),
-        ("call-start-symbolic", tr("Wie rufe ich meine Eltern an?"), tr("Klick auf „Eltern anrufen“. Dann klingelt es auf ihrem Computer. Wenn sie annehmen, könnt ihr euch sehen und hören. "
-                                                                        "Rufen sie dich an, entscheidest du: Erst wenn du auf „Annehmen“ klickst, gehen Kamera und Mikrofon an."), None),
+        ("input-mouse-symbolic", tr("Die Maus bewegt sich von allein"), tr("Dann hilft dir gerade jemand aus deiner Familie von einem anderen Computer aus.") + " " + _steuern(stufe), None),
+        ("call-start-symbolic", tr("Wie rufe ich meine Eltern an?"), tr("Klick auf „Eltern anrufen“. Dann klingelt es auf ihrem Computer. Wenn sie annehmen, könnt ihr euch sehen und hören."), None),
+        ("call-incoming-symbolic", tr("Was passiert, wenn mich jemand anruft?"), _anruf(stufe), None),
         ("system-software-install-symbolic", tr("Ich möchte ein neues Programm"), tr("Frag deine Eltern. Sie können es von ihrem Computer aus für dich installieren, du musst nichts tun."), None),
         ("dialog-question-symbolic", tr("Etwas klappt nicht"), tr("Du kannst hier nichts kaputt machen. Hol deine Eltern oder starte den Computer einmal neu."), None))
 
 
-def fuer_grosse():
+def fuer_grosse(stufe=""):
     return (
         ("help-about-symbolic", tr("Was heißt das?"), tr("Jemand aus der Familie hält diesen PC von seinem eigenen aus in Ordnung: Updates, Programme, Aufräumen und auf Wunsch die Bildschirmzeit eines Kindes. "
                                                          "Du musst dafür nichts tun und kannst den PC benutzen wie immer."), None),
         ("screen-shared-symbolic", tr("Schaut mir jemand zu?"), tr("Nur wenn oben rechts dieses orange Zeichen steht. Dann ist dein Bildschirm auf dem anderen PC zu sehen, zum Beispiel wenn du Hilfe brauchst. "
                                                                    "Ein Klick darauf beendet das sofort."), orange),
-        ("input-mouse-symbolic", tr("Kann jemand meinen PC steuern?"), tr("Ja, um dir zu helfen. Solange das so ist, steht oben ein Hinweis, und mit „Beenden“ ist dort sofort Schluss."), None),
-        ("call-start-symbolic", tr("Was passiert bei einem Videoanruf?"), tr("Es klingelt, und du entscheidest. Kamera und Mikrofon gehen erst an, wenn du auf „Annehmen“ klickst, und mit dem Auflegen wieder aus."), None),
+        ("input-mouse-symbolic", tr("Kann jemand meinen PC steuern?"), tr("Ja, jemand aus deiner Familie, zum Beispiel um dir zu helfen.") + " " + _steuern(stufe), None),
+        ("call-start-symbolic", tr("Was passiert bei einem Videoanruf?"), _anruf(stufe), None),
         ("alarm-symbolic", tr("Für wen gilt die Bildschirmzeit?"), tr("Nur für das Konto des Kindes. Dein eigenes Konto hat keine Zeitgrenze. Meldet sich das Kind an, sieht es hier seine Restzeit."), None),
         ("software-update-available-symbolic", tr("Updates und neue Programme"), tr("Die kommen vom anderen PC aus. Selbst installieren kannst du trotzdem, mit dem Passwort eines Administrators."), None),
         ("channel-secure-symbolic", tr("Was hat sich auf diesem PC geändert?"), tr("Der Fernzugang (SSH) ist an, und es gibt ein eigenes Konto namens „familytux“. Es steht nicht im Anmeldebildschirm und hat kein Passwort, "
@@ -93,6 +108,7 @@ class Betreutfenster(Adw.ApplicationWindow):
 
     def zeigen(self):
         e = None if self.demo or betreut() else eingeladen()
+        regel = {} if self.demo else steuerregel()      # mit Konto gilt sie nur für das Kind, hier sitzt dann jemand anderes
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=6, margin_bottom=24, margin_start=18, margin_end=18)
         box.append(Gtk.Image(icon_name="bid.mordulab.FamilyTux", pixel_size=96))
         if e:
@@ -106,7 +122,7 @@ class Betreutfenster(Adw.ApplicationWindow):
         if e or not self.demo and not betreut():
             k = pille(tr("Koppeln …") if e else tr("Diesen PC betreuen lassen"), lambda: self._koppeln(e))
             box.append(k)
-        box.append(erklaerungen(tr("Gut zu wissen"), fuer_grosse()))
+        box.append(erklaerungen(tr("Gut zu wissen"), fuer_grosse("" if regel.get("konto") else regel.get("stufe", ""))))
         if self.verwaltung:
             k = Gtk.Button(label=tr("Von hier aus andere PCs betreuen …"), css_classes=["flat"], halign=Gtk.Align.CENTER)
             k.connect("clicked", lambda _k: self.verwaltung(self))

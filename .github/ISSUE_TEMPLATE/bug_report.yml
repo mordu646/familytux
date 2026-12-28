@@ -24,7 +24,7 @@ body:
     id: version
     attributes:
       label: "Version"
-      description: "Terminal: ~/.local/bin/familytux --version"
+      description: "Terminal: familytux --version (or/oder ~/.local/bin/familytux --version)"
     validations:
       required: true
   - type: input

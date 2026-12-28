@@ -19,6 +19,8 @@ FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmze
 
 ## Installation
 
+> **Zum ersten Mal dabei?** Die [Anleitung für den Einstieg](docs/anleitung.de.md) führt dich mit Bildern Schritt für Schritt durch alles, ganz ohne Vorkenntnisse.
+
 Für Linux mit GTK 4 und Libadwaita ab 1.8. Unter Fedora:
 
 ```bash
@@ -41,17 +43,17 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 
 - **Koppeln ohne Terminal:** mit einer Installationsdatei für den anderen PC oder mit einem kurzen Code
 - **Übersicht:** CPU, RAM, Speicher und Netz aller PCs, filterbar nach Gruppen
-- **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert
+- **Updates:** dnf, apt und Flatpak, mit Vorschau, was sich ändert. Suchen, Installieren und Aufräumen lassen sich einreihen und starten von selbst
 - **Software:** der Store des PCs mit Symbolen, Bereichen, Altersangaben und Suche, aus Paketquellen und Flatpak
 - **Aufräumen und Neustart:** sagt, wer gerade am Bildschirm sitzt, und warnt, wenn einem neuen Kernel der WLAN-Treiber fehlt
 - **Ein ruhiges Fenster am anderen PC:** klein und hell, mit Erklärungen statt der ganzen App
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, Verlängern per PIN, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
-- **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen
-- **Videoanruf:** in beide Richtungen, direkt zwischen den PCs. Kamera und Mikrofon gehen erst an, wenn jemand annimmt
+- **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen. Ob man das Steuern dort ablehnen kann, richtet sich nach einer Altersstufe
+- **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Ordner verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive
 
-Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt.
+Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt. Auf echten Geräten erprobt ist bisher nur Fedora Workstation 45 mit GNOME, mehr dazu unter [Grenzen je nach Zielsystem](docs/anleitung.de.md#grenzen-je-nach-zielsystem).
 
 ![Der Store eines PCs](docs/screenshots/de/software.png)
 
@@ -62,6 +64,8 @@ Am einfachsten geht es mit einer Installationsdatei für genau einen PC. Der PC,
 1. In FamilyTux auf **+** klicken, dann auf **Neuen PC einladen …**, und die Installationsdatei speichern, zum Beispiel auf einem USB-Stick
 2. Auf dem anderen PC per Doppelklick installieren, FamilyTux öffnen und auf **Koppeln** klicken
 3. Beide PCs zeigen eine Zahl. Ist es dieselbe, bestätige sie auf deinem
+
+![Einen PC einladen: Name eingeben, Datei speichern und die nächsten Schritte](docs/screenshots/de/invite.png)
 
 Die Datei gilt sieben Tage und nur einmal, ein Geheimnis steht nicht darin. FamilyTux muss dabei auf beiden PCs offen sein.
 
@@ -102,13 +106,13 @@ Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knop
 
 Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, solange das Fenster offen ist. FamilyTux benutzt dafür die Bildschirmfreigabe von GNOME: Oben rechts leuchtet am anderen PC das orange Zeichen, und ein Klick darauf beendet den Blick. Was dort läuft, steht in [`blick_helfer.py`](familytux/blick_helfer.py). Der andere PC braucht GNOME, Fedora Workstation bringt alles Nötige mit.
 
-Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Am anderen PC steht dann ein Hinweis, und **Beenden** stoppt es dort sofort.
+Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichten wählst du, wer den anderen PC benutzt, und das entscheidet, ob man dort ablehnen kann: unter 12 nicht, von 12 bis 17 zweimal am Tag und beim dritten Mal geht es trotzdem, ab 18 gilt ein Nein. Am anderen PC steht in einfachen Worten, welche Regel gilt, und die Stufe änderst du später im Reiter **Zeit** oder mit dem Knopf in diesem Fenster. Hinweis: Das orange Zeichen von GNOME lässt die andere Seite immer beenden, du kannst aber einfach neu starten.
 
 ## Videoanruf
 
 ![Ein Videoanruf in der Demo](docs/screenshots/de/call.png)
 
-Auf der Seite eines PCs links auf den Hörer klicken. Dort klingelt es, und erst mit **Annehmen** gehen Kamera und Mikrofon auf beiden Seiten an. Auflegen können beide. Ein Kind ruft mit **Eltern anrufen** in seinem Fenster an, wenn die Bildschirmzeit eingerichtet ist. Bild und Ton laufen nur über die SSH-Verbindung. Der andere PC braucht dafür Fedora.
+Auf der Seite eines PCs links auf den Hörer klicken. Der Anruf erscheint am anderen PC im Vollbild und ist nicht zu übersehen. Er richtet sich nach derselben Altersstufe wie das Steuern: unter 12 geht er sofort auf, von 12 bis 17 kann man zweimal am Tag ablehnen, ab 18 gilt ein Nein. Kamera und Mikrofon am anderen PC gehen erst nach einem deutlichen **Annehmen** an und mit dem Auflegen wieder aus. Ein Kind ruft mit **Eltern anrufen** in seinem Fenster an, wenn die Bildschirmzeit eingerichtet ist. Bild und Ton laufen nur über die SSH-Verbindung. Der andere PC braucht dafür Fedora.
 
 ## Sicherheit
 
@@ -151,6 +155,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 
 ## Geplant
 
+- Namen, die zum Verhältnis passen, beim Einrichten gewählt, damit am anderen PC „Papa anrufen“ oder „Enkel anrufen“ steht
 - Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
 - Sicherungen der persönlichen Ordner, auswählbar in einer Baumansicht
 - Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)

@@ -3,6 +3,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk
 
 from .bausteine import text
 from .blick import Blick, anteil, taste
+from . import steuern
 from .i18n import merken, tr, wert
 
 
@@ -27,13 +28,6 @@ def oeffnen(fenster, b):
 KNOEPFE = {1: 0x110, 2: 0x112, 3: 0x111, 8: 0x113, 9: 0x114}      # wie der Kernel sie nennt
 
 
-def hinweis():
-    """Was am anderen PC steht, solange jemand steuert"""
-    return (tr("Dieser PC wird gerade ferngesteuert"),
-            tr("Jemand aus deiner Familie bewegt gerade Maus und Tastatur, zum Beispiel um dir zu helfen. Willst du das nicht, klick auf „Beenden“."),
-            tr("Beenden"))
-
-
 class Blickfenster(Adw.Window):
     def __init__(self, fenster, b):
         super().__init__(title=tr("Blick auf {}").format(b.server.name), default_width=1000, default_height=640, application=fenster.get_application())
@@ -41,6 +35,7 @@ class Blickfenster(Adw.Window):
         self.fenster, self.b, self.nummer, self.monitore = fenster, b, 0, 1
         self.blick, self.lauf, self.neu = None, 0, None
         self.steuern, self.unten, self.rad = False, {}, [0, 0]      # unten: was gerade gedrückt ist
+        self.lief = False       # das Steuern hatte wirklich begonnen
         self.bild = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, hexpand=True, vexpand=True, alternative_text=self.get_title())
         self.warten = Adw.StatusPage(title=tr("Verbinde …"), child=Adw.Spinner(height_request=32))
         nochmal = Gtk.Button(label=tr("Noch einmal"), css_classes=["pill", "suggested-action"], halign=Gtk.Align.CENTER)
@@ -63,8 +58,11 @@ class Blickfenster(Adw.Window):
         kopf.pack_start(self.steuerknopf)
         kopf.pack_start(self.suche)
         anrufen = Gtk.Button(icon_name="call-start-symbolic", tooltip_text=tr("Videoanruf starten"))
-        anrufen.connect("clicked", lambda _k: fenster.anrufen(b))
+        anrufen.connect("clicked", lambda _k: fenster.anrufen(b, self))
         kopf.pack_end(anrufen)
+        wer = Gtk.Button(icon_name="system-users-symbolic", tooltip_text=tr("Wer sitzt an diesem PC?"))
+        wer.connect("clicked", lambda _k: fenster.stufe_waehlen(b, self))
+        kopf.pack_end(wer)
         kopf.pack_end(self.gross)
         kopf.pack_end(self.wechseln)
         self.ansicht = Adw.ToolbarView(content=self.stapel)
@@ -146,21 +144,8 @@ class Blickfenster(Adw.Window):
         if self.steuern:
             self.steuern = False
             self.starten()
-        elif wert("steuern_erklaert"):
-            an()
         else:
-            def ja():
-                if not self.fenster.ssh.demo:
-                    merken(steuern_erklaert=True)
-                an()
-            d = Adw.AlertDialog(heading=tr("Maus und Tastatur übernehmen?"), body=tr(
-                "Was du in diesem Fenster klickst und tippst, passiert dann auf „{}“. Dort steht ein Hinweis, dass der PC ferngesteuert wird. "
-                "Mit „Beenden“ kann man das dort jederzeit stoppen.\n\nSag am besten kurz Bescheid, bevor du übernimmst.").format(self.b.server.name))
-            d.add_response("nein", tr("Abbrechen"))
-            d.add_response("ja", tr("Steuern"))
-            d.set_response_appearance("ja", Adw.ResponseAppearance.SUGGESTED)
-            d.connect("response", lambda _d, r: ja() if r == "ja" else None)
-            d.present(self)
+            self.fenster.mit_stufe(self.b, self, an, tr("Steuern"))
 
     def _anzeigen(self):
         """Ob gerade gesteuert wird, muss man auf den ersten Blick sehen."""
@@ -174,13 +159,19 @@ class Blickfenster(Adw.Window):
 
     def _stoppen(self):
         self.unten.clear()
+        if self.lief and self.blick:        # von hier aus beendet, dort hatte niemand etwas dagegen
+            self.fenster.steuerregeln.zugelassen(self.b.server, "steuern")
+        self.lief = False
         self.lauf += 1          # was der alte Blick jetzt noch meldet, zählt nicht mehr
         if self.blick:
             self.blick.beenden()
             self.blick = None
 
-    def starten(self):
+    def starten(self, weiter=False):
+        """weiter: Das Steuern läuft schon, nur der Bildschirm wechselt."""
         self._stoppen()
+        self.warten.set_title(tr("Verbinde …"))
+        self.warten.set_description(None)
         self._anzeigen()
         self.steuerknopf.set_visible(False)
         self.suche.set_visible(False)
@@ -201,9 +192,19 @@ class Blickfenster(Adw.Window):
             if schon is None:
                 in_gtk(self._zeigen)(None)
         self.neu = None
-        self.blick = Blick(self.fenster.ssh, self.b.server, self.nummer, in_gtk(self._kopf), bild, in_gtk(self._ende), hinweis() if self.steuern else ())
+        self.blick = Blick(self.fenster.ssh, self.b.server, self.nummer, in_gtk(self._kopf), bild, in_gtk(self._ende), self._regel(weiter) if self.steuern else "", in_gtk(self._gefragt))
+
+    def _regel(self, weiter):
+        r, plan = self.fenster.steuerregeln, self.fenster.zeiten.plan(self.b.server)
+        return steuern.regel(r.stufe(self.b.server), r.nein(self.b.server, "steuern"), plan.konto if plan else "", weiter)
+
+    def _gefragt(self, sekunden):
+        if sekunden:
+            self.warten.set_title(tr("Am anderen PC wird gefragt …"))
+            self.warten.set_description(tr("Dort steht jetzt, dass du steuern möchtest. Eine Antwort kommt in höchstens {} Sekunden.").format(sekunden))
 
     def _kopf(self, k):
+        self.lief = self.steuern
         self.monitore, self.nummer = k.get("monitore", 1), k.get("nummer", 0)
         self.wechseln.set_visible(self.monitore > 1)
 
@@ -217,6 +218,11 @@ class Blickfenster(Adw.Window):
             self.suche.set_visible(self.steuern)
 
     def _ende(self, t):
+        if self.steuern and self.blick and self.blick.nein:
+            r = self.fenster.steuerregeln
+            r.abgelehnt(self.b.server, "steuern")
+            t += r.danach(self.b.server, "steuern")
+        self.lief = False
         self.blick, self.steuern = None, False      # Ein neuer Versuch schaut wieder nur zu.
         self._anzeigen()
         self.steuerknopf.set_visible(False)
@@ -230,7 +236,7 @@ class Blickfenster(Adw.Window):
 
     def _naechster(self):
         self.nummer = (self.nummer + 1) % self.monitore
-        self.starten()
+        self.starten(self.steuern)
 
     def _vollbild(self):
         an = not self.is_fullscreen()
