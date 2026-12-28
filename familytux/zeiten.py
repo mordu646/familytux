@@ -90,6 +90,12 @@ def budget(z, tag):
     return max(erlaubt(z, tag) - z.zeiten.get(tag, 0), 0)
 
 
+def mehr(z, tag, sekunden):
+    """Das Extra für diesen Tag, wenn noch so viel dazukommt. Was das Kind schon überzogen hat, geht nicht davon ab: Nach dem Ende
+    zählt die Zeit weiter, bis es abgemeldet ist, und 15 Minuten sollen 15 Minuten sein."""
+    return z.bonus | {tag: z.bonus.get(tag, 0) + max(z.zeiten.get(tag, 0) - erlaubt(z, tag), 0) + sekunden}
+
+
 def pin_gut(pin):
     return re.fullmatch(r"[0-9]{4,8}", pin) is not None
 
@@ -233,8 +239,18 @@ class Zeiten:
         dazu = max(minuten * 60, -budget(z, heute)) if minuten < 0 else minuten * 60
         if not dazu:
             return self.lage(server)
-        neu = z.bonus | {heute: z.bonus.get(heute, 0) + dazu}
-        return self.aendern(server, bonus=neu, **({"gesperrt": ""} if minuten > 0 else {}))
+        if minuten < 0:
+            return self.aendern(server, bonus=z.bonus | {heute: z.bonus.get(heute, 0) + dazu})
+        self._nachsehen(server, z, heute)
+        return self.aendern(server, bonus=mehr(z, heute, dazu), gesperrt="")
+
+    def _nachsehen(self, server, z, heute):
+        """Kurz vor und nach dem Ende zählt jede Sekunde. Vor dem Verlängern den neuesten Stand holen."""
+        if budget(z, heute) < 300:
+            try:
+                self.abgleichen(server)
+            except Fehler:
+                pass                # Dann gilt, was zuletzt bekannt war, und die Änderung kommt nach.
 
     def sperren(self, server, ja):
         return self.aendern(server, gesperrt=tag(datetime.now()) if ja else "")
@@ -261,11 +277,13 @@ class Zeiten:
         """Die Frage des Kindes nach mehr Zeit"""
         with self._schloss:
             z, heute = self.plan(server), tag(datetime.now())
+            if ja and z.frage:
+                self._nachsehen(server, z, heute)
             f, z.frage = z.frage, {}
             if not f:
                 return None         # schon beantwortet, zum Beispiel über die Benachrichtigung
             z.antwort = {"at": f["at"], "granted": ja}
-            return self.aendern(server, **({"gesperrt": "", "bonus": z.bonus | {heute: z.bonus.get(heute, 0) + f["minutes"] * 60}} if ja else {}))
+            return self.aendern(server, **({"gesperrt": "", "bonus": mehr(z, heute, f["minutes"] * 60)} if ja else {}))
 
     def abgleichen(self, server):
         with self._schloss:         # einer nach dem anderen, sonst überholen sich zwei Nummern

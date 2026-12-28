@@ -1,11 +1,12 @@
 import os
 import struct
 import subprocess
+import sys
 import threading
 import time
 import unittest
 
-from familytux import anruf, skripte
+from familytux import anruf, geraete, skripte
 from familytux.gegenstelle import umgebung
 
 
@@ -73,6 +74,68 @@ class Leitung(unittest.TestCase):
         e.l.senden(anruf.BILD, b"\1ganz")
         e.l.senden(anruf.BILD, b"\0neu")
         self.assertEqual(len(e.l.post), 2)
+
+
+def prozess(text):
+    return [sys.executable, "-c", "import os, sys, time\nsys.path.insert(0, '.')\nfrom familytux.geraete import *\n" + text]
+
+
+class Geraete(unittest.TestCase):
+    """Was immer Kamera und Mikrofon anstellen, das Fenster darf nie warten."""
+    def lauf(self, text, geduld=.6, **mehr):
+        alt, anruf.GEDULD = anruf.GEDULD, geduld
+        self.addCleanup(setattr, anruf, "GEDULD", alt)
+        da, zu, fertig = [], [], threading.Event()
+        g = anruf.Geraet("film", 0, lambda *x: da.append(x), lambda c: (zu.append(c), fertig.set()), befehl=prozess(text), **mehr)
+        self.addCleanup(g.stopp)
+        return g, da, zu, fertig
+
+    def test_klemmt(self):
+        g, _da, zu, fertig = self.lauf("time.sleep(60)")
+        von = time.monotonic()
+        for _ in range(300):
+            g.senden(geraete.BILD, bytes(50_000))       # niemand liest das
+        self.assertLess(time.monotonic() - von, .5)
+        self.assertTrue(fertig.wait(8))
+        self.assertFalse(g.lief)
+        self.assertEqual(len(zu), 1)
+
+    def test_bleibt_stehen(self):
+        g, da, _zu, fertig = self.lauf("raus(BILD, b'eins'); time.sleep(60)", geduld=1.5, stetig=True)
+        self.assertTrue(fertig.wait(8))
+        self.assertEqual((da, g.lief), ([(geraete.BILD, b"eins")], True))
+
+    def test_auflegen_beendet_sofort(self):
+        g, _da, zu, fertig = self.lauf("time.sleep(60)", geduld=30)
+        g.stopp()
+        g.p.wait(5)
+        self.assertFalse(fertig.wait(.3))       # Selbst beendet, da gibt es nichts zu melden.
+        self.assertEqual(zu, [])
+
+    def test_ohne_gegenseite_endet_der_prozess(self):
+        g, _da, _zu, _fertig = self.lauf("threading.Thread(target=lesen, args=(print,)).start(); time.sleep(60)", geduld=30)
+        g.p.stdin.close()
+        self.assertEqual(g.p.wait(5), 0)
+
+    def test_wege_zur_kamera(self):
+        class G:
+            def __init__(self, caps, **e):
+                self.caps, self.e = caps, e
+
+            def get_caps(self):
+                return self
+
+            def to_string(self):
+                return self.caps
+
+            def get_properties(self):
+                return self
+
+            def get_string(self, name):
+                return self.e.get(name.rsplit(".", 1)[1])
+        a, b = G("video/x-raw, format=YUY2; image/jpeg", path="/dev/video0"), G("image/jpeg")
+        self.assertEqual(geraete.kamerawege([a, b]), [(a, "video/x-raw"), (a, "image/jpeg"), (b, "image/jpeg"),
+                                                      ("/dev/video0", "video/x-raw"), ("/dev/video0", "image/jpeg")])
 
 
 class Skript(unittest.TestCase):

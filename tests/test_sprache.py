@@ -63,6 +63,6 @@ class Zusammenspiel(unittest.TestCase):
                 elif isinstance(n, ast.ImportFrom) and n.level == 1:
                     module |= {a.name for a in n.names if a.name in baeume}
             for n in ast.walk(baum):
-                if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in module and n.attr not in kennt[n.value.id]:
+                if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in module and n.attr not in kennt[n.value.id] | {"__file__"}:
                     fehlt.append((m, n.value.id, n.attr))
         self.assertEqual(fehlt, [])

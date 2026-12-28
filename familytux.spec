@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.12.0
+Version:        0.13.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -114,6 +114,11 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.13.0-1
+- Video calls work with real cameras and can no longer freeze the window
+- Hide Flatpak updates that are already installed
+- Extra time is no longer reduced by the time a child has gone over
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.12.0-1
 - PCs that are looked after get a small program of their own, FamilyTux keeps it up to date from here
 - Unpairing removes everything FamilyTux brought to the other PC and says what stayed

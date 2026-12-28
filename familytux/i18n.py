@@ -423,6 +423,8 @@ EN = {
     "{} Tag, {} Std.": "{} day, {} h", "{} Tage, {} Std.": "{} days, {} h", "{} Std., {} Min.": "{} h, {} min", "{} Min.": "{} min",
     # Blick auf den Bildschirm
     "Gerade ist an diesem PC niemand angemeldet.": "Nobody is logged in to this PC right now.",
+    "Gerade ist an diesem PC niemand angemeldet. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter.":
+        "Nobody is logged in to this PC right now. GNOME does not share the login screen or the lock screen.",
     "Auf diesem PC geht der Blick nicht. Er braucht GNOME, wie in Fedora Workstation.": "Viewing does not work on this PC. It needs GNOME, as in Fedora Workstation.",
     "Auf dem PC fehlen Pakete. Fedora: pipewire-gstreamer und gstreamer1-plugins-good. Debian und Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good und gir1.2-gstreamer-1.0.": "The PC lacks packages. Fedora: pipewire-gstreamer and gstreamer1-plugins-good. Debian and Ubuntu: gstreamer1.0-pipewire, gstreamer1.0-plugins-good and gir1.2-gstreamer-1.0.",
     "Der Blick hat nicht geklappt.": "Viewing did not work.",
@@ -540,7 +542,7 @@ EN = {
     "−15 Min.": "−15 min",
     "Minuten am Tag": "Minutes per day",
     "Bildschirmzeit entfernen?": "Remove screen time?",
-    "Alle Sperren werden aufgehoben, und der Dienst löscht sich vom PC. Die gezählten Zeiten sind dann weg.": "All locks are lifted and the service deletes itself from the PC. The counted times are gone then.",
+    "Alle Sperren werden aufgehoben, und der Dienst löscht sich vom PC. Die gezählten Zeiten sind dann weg. Der PC bleibt gekoppelt.": "All locks are lifted and the service deletes itself from the PC. The counted times are gone then. The PC stays paired.",
     "Bildschirmzeit einrichten …": "Set up screen time …",
     "Regeln für jeden Tag": "Rules for every day",
     "Nur zu bestimmten Uhrzeiten": "Only at certain times",
@@ -556,6 +558,7 @@ EN = {
     "Not-Aus": "Emergency off",
     "Hebt alle Sperren auf, bis du ihn wieder ausschaltest. Am PC selbst geht das auch: im App-Menü unter „Hearthguard“.": "Lifts all locks until you turn it off again. It also works on the PC itself: look for “Hearthguard” in the app menu.",
     "Bildschirmzeit von diesem PC entfernen …": "Remove screen time from this PC …",
+    "Diesen PC ganz entkoppeln …": "Unpair this PC completely …",
     "Not-Aus ist an": "Emergency off is on",
     "Sperre aufheben": "Unlock",
     "Jetzt sperren": "Lock now",

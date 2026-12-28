@@ -1,6 +1,9 @@
 """dnf und Flatpak. Die Ausgaben stammen von dnf5 5.4 auf Fedora 45."""
+import os
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 from familytux import auswertung as a
 from familytux import skripte
@@ -104,6 +107,23 @@ class Skripte(unittest.TestCase):
         self.assertNotIn("geheim", skripte.mit_passwort(skripte.SYSTEM, "geheim"))
         s = skripte.mit_passwort("als_root() { printf %s \"$KL_PW\"; env | grep -c geheim; }\nals_root", "ge'heim $x")
         self.assertEqual(subprocess.run(["sh", "-s"], input=s, text=True, capture_output=True).stdout, "ge'heim $x0\n")
+
+
+class Flatpak(unittest.TestCase):
+    def test_was_schon_neu_ist_steht_nicht_da(self):
+        """Flatpak meldet Pakete aus Fedoras Quelle auch dann, wenn genau dieser Stand schon installiert ist."""
+        with tempfile.TemporaryDirectory() as o:
+            alt, neu = "runtime/org.gimp.Neu/x86_64/stable", "runtime/org.fedoraproject.Platform/x86_64/f45"
+            for ref, stand in ((alt, "aaaaaaaaaaaaaaaa"), (neu, "e10a582b8000ffff")):
+                os.makedirs(f"{o}/{ref}/active")
+                Path(o, ref, "active/deploy").write_bytes(b"\0alt-id\0" + stand.encode() + b"\0")
+            zeilen = f"{alt}\tbbbbbbbbbbbb\torg.gimp.Neu\tGimp\t\tstable\n{neu}\te10a582b8000\torg.fedoraproject.Platform\tFedora Platform\t\tf45\n"
+            Path(o, "liste").write_text(zeilen)
+            Path(o, "flatpak").write_text(f"#!/bin/sh\ncase $1 in list) echo fedora;; remotes) printf 'fedora\\tx\\n';; remote-ls) cat {o}/liste;; esac\n")
+            os.chmod(o + "/flatpak", 0o755)
+            text = skripte._FLATPAK_NEU.replace("/var/lib/flatpak", o).split("echo @@flatpak_eigene")[0]
+            r = subprocess.run(["sh", "-c", text], capture_output=True, text=True, env=os.environ | {"PATH": o + ":" + os.environ["PATH"]})
+        self.assertEqual(r.stdout, "org.gimp.Neu\tGimp\t\tstable\n")
 
 
 if __name__ == "__main__":

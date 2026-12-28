@@ -71,23 +71,29 @@ _FLATPAK_EIGENE_UPDATE = _FLATPAK_EIGENE.replace("TUN", _ALS_K.replace("ZEIT", "
 # Braucht root: Die Quelle "fedora", die Fedora mitbringt, darf ein Konto ohne Sitzung am Bildschirm sonst nicht abfragen.
 # Jede Quelle wird einzeln gefragt, denn Flatpak bricht bei der ersten, die klemmt, ganz ab. Gefragt werden nur die, aus denen
 # etwas installiert ist. Quellen ohne Adresse stammen von Programmen aus einer Datei, dort gibt es nichts zu holen.
+# Flatpak bis 1.18 nennt Pakete aus Fedoras Quelle immer wieder, auch wenn sie längst neu sind. Dann steht der angebotene Stand
+# schon in der Datei "deploy" des installierten.
 _FLATPAK_NEU = r"""
 unklar=$(mktemp); meldung=$(mktemp)
-neue() {    # --system oder --user, was vor jeder Zeile steht, wie es aufgerufen wird
-    art=$1; davor=$2; shift 2
+T=$(printf '\t')
+neue() {    # --system oder --user, was vor jeder Zeile steht, wo es installiert ist, wie es aufgerufen wird
+    art=$1; davor=$2; ort=$3; shift 3
     da=$(timeout 60 "$@" flatpak list $art --columns=origin </dev/null 2>/dev/null | sort -u)
     for q in $(timeout 60 "$@" flatpak remotes $art --columns=name,url </dev/null 2>/dev/null | awk 'NF > 1 { print $1 }'); do
         echo "$da" | grep -qxF "$q" || continue
-        if zeilen=$(timeout 60 "$@" flatpak remote-ls --updates $art --columns=application,name,version,branch "$q" </dev/null 2>"$meldung"); then
-            [ -z "$zeilen" ] || echo "$zeilen" | sed "s/^/$davor/"
+        if zeilen=$(timeout 60 "$@" flatpak remote-ls --updates $art --columns=ref,commit,application,name,version,branch "$q" </dev/null 2>"$meldung"); then
+            [ -z "$zeilen" ] || echo "$zeilen" | while IFS= read -r z; do
+                ref=${z%%"$T"*}; z=${z#*"$T"}; stand=${z%%"$T"*}
+                [ -n "$stand" ] && grep -qaF -- "$stand" "$ort/$ref/active/deploy" 2>/dev/null || printf '%s%s\n' "$davor" "${z#*"$T"}"
+            done
         else echo "$q: $(grep . "$meldung" | tail -n 1)" >>"$unklar"; fi
     done
 }
-neue --system ""
+neue --system "" /var/lib/flatpak
 echo @@flatpak_eigene
 if [ "$(id -u)" = 0 ]; then
 """ + _FLATPAK_EIGENE.replace("exit $rc\n", "").replace(
-    "TUN", 'neue --user "$k\\t" runuser -u "$k" -- env -i PATH="$PATH" LC_ALL=C HOME="$h"') + r"""
+    "TUN", 'neue --user "$k$T" "$h/.local/share/flatpak" runuser -u "$k" -- env -i PATH="$PATH" LC_ALL=C HOME="$h"') + r"""
 fi
 [ ! -s "$unklar" ] || { echo @@flatpak_unklar; cat "$unklar"; }
 rm -f "$unklar" "$meldung"
@@ -317,6 +323,7 @@ fi
 if [ -e /etc/familytux/ssh-war-aus ]; then
     if systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" >/dev/null 2>&1; then echo "@@weg ssh"; else echo "@@offen ssh"; fi
 else echo "@@bleibt ssh"; fi
+rm -f /var/cache/dnf5daemon-server/@commandline-*/packages/*FamilyTux-*.rpm    # die Einladung, von GNOME Software aufgehoben
 rm -f /etc/familytux/ssh-war-aus /etc/familytux/firewall-war-zu /etc/familytux/einladung.json
 rmdir /etc/familytux 2>/dev/null
 rm -f /etc/sudoers.d/familytux-konto

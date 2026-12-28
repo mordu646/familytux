@@ -14,7 +14,7 @@ ZU_GROSS = 20 << 20
 def warum(kennung, grund=""):
     if kennung == "strom" and grund:
         return tr("Der Bildschirm ließ sich nicht übertragen. Diese Meldung hilft beim Suchen: {}").format(grund)
-    return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet."),
+    return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter."),
             "gnome": tr("Auf diesem PC geht der Blick nicht. Er braucht GNOME, wie in Fedora Workstation."),
             "beendet": tr("Der Blick wurde am PC beendet."),
             "pakete": tr("Auf dem PC fehlen Pakete. Fedora: pipewire-gstreamer und gstreamer1-plugins-good. "

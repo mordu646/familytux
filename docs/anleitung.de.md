@@ -98,14 +98,14 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 | Der andere PC wird nicht gefunden | Sind beide im selben Netz, und ist FamilyTux auf beiden offen? Ein Gäste-WLAN trennt Geräte voneinander. |
 | Das Kind hat keine Zeitgrenze | Ist es mit **seinem** Konto angemeldet? Hat das Konto Administratorrechte, gilt keine Regel. |
 | Nach einem Update von FamilyTux fehlt am anderen PC etwas Neues | Lass FamilyTux auf deinem PC ein paar Minuten offen, während der andere an ist. Es bringt ihn von selbst auf Stand, dort musst du nichts tun. |
-| Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
+| Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter. Updates, Neustart und Bildschirmzeit gehen trotzdem. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
 | Beim Anruf fehlt Bild oder Ton | Hat der PC eine Kamera und ein Mikrofon, die auch in anderen Programmen gehen? Bei manchen MacBooks fehlt Linux dafür der Treiber. Der Anruf geht dann trotzdem, nur ohne das fehlende Stück. |
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Wieder loswerden
 
-1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken, dann auf **Entkoppeln**. Der andere PC muss dafür an sein. FamilyTux räumt dort alles weg, was es mitgebracht hat: die Bildschirmzeit mit allen Sperren, sein Programm, sein Konto und seinen Schlüssel. War der Fernzugang (SSH) vorher aus, ist er danach wieder aus.
+1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken (oder im Reiter **Zeit** ganz unten auf **Diesen PC ganz entkoppeln …**), dann auf **Entkoppeln**. Der andere PC muss dafür an sein. FamilyTux räumt dort alles weg, was es mitgebracht hat: die Bildschirmzeit mit allen Sperren, sein Programm, sein Konto und seinen Schlüssel. War der Fernzugang (SSH) vorher aus, ist er danach wieder aus.
 2. Am Ende steht da, was entfernt wurde und was blieb. Das Konto und die Dateien des Kindes bleiben, außer du setzt vor dem Entkoppeln den Haken zum Löschen. Das lässt sich nicht rückgängig machen.
 3. Willst du FamilyTux ganz loswerden, danach auf deinem PC: `sudo dnf remove familytux`
 

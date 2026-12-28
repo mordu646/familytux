@@ -228,27 +228,22 @@ class Anruffenster(Adw.ApplicationWindow):
         self._ruhe()
         self.stapel.set_visible_child_name("gespraech")
         self.seit = time.monotonic()
-        try:
-            self.medien = self.Medien(self.leitung.senden, lambda *b: self._bild("fern", *b), lambda *b: self._bild("eigen", *b),
-                                      lambda: GLib.idle_add(lambda: self._geraete() and False))
-        except (ImportError, ValueError, GLib.Error):
-            self.beenden("auflegen")
-            self.ende.set_description(tr("Auf diesem PC fehlen Pakete für Bild und Ton: gstreamer1-plugins-good und gstreamer1-plugins-base."))
-            return
+        self.medien = self.Medien(self.leitung.senden, lambda *b: self._bild("fern", *b), lambda *b: self._bild("eigen", *b),
+                                  lambda: GLib.idle_add(lambda: self._geraete() and False))
         self.leitung.brauche_ganzes = self.medien.ganzes_bild
         self._geraete()
 
     def _kamera(self):
-        self.kamera.set_sensitive(False)
-        m = self.medien
-        an = not m.kamera_an
-        from .nebenbei import im_hintergrund
-        im_hintergrund(lambda: m.kamera(an), lambda *_: self.kamera.set_sensitive(True))
+        self.medien.kamera(not self.medien.kamera_an)
 
     def _geraete(self):
         """Zeigt, was hier gerade läuft, und sagt es der anderen Seite."""
         m = self.medien
         if not m or self.fertig:
+            return
+        if m.fehlt:
+            self.beenden("auflegen")
+            self.ende.set_description(tr("Auf diesem PC fehlen Pakete für Bild und Ton: gstreamer1-plugins-good und gstreamer1-plugins-base."))
             return
         mikro = m.mikro_da and m.mikro_an
         for bild, an in zip(self.laeuft_bilder, (m.kamera_an, mikro)):

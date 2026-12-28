@@ -112,7 +112,10 @@ class Zeitseite(Gtk.Stack):
         weg.connect("activated", lambda _z: self._entfernen())
         self.apps = Adw.ButtonRow(title=tr("Programme und Spiele fürs Kind …"))
         self.apps.connect("activated", lambda _z: anbieten(fenster, b, self.zeiten.plan(b.server).konto))
-        for z in (self.aus, self.apps, self.riegel, self.not_aus, self.neuer, weg):
+        ganz = Adw.ButtonRow(title=tr("Diesen PC ganz entkoppeln …"))
+        ganz.add_css_class("destructive-action")
+        ganz.connect("activated", lambda _z: fenster.entfernen(b))
+        for z in (self.aus, self.apps, self.riegel, self.not_aus, self.neuer, weg, ganz):
             g.add(z)
         box.append(g)
         self.add_named(Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=700), hscrollbar_policy=Gtk.PolicyType.NEVER), "da")
@@ -313,7 +316,7 @@ class Zeitseite(Gtk.Stack):
     def _entfernen(self):
         def ja():
             self._tun(lambda: self.zeiten.entfernen(self.b.server), danach=lambda: self.fenster.melden(tr("Die Bildschirmzeit ist von diesem PC entfernt.")))
-        self.fenster._fragen(tr("Bildschirmzeit entfernen?"), tr("Alle Sperren werden aufgehoben, und der Dienst löscht sich vom PC. Die gezählten Zeiten sind dann weg."),
+        self.fenster._fragen(tr("Bildschirmzeit entfernen?"), tr("Alle Sperren werden aufgehoben, und der Dienst löscht sich vom PC. Die gezählten Zeiten sind dann weg. Der PC bleibt gekoppelt."),
                              tr("Entfernen"), ja, True)
 
     def einrichten(self):

@@ -98,14 +98,14 @@ Click the PC in the overview. On the left there are three buttons for this:
 | The other PC is not found | Are both on the same network, with FamilyTux open on both? A guest Wi-Fi keeps devices apart. |
 | The child has no time limit | Is it logged in with **its own** account? No rule applies to an account with administrator rights. |
 | Something new is missing on the other PC after updating FamilyTux | Leave FamilyTux open on your PC for a few minutes while the other one is on. It updates it by itself, there is nothing to do there. |
-| No picture when viewing the screen | Somebody has to be logged in on the other PC. If the window shows a message, send it as an [issue](https://github.com/mordu646/familytux/issues). |
+| No picture when viewing the screen | Somebody has to be logged in on the other PC. GNOME does not share the login screen or the lock screen. Updates, restart and screen time work anyway. If the window shows a message, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | No picture or sound in a call | Does the PC have a camera and a microphone that work in other programs, too? For some MacBooks, Linux lacks the driver. The call works anyway, just without the missing part. |
 | Letters such as ü are missing while controlling | The other PC is set to a keyboard that does not have them. Choose yours there under Settings, Keyboard. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Getting rid of it
 
-1. On your PC, open the page of the other PC, click the trash can on the left, then **Unpair**. The other PC has to be on. FamilyTux removes everything it brought there: screen time with all its locks, its program, its account and its key. If remote access (SSH) was off before, it is off again.
+1. On your PC, open the page of the other PC, click the trash can on the left (or **Unpair this PC completely …** at the bottom of the **Time** tab), then **Unpair**. The other PC has to be on. FamilyTux removes everything it brought there: screen time with all its locks, its program, its account and its key. If remote access (SSH) was off before, it is off again.
 2. At the end you see what was removed and what stayed. The child's account and files stay, unless you tick the box to delete them before unpairing. That cannot be undone.
 3. To get rid of FamilyTux completely, then on your PC: `sudo dnf remove familytux`
 

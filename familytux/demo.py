@@ -121,6 +121,8 @@ while sys.stdin.buffer.read(1):
 
 class DemoMedien:
     """Zwei gemalte Gesichter. In der Demo bleiben die echte Kamera und das echte Mikrofon aus."""
+    fehlt = False
+
     def __init__(self, _senden, fern, eigen, geaendert):
         self.geaendert, self.kamera_da, self.mikro_da, self.kamera_an, self.mikro_an = geaendert, True, True, True, True
         fern(640, 480, self._gesicht((.95, .75, .45), (.35, .2, .1), (.55, .78, .9)))

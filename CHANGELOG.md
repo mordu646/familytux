@@ -2,6 +2,22 @@
 
 What changed for users, newest version first.
 
+## 0.13.0 – 2026-12-28
+
+Install this version on your own PC only.
+
+**Fixed**
+
+- Video calls had neither picture nor sound with real cameras, and FamilyTux stopped responding after a while. The camera is now found, and camera, microphone and speakers run outside the window: whatever a device does, the window keeps working. If one way to the camera fails, FamilyTux tries the next.
+- Flatpak packages from Fedora's own source stayed in the list of updates although they were installed. This is a bug in Flatpak that FamilyTux now works around.
+- 15 more minutes are 15 minutes, even if the child has already gone over the time.
+
+**Clearer**
+
+- The Time tab has a button to unpair the PC completely, next to the one that only removes screen time.
+- When nobody is logged in, the screen view says why: GNOME does not share the login screen or the lock screen.
+- Unpairing also deletes the copy of the invitation that GNOME Software keeps.
+
 ## 0.12.0 – 2026-12-28
 
 Install this version on your own PC only. It takes care of the others.

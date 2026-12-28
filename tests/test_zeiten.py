@@ -115,6 +115,18 @@ class Ablauf(unittest.TestCase):
         self.z.bonus(PC, 15)        # und danach zählt jede Minute wieder
         self.assertEqual(zeiten.budget(self.z.plan(PC), self.heute), 900)
 
+    def test_15_minuten_sind_15_minuten(self):
+        """Die Zeit ist um, das Kind ist aber noch zwei Minuten angemeldet."""
+        z = self.z.plan(PC)
+        z.zeiten[self.heute] = 3600
+        self.dienst.antwort = {"totals": {self.heute: 3600 + 120}}
+        self.z.bonus(PC, 15)
+        self.assertEqual(zeiten.budget(z, self.heute), 900)
+        self.dienst.antwort = {"totals": {self.heute: 3720 + 900 + 60}, "ask": {"at": "2026-12-28T14:00:00Z", "minutes": 15}}
+        self.z.abgleichen(PC)
+        self.z.antworten(PC, True)
+        self.assertEqual(zeiten.budget(z, self.heute), 900)
+
     def test_warten(self):
         self.dienst.antwort = {"rev": "a"}
         self.z.abgleichen(PC)

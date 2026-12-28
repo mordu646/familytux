@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.13.0" date="2026-12-28">
+      <description>
+        <p>Video calls work with real cameras and no longer freeze the window. Updates that are already installed disappear from the list, and extra time for a child is never cut short.</p>
+        <p xml:lang="de">Videoanrufe gehen mit echten Kameras und lassen das Fenster nicht mehr einfrieren. Schon installierte Updates verschwinden aus der Liste, und geschenkte Zeit kommt beim Kind voll an.</p>
+      </description>
+    </release>
     <release version="0.12.0" date="2026-12-28">
       <description>
         <p>Install FamilyTux on your own PC only. The other PCs get a small program of their own that FamilyTux keeps up to date, and unpairing removes everything again.</p>
