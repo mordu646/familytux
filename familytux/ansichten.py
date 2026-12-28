@@ -12,7 +12,8 @@ from .sicherung import ALT_NACH
 from .sicherungsseite import Sicherungsseite
 from .storeseite import Storeseite
 from .verbindung import Fehler
-from .waechter import TAKT_FERN, im_hintergrund
+from .nebenbei import im_hintergrund
+from .waechter import TAKT_FERN
 from . import blickfenster
 from .werkzeuge import knopf
 from .zeitseite import Zeitseite

@@ -42,3 +42,27 @@ class Import(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Zusammenspiel(unittest.TestCase):
+    """Die Fenster laufen in den Tests nicht mit. Ein Name, den es im anderen Modul nicht mehr gibt, soll trotzdem auffallen."""
+    def test_namen_aus_anderen_modulen_gibt_es(self):
+        ordner = Path(i18n.__file__).parent
+        baeume = {p.stem: ast.parse(p.read_text()) for p in ordner.glob("*.py")}
+        kennt = {}
+        for m, baum in baeume.items():
+            kennt[m] = {n.id for n in ast.walk(baum) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | \
+                {n.name for n in baum.body if isinstance(n, (ast.FunctionDef, ast.ClassDef))} | \
+                {a.asname or a.name for n in baum.body if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+        fehlt = []
+        for m, baum in baeume.items():
+            module = set()
+            for n in ast.walk(baum):
+                if isinstance(n, ast.ImportFrom) and n.level == 1 and n.module:
+                    fehlt += [(m, n.module, a.name) for a in n.names if a.name not in kennt[n.module]]
+                elif isinstance(n, ast.ImportFrom) and n.level == 1:
+                    module |= {a.name for a in n.names if a.name in baeume}
+            for n in ast.walk(baum):
+                if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in module and n.attr not in kennt[n.value.id]:
+                    fehlt.append((m, n.value.id, n.attr))
+        self.assertEqual(fehlt, [])
