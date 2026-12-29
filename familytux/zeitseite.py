@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from gi.repository import Adw, GLib, Gtk
 
-from . import sperrliste, sperrseite, steuern, zeiten
+from . import alarme, sperrliste, sperrseite, steuern, zeiten
 from .bausteine import leeren, text
 from .i18n import tr
 from .kinderappsdialog import anbieten
@@ -42,6 +42,13 @@ class Zeitseite(Gtk.Stack):
             w.set_valign(Gtk.Align.CENTER)
             self.frage.append(w)
         box.append(self.frage)
+        self.auffaellig = Adw.PreferencesGroup(title=tr("Aufgefallen"))
+        weg = Gtk.Button(label=tr("Gelesen"), css_classes=["flat"], valign=Gtk.Align.CENTER)
+        weg.connect("clicked", lambda _k: (self.zeiten.alarme_leeren(b.server), self.zeigen()))
+        self.auffaellig.set_header_suffix(weg)
+        self.alarmliste, self._alarme_da = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"]), None
+        self.auffaellig.add(self.alarmliste)
+        box.append(self.auffaellig)
         karte = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=["card", "karte"])
         self.rest = text("", "title-1", xalign=.5)
         self.lage = text("", "dim-label", xalign=.5, wrap=True, ellipsize=0, justify=Gtk.Justification.CENTER)
@@ -78,6 +85,10 @@ class Zeitseite(Gtk.Stack):
             z.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
             z.connect("activated", lambda _z, art=art: self._sperren_oeffnen(art))
             self.sperren.add(z)
+        self.alarme = Adw.SwitchRow(title=tr("Bescheid geben, wenn etwas auffällt"), subtitle_lines=0, subtitle=tr(
+            "Mehrmals Gesperrtes oder eine falsche PIN, ein VPN, Tor oder abgeschalteter Schutz. Das Kind sieht in seinem Fenster, dass es so ist. Nachrichten und Tasten liest FamilyTux nie."))
+        self.alarme.connect("notify::active", lambda *_: None if self.fuellt else self._tun(lambda an=self.alarme.get_active(): self.zeiten.aendern(b.server, alarme=an)))
+        self.sperren.add(self.alarme)
         self.sperrdialog = None
         box.append(self.sperren)
 
@@ -169,7 +180,7 @@ class Zeitseite(Gtk.Stack):
         self.weniger.set_sensitive(zeiten.budget(z, heute) > 0)
         m = tr("Das Konto {} hat Administratorrechte. Für Administratoren gilt keine Regel.").format(z.konto) if a.get("child_is_admin") else \
             tr("Noch nicht auf dem PC angekommen. FamilyTux schickt es, sobald er erreichbar ist.") if z.offen else self.fehler or self.b.zeitfehler or \
-            (tr("Webseiten lassen sich auf diesem PC gerade nicht sperren: {}").format(a["filter_error"]) if a.get("filter_error") and z.seiten_art else "")
+            (tr("Webseiten lassen sich auf diesem PC gerade nicht sperren: {}").format(a["filter_error"]) if a.get("filter_error") and (z.seiten_art or z.woerter) else "")
         self.meldung.set_label(m)
         self.meldung.set_visible(bool(m))
 
@@ -187,8 +198,10 @@ class Zeitseite(Gtk.Stack):
         for zeile, t in ((self.seiten, sperrseite.kurz_seiten(z)), (self.programme, sperrseite.kurz_programme(z))):
             zeile.set_visible(stufe != steuern.GROSS)
             zeile.set_subtitle(t if stufe else tr("Dafür fehlt noch, wie alt das Kind ist"))
+        self.alarme.set_visible(sperrliste.gilt(stufe))
         if self.sperrdialog:
             self.sperrdialog.zeigen()
+        self._alarme(z)
 
         self.fuellt = True
         self.wer.set_subtitle(kurz(self.fenster.steuerregeln, self.b.server))
@@ -200,6 +213,7 @@ class Zeitseite(Gtk.Stack):
                 zeile.set_selected(int(h) * 2 + (int(m) >= 30))
         self.riegel.set_active(z.abgeriegelt)
         self.not_aus.set_active(aus)
+        self.alarme.set_active(z.alarme)
         self.fuellt = False
         self.von.set_visible(self.grenze.get_active())
         self.bis.set_visible(self.grenze.get_active())
@@ -207,6 +221,18 @@ class Zeitseite(Gtk.Stack):
         self.aus_doch_nicht.set_visible(bool(z.aus_um))
         self.aus.set_subtitle(tr("Geplant um {}").format(datetime.fromisoformat(z.aus_um).strftime("%H:%M")) if z.aus_um else "")
         self._listen(z, a, jetzt)
+
+    def _alarme(self, z):
+        if z.auffaellig == self._alarme_da:
+            return
+        self._alarme_da = list(z.auffaellig)
+        leeren(self.alarmliste)
+        for a in self._alarme_da[:8]:
+            t, dazu = alarme.satz(a)
+            zeile = Adw.ActionRow(title=t, subtitle=f"{alarme.wann(a)} · {dazu}", use_markup=False, title_lines=0, subtitle_lines=0)
+            zeile.add_prefix(Gtk.Image(icon_name="dialog-warning-symbolic", css_classes=["warning"]))
+            self.alarmliste.append(zeile)
+        self.auffaellig.set_visible(bool(self._alarme_da))
 
     def _listen(self, z, a, jetzt):
         neu = (dict(z.spiele.get(zeiten.tag(jetzt), {})), a.get("game_app_id"), dict(z.zeiten), z.limit, dict(self.zeiten.namen))

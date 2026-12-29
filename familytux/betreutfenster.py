@@ -9,6 +9,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from .anruf import KLINGELN, Klingel
 from .bausteine import pille, text
+from .briefkasten import Briefkasten
 from .betreutdialog import Betreutdialog, Eingeladen, eingeladen
 from .i18n import tr
 from .kind import RUFEN, anrufen, anruftitel, bei, betreut, erwachsen, steuerregel
@@ -47,8 +48,9 @@ def _anruf(stufe):
         tr("Deine Kamera und dein Mikrofon gehen immer erst an, wenn du auf „Annehmen“ klickst, und mit dem Ende des Anrufs wieder aus.")
 
 
-def fuer_kinder(regel, gesperrt=False):
-    """regel: aus kind.steuerregel, damit hier genau steht, was gilt. gesperrt: Es gibt Webseiten oder Programme, die hier nicht offen sind."""
+def fuer_kinder(regel, gesperrt=False, gemeldet=False):
+    """regel: aus kind.steuerregel, damit hier genau steht, was gilt. gesperrt: Es gibt Webseiten oder Programme, die hier nicht offen sind.
+    gemeldet: Der Adminplatz bekommt Bescheid, wenn etwas auffällt, siehe alarme.py."""
     stufe, wer = regel.get("stufe", ""), bei(regel)
     return (
         ("help-about-symbolic", tr("Was ist das hier?"), tr("Hier siehst du, wie lange du heute noch an den Computer darfst. Der Ring wird kleiner, je mehr Zeit vorbei ist. "
@@ -66,6 +68,11 @@ def fuer_kinder(regel, gesperrt=False):
         *([("changes-prevent-symbolic", tr("Eine Seite oder ein Programm geht nicht auf"), tr(
             "Manches ist hier noch nicht für dich offen. Dann kommt oben eine Nachricht, und die Seite oder das Programm geht wieder zu. Du hast nichts falsch gemacht. "
             "Brauchst du es, frag bei {} nach. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Welche anderen Seiten du besuchst, meldet der Computer nicht.").format(wer), None)] if gesperrt else []),
+        *([("dialog-information-symbolic", tr("Was erfährt {}?").format(regel["name"]) if regel.get("name") else tr("Was erfahren meine Eltern?"), tr(
+            "Der Computer sagt Bescheid, wenn jemand etwas Gesperrtes immer wieder öffnet, mehrmals eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. "
+            "Bei Webseiten mit bestimmten Wörtern im Namen sagt er gleich Bescheid. Was du schreibst, was du tippst und was auf deinem Bildschirm steht, meldet er nicht."), None)] if gemeldet else []),
+        ("dialog-warning-symbolic", tr("Etwas macht mir Angst"), tr("Klick auf „Ich brauche Hilfe“. Bescheid sagen ist richtig, auch wenn du etwas Verbotenes angeklickt hast. "
+                                                                    "Geschickt wird nur, was du schreibst, kein Bild von deinem Bildschirm."), None),
         ("dialog-question-symbolic", tr("Etwas klappt nicht"), tr("Du kannst hier nichts kaputt machen. Sag {} Bescheid oder starte den Computer einmal neu.").format(wer), None))
 
 
@@ -213,6 +220,8 @@ class Betreutfenster(Anrufer, Adw.ApplicationWindow):
         if not e and erwachsen(regel) and klingel:
             self._anrufknopf()
             box.append(self.anruf)
+        if ja:
+            box.append(Briefkasten(self))
         box.append(erklaerungen(tr("Gut zu wissen"), fuer_grosse(regel)))
         if self.verwaltung:
             k = Gtk.Button(label=tr("Von hier aus andere PCs betreuen …"), css_classes=["flat"], halign=Gtk.Align.CENTER)

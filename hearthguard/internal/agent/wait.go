@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"time"
 
 	"github.com/Woitzi/hearthguard/internal/protocol"
@@ -19,8 +20,21 @@ func (a *Agent) revision() string {
 	if !a.logoutAt.IsZero() {
 		logout = a.logoutAt.Unix()
 	}
+	// What the parents should hear about at once: a keyword, or the third try.
+	var noticed []string
+	var trouble string
+	if a.Limits != nil {
+		var list []protocol.Blocked
+		list, trouble = a.Limits.Report()
+		for _, b := range list {
+			if b.Tries >= 3 || b.Word != "" && b.Tries > 0 {
+				noticed = append(noticed, b.Kind+b.Name)
+			}
+		}
+		slices.Sort(noticed)
+	}
 	b, _ := json.Marshal([]any{a.st.Configured, a.st.Rules, a.st.Bonus, a.st.BlockedDay, a.st.Pin, a.st.Filter, a.st.Ask,
-		a.st.Locked, a.st.ShutdownAt, a.active, a.childAdm, a.off(), logout, a.call})
+		a.st.Locked, a.st.ShutdownAt, a.active, a.childAdm, a.off(), logout, a.call, a.st.Watch, a.detours, noticed, trouble})
 	h := fnv.New64a()
 	h.Write(b)
 	return fmt.Sprintf("%016x", h.Sum64())

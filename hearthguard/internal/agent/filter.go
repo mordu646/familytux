@@ -46,6 +46,7 @@ const (
 	sameAgain    = 10 * time.Minute // tell the child about the same thing at the earliest
 	messageEvery = 20 * time.Second
 	keepBlocked  = 60
+	sameTry      = 20 * time.Second // a browser repeats a refused connection by itself
 )
 
 // limits is the real Limiter.
@@ -74,7 +75,7 @@ func NewLimits(name, stateDir string) Limiter {
 	uid, _ := strconv.ParseUint(u.Uid, 10, 32)
 	l := &limits{uid: uint32(uid), home: u.HomeDir, keep: filepath.Join(stateDir, "app-filter.json"), wake: make(chan struct{}, 1), told: map[string]time.Time{}}
 	l.sites = &sites{uid: l.uid, by: func() string { l.mu.Lock(); defer l.mu.Unlock(); return l.f.By },
-		blocked: func(host string, quiet bool) { l.refused("site", host, quiet) }}
+		blocked: func(host, word string, quiet bool) { l.refused("site", host, word, quiet) }}
 	go l.run()
 	return l
 }
@@ -109,7 +110,7 @@ func (l *limits) Apps() []protocol.App {
 }
 
 // refused notes something for the parents and tells the child, but not all the time.
-func (l *limits) refused(kind, name string, quiet bool) {
+func (l *limits) refused(kind, name, word string, quiet bool) {
 	now := time.Now()
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -119,6 +120,10 @@ func (l *limits) refused(kind, name string, quiet bool) {
 		l.blocked = slices.Delete(l.blocked, i, i+1)
 	}
 	b.Count++
+	b.Word = word
+	if !quiet && now.Sub(b.Last) >= sameTry {
+		b.Tries++
+	}
 	b.Last = now.Truncate(time.Second)
 	l.blocked = slices.Insert(l.blocked, 0, b)
 	l.blocked = l.blocked[:min(len(l.blocked), keepBlocked)]
@@ -150,7 +155,7 @@ func (l *limits) run() {
 			fresh := time.Since(checked) >= menuEvery
 			if first || !reflect.DeepEqual(f.Sites, done.Sites) || l.failed() {
 				l.report(l.sites.set(f.Sites))
-			} else if fresh && f.Sites.Mode != "" {
+			} else if fresh && f.Sites.On() {
 				l.report(l.sites.check())
 			}
 			if first || fresh || !reflect.DeepEqual(f.Apps, done.Apps) {
@@ -170,7 +175,7 @@ func (l *limits) run() {
 			if len(closed) > 0 && active {
 				wait = appEvery
 				for _, name := range closeApps("/proc", l.uid, closed, asked) {
-					l.refused("app", name, false)
+					l.refused("app", name, "", false)
 				}
 			}
 		}

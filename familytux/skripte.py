@@ -423,11 +423,43 @@ done
 """
 
 
-def datei(art, angaben):
-    """Startet datei_helfer.py als der Benutzer, der gerade am Bildschirm sitzt. Ein- und Ausgabe gehören dann der Datei."""
+def _als_konto(konto, aufruf):
+    """Führt aufruf als dieses Konto aus, auch wenn es gerade nicht angemeldet ist. Ist es angemeldet, kann es dabei Hinweise zeigen."""
+    return f"""wer={shlex.quote(konto)}; nr=$(id -u "$wer" 2>/dev/null); wo=$(getent passwd "$wer" | cut -d: -f6)
+if [ "${{nr:-0}}" -ge 1000 ] && [ -d "$wo" ]; then
+    mit_eingabe runuser -u "$wer" -- env HOME="$wo" XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus {aufruf}
+    exit $?
+fi
+"""
+
+
+def post_warten(bekannt):
+    """Endet, sobald an diesem PC andere Nachrichten warten als bekannt, spätestens nach einer knappen Minute, siehe post.py.
+    Hier werden nur Namen gelistet. Gelesen wird eine Nachricht danach als das Konto, dem sie gehört."""
+    return _ROOT + "als_root sh -c " + shlex.quote(r"""
+konten=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 { print $1 "\t" $6 }')
+i=0
+while :; do
+    da=$(printf '%s\n' "$konten" | while IFS='	' read -r k h; do
+        for f in "$h"/.local/state/familytux/post/[0-9]*/brief.json; do
+            n=${f%/brief.json}; n=${n##*/}
+            case "$n" in *[!0-9]*) continue;; esac
+            [ -f "$f" ] && [ ! -e "${f%/*}/antwort.json" ] && echo "$k/$n"
+        done
+    done | head -n 50)
+    [ "$da" != "$1" ] || [ $i -ge 25 ] && break
+    sleep 2; i=$((i + 1))
+done
+echo "@@post"
+printf '%s\n' "$da"
+""") + f" sh {shlex.quote(bekannt)}\n"
+
+
+def datei(art, angaben, konto=""):
+    """Startet datei_helfer.py als der Benutzer, der gerade am Bildschirm sitzt, oder als konto. Ein- und Ausgabe gehören dann der Datei."""
     helfer = Path(__file__).with_name("datei_helfer.py").read_text()
-    return _ROOT + _MIT_EINGABE + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(
-        "mit_eingabe", f'/usr/bin/python3 -I -c "$helfer" {shlex.quote(art)} {shlex.quote(angaben)}') + """echo '{"fehler": "niemand"}'
+    aufruf = f'/usr/bin/python3 -I -c "$helfer" {shlex.quote(art)} {shlex.quote(angaben)}'
+    return _ROOT + _MIT_EINGABE + f"{{\nhelfer={shlex.quote(helfer)}\n" + (_als_konto(konto, aufruf) if konto else _am_bildschirm("mit_eingabe", aufruf)) + """echo '{"fehler": "niemand"}'
 exit
 }
 """

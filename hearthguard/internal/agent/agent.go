@@ -26,7 +26,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.9.0-familytux.5"
+const Version = "0.9.0-familytux.6"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often
@@ -80,6 +80,7 @@ type State struct {
 	// Ask: last question for more time (see session.go)
 	Ask     *protocol.Ask    `json:"ask,omitempty"`
 	Filter  *protocol.Filter `json:"filter,omitempty"`  // see filter.go
+	Watch   bool             `json:"watch,omitempty"`   // see detour.go
 	Pin     PinState         `json:"pin,omitzero"`      // see pin.go
 	WasOff  bool             `json:"was_off,omitempty"` // emergency off at the last check
 	LastSeq int64            `json:"last_seq"`          // number of the last command applied
@@ -93,7 +94,8 @@ type Agent struct {
 	OffPath   string // emergency off ("" = next to StatePath)
 	Sys       System
 	Interval  time.Duration
-	Limits    Limiter // websites and programs, nil = not on this PC
+	Limits    Limiter                            // websites and programs, nil = not on this PC
+	Detours   func(uid uint32) []protocol.Detour // see detour.go, nil = nobody looks
 	Now       func() time.Time
 
 	mu          sync.Mutex
@@ -119,14 +121,15 @@ type Agent struct {
 	saved       []byte // state as last written
 	savedKey    []byte // … without pure counters
 	savedAt     time.Time
-	peerErr     string         // sync with the other PCs is failing (see RunPeers)
-	peerSince   time.Time      // since when the current key has been in use (this run)
-	load        loadMeter      // has its own lock: measures without a.mu (nvidia-smi can take a while)
-	flatpakScan atomic.Bool    // a Flatpak scan is running
-	flatpakWG   sync.WaitGroup // for tests: wait for the scan
-	rev         string         // see wait.go
-	changed     chan struct{}  // closed when rev changes
-	lockApplied *bool          // state of the polkit rule as last written
+	peerErr     string            // sync with the other PCs is failing (see RunPeers)
+	peerSince   time.Time         // since when the current key has been in use (this run)
+	load        loadMeter         // has its own lock: measures without a.mu (nvidia-smi can take a while)
+	flatpakScan atomic.Bool       // a Flatpak scan is running
+	flatpakWG   sync.WaitGroup    // for tests: wait for the scan
+	rev         string            // see wait.go
+	changed     chan struct{}     // closed when rev changes
+	detours     []protocol.Detour // see detour.go
+	lockApplied *bool             // state of the polkit rule as last written
 }
 
 func (a *Agent) Init() error {
@@ -265,6 +268,7 @@ func (a *Agent) Tick() {
 	a.enforce(now)
 	a.applyLockdown() // the emergency off or admin rights may have changed
 	a.applyFilter()
+	a.lookForDetours(now)
 	a.announce()
 	a.save(false)
 	if a.lockedDown() && a.active {
@@ -354,7 +358,7 @@ func (a *Agent) Handle(req protocol.Request) protocol.Status {
 	case req.Release || uninstall:
 		log.Printf("Removed by the main app – rules deleted.")
 		a.st.Configured, a.st.Rules, a.st.Bonus, a.st.BlockedDay = false, protocol.ChildRules{}, map[string]int{}, ""
-		a.st.Pin, a.st.Filter = PinState{}, nil
+		a.st.Pin, a.st.Filter, a.st.Watch, a.detours = PinState{}, nil, false, nil
 		a.st.Peers, a.st.ShutdownAt = map[string]map[string]int{}, nil
 		a.st.GroupKey, a.st.PeerHosts, a.st.PeerHeard = nil, map[string][]string{}, map[string]PeerAddr{}
 	case d != nil:
@@ -388,7 +392,7 @@ func (a *Agent) apply(d *protocol.Desired, now time.Time) {
 	a.st.Configured, a.st.Rules, a.st.BlockedDay = true, d.Rules, d.BlockedDay
 	a.st.Bonus = maps.Clone(d.Bonus)
 	a.setPin(d.Pin)
-	a.st.Filter = d.Filter
+	a.st.Filter, a.st.Watch = d.Filter, d.Watch
 	a.st.ensureMaps()
 	// Replace the device list; the highest total ever reported per device and day counts.
 	peers := map[string]map[string]int{}
@@ -436,7 +440,7 @@ func (a *Agent) status(now time.Time) protocol.Status {
 		Call:   a.openCall(now),
 		PinSet: a.st.Pin.Hash != nil, PinBonus: maps.Clone(a.st.Pin.Bonus), PinUntil: a.st.Pin.Until,
 		PinUsed: slices.Clone(a.st.Pin.Used), PinWrong: a.st.Pin.Wrong,
-		EmergencyOff: a.off(), Info: sysInfo("", up),
+		Detours: slices.Clone(a.detours), EmergencyOff: a.off(), Info: sysInfo("", up),
 	}
 }
 

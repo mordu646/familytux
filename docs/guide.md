@@ -107,6 +107,8 @@ This only exists for children **under 18** and only in their account. From 18 on
 
 <img src="screenshots/sites.png" width="380" alt="Websites: three choices, the list and what was blocked recently">
 
+**Keywords:** if such a word is in the **name** of a website, it stays closed and you are told right away. Type a word and press Enter, or click **Usual words for adult sites**. If it ever hits a harmless site, click **Allow** under **Recently blocked**. Only the name of the site is checked, not what is on it and not what somebody writes.
+
 **Programs:** switch off what the child should not open. It disappears from the child's app menu. If it is running, it closes at once, so say something first. With **New programs only after you allow them**, whatever is added later stays closed.
 
 <img src="screenshots/apps.png" width="380" alt="Programs, each with a switch">
@@ -119,15 +121,30 @@ You see **which blocked** site or program it was. FamilyTux does not see what el
 
 **How it can be bypassed:** the lists help in everyday life, but they are not a vault and do not replace talking to each other.
 
-- A VPN, the Tor Browser or a similar detour leads past the website list. Block such programs or use **New programs only after you allow them**, and leave **Lock down** on in step 4.
+- A VPN, the Tor Browser or a similar detour leads past the website list. Block such programs or use **New programs only after you allow them**, and leave **Lock down** on in step 4. If FamilyTux notices a VPN or Tor, it tells you. It can miss detours that are disguised or renamed.
 - A blocked program often exists as a website, too, such as Discord. Block both then.
 - If the child copies or renames a program, FamilyTux does not always recognize it. Games inside Steam can only be blocked together with Steam.
 - "Only those on the list" applies to browsers. Other programs, such as games, still reach the internet.
-- FamilyTux only knows your list. There is no ready-made collection of bad sites, and it does not check what is on an open site.
+- FamilyTux only knows your list and your keywords. Many bad sites have harmless names, and it does not check what is on an open site.
 - A site that hides its name can slip through.
 - Phones, tablets, consoles and other PCs are not covered.
 
 For encrypted sites, the browser itself only shows "connection was reset" or something similar. The explanation is in the message at the top of the screen.
+
+### When something stands out
+
+FamilyTux tells you when one of these happens on the child's PC:
+
+- the same blocked site or the same blocked program three times on one day, with a keyword already the first time
+- a wrong PIN three times in a row
+- a VPN is on, or the child uses Tor
+- somebody turns on the emergency off there, the child gets administrator rights, or the service no longer answers
+
+The same thing comes once a day at most. Everything is at the top of the **Time** tab under **Noticed** until you click **Read**. You can turn it off completely there with **Tell me when something stands out**.
+
+![The top of the Time tab says what was noticed](screenshots/noticed.png)
+
+**Stay relaxed.** A VPN can be for school, and an ad can lead to a blocked site, too. Ask first. FamilyTux reads no chats, no mails and no keys, and takes no pictures. The child can read what is reported in its window under **What do my parents get to know?**.
 
 ## 5. What the child sees
 
@@ -139,6 +156,23 @@ After logging in, a small bright window opens with the time left and answers to 
 - A warning appears five minutes and one minute before the end. With a PIN, two more minutes remain to type it.
 - When you look at the screen with the eye, an orange sign lights up there at the top right. Explain it to the child once.
 - **Call Dad** (or whatever you are called there) rings on your PC. FamilyTux has to be open there.
+- **I need help**, **Send a file …** and **Ask for a file …** send you a short message.
+
+### The "I need help" button
+
+Show it to the child once, calmly. It can click a sentence such as "Somebody writes me weird things", write something itself, or just click **Send**.
+
+<img src="screenshots/help.png" width="340" alt="I need help: sentences to click and room for own words">
+
+Only the text is sent, never a picture of the screen. That is on purpose: even a parent must not store or forward pictures that show children sexually.
+
+**When such a message arrives:**
+
+1. Stay calm, go there or call, and thank the child for telling you. No blame and no punishment, or it will say nothing next time.
+2. If a stranger wrote to the child, asked for photos or wants to meet: do not answer, do not delete anything, and go to the police. If there is danger, call the emergency number. Write down names, time and program.
+3. Many European countries have a free helpline for children at 116 111.
+
+If your FamilyTux is closed, the message waits until you open it. **The button is not meant for an emergency**, the telephone is faster then.
 
 ## 6. Helping and calling
 
@@ -163,6 +197,10 @@ If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for t
 **Sending and getting files:** drag a file from your PC into the window with the screen and drop it. Or click the button with the arrow at the top. It is then in the **Downloads** there. A whole folder cannot be sent as it is: right-click it first and choose **Compress**. The button next to it gets a file from there into your Downloads. The other PC shows a notice each time, and adults are asked first whether you may see their files.
 
 <img src="screenshots/files.png" width="420" alt="Getting a file: the folder on the other PC">
+
+**Files from the other PC:** it can also start there. **Send a file …** brings you the homework to print, for example, and **Ask for a file …** asks for the photos from the zoo. A bar appears at the bottom of your window. Click **Show**, then **Accept** or **Choose a file …**. The file is then in the Downloads. Only open what you expect. Adults find the buttons when they open FamilyTux there.
+
+![The messages from the other PC are at the bottom of the window](screenshots/mail.png)
 
 **Being called:** adults can call you, too. They open FamilyTux there and click **Call Grandson**, or whatever you are called there.
 
@@ -215,16 +253,17 @@ FamilyTux only backs up when you click. Best do it regularly, for example every 
 | A site does not open for the child although it should | **Time** tab, **Websites**: if it is listed under **Recently blocked**, click **Allow**. Then reload the page there. |
 | A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Time** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | **Personal folders** shows no account or "not loaded" | Is the other PC on? If it was added without pairing, FamilyTux lacks the right to read there. How to give it is in the help (F1) under “Permissions on the PCs”. |
+| A message from the other PC does not arrive | Is FamilyTux open on your PC, and is the other PC on? Then it takes a minute at most. It does not work for PCs added without pairing. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.17.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.18.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
 | Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control and video calls |
-| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files, names of your own on the call button, backups of personal folders |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files, names of your own on the call button, backups of personal folders, telling you when something stands out, keywords, the help button, messages and files from the other PC |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

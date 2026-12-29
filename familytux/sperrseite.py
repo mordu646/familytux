@@ -11,6 +11,11 @@ from .sperrliste import NICHT, NUR
 
 
 def kurz_seiten(z):
+    n = len(z.woerter)
+    return _kurz_seiten(z) + (" · " + (tr("{} Schlagwörter").format(n) if n != 1 else tr("ein Schlagwort")) if n else "")
+
+
+def _kurz_seiten(z):
     n = len(sperrliste.seiten(z))
     if z.seiten_art == NUR:
         return tr("Nur {} sind offen").format(n) if n != 1 else tr("Nur eine ist offen")
@@ -84,7 +89,7 @@ class Sperrdialog(Adw.Dialog):
 
 
 class Webseiten(Sperrdialog):
-    FELDER = ("seiten_art", "seiten_nicht", "seiten_nur")
+    FELDER = ("seiten_art", "seiten_nicht", "seiten_nur", "woerter", "woerter_aus")
 
     def __init__(self, seite):
         super().__init__(seite, tr("Webseiten"))
@@ -114,6 +119,21 @@ class Webseiten(Sperrdialog):
         for w in (eingabe, self.falsch, self.eintraege, self.vorschlaege):
             self.liste.add(w)
         blatt.add(self.liste)
+        self.woerter = Adw.PreferencesGroup(title=tr("Schlagwörter"), description=tr(
+            "Steht so ein Wort im Namen einer Webseite, bleibt sie zu, und du bekommst Bescheid. Geprüft wird nur der Name, nicht was auf der Seite steht und nicht was jemand schreibt."))
+        self.wort = Adw.EntryRow(title=tr("Schlagwort hinzufügen"), show_apply_button=True)
+        self.wort.connect("apply", lambda _z: self._wort_dazu(self.wort.get_text()))
+        self.wort.connect("changed", lambda _z: (self.wort.remove_css_class("error"), self.wortfalsch.set_visible(False)))
+        self.wortfalsch = text(tr("Nimm ein einzelnes Wort mit mindestens drei Buchstaben."), "error", "caption", wrap=True, ellipsize=0, margin_top=6, visible=False)
+        eingabe = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        eingabe.append(self.wort)
+        self.wortkasten = Adw.WrapBox(child_spacing=6, line_spacing=6, margin_top=12)
+        self.ueblich = Gtk.Button(label=tr("Übliche Wörter für Erwachsenenseiten"), css_classes=["pill", "vorschlag"], halign=Gtk.Align.START, margin_top=12)
+        self.ueblich.connect("clicked", lambda _k: self._woerter_setzen({*self.werte["woerter"], *sperrliste.WOERTER}))
+        self.ausnahmen = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], margin_top=12)
+        for w in (eingabe, self.wortfalsch, self.wortkasten, self.ueblich, self.ausnahmen):
+            self.woerter.add(w)
+        blatt.add(self.woerter)
         self.versuche = Adw.PreferencesGroup(title=tr("Zuletzt gesperrt"), description=tr(
             "Was dort zuletzt nicht aufging. Welche anderen Seiten jemand besucht, sieht FamilyTux nicht."))
         self.versuchliste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
@@ -137,6 +157,37 @@ class Webseiten(Sperrdialog):
         if s not in self.werte[self._feld]:
             self.aendern(**{self._feld: sorted([*self.werte[self._feld], s])})
         self._listen()
+
+    def _woerter_setzen(self, liste):
+        self.aendern(woerter=sorted(liste))
+        self._listen()
+
+    def _wort_dazu(self, eingabe):
+        w = sperrliste.wort(eingabe)
+        if not w:
+            self.wort.add_css_class("error")
+            self.wortfalsch.set_visible(True)
+            return
+        self.wort.set_text("")
+        self._woerter_setzen({*self.werte["woerter"], w})
+
+    def _woerter(self):
+        da = self.werte["woerter"]
+        leeren(self.wortkasten)
+        for w in da:
+            k = Gtk.Button(child=Adw.ButtonContent(icon_name="window-close-symbolic", label=w), css_classes=["pill", "vorschlag"], tooltip_text=tr("Von der Liste nehmen"))
+            k.connect("clicked", lambda _k, w=w: self._woerter_setzen({x for x in self.werte["woerter"] if x != w}))
+            self.wortkasten.append(k)
+        self.wortkasten.set_visible(bool(da))
+        self.ueblich.set_visible(not {*sperrliste.WOERTER} <= {*da})
+        leeren(self.ausnahmen)
+        for s in self.werte["woerter_aus"]:
+            z = Adw.ActionRow(title=GLib.markup_escape_text(sperrliste.lesbar(s)), subtitle=tr("Trotz Schlagwort offen"))
+            k = Gtk.Button(icon_name="user-trash-symbolic", css_classes=["flat"], valign=Gtk.Align.CENTER, tooltip_text=tr("Von der Liste nehmen"))
+            k.connect("clicked", lambda _k, s=s: (self.aendern(woerter_aus=[x for x in self.werte["woerter_aus"] if x != s]), self._listen()))
+            z.add_suffix(k)
+            self.ausnahmen.append(z)
+        self.ausnahmen.set_visible(bool(self.werte["woerter_aus"]))
 
     def _weg(self, s):
         self.aendern(**{self._feld: [x for x in self.werte[self._feld] if x != s]})
@@ -165,21 +216,37 @@ class Webseiten(Sperrdialog):
             self.vorschlaege.append(k)
         self.vorschlaege.set_visible(bool(fehlt))
         self._versuche_da = None
+        self._woerter()
         self.zeigen()
 
+    def _wegen_wort(self, name):
+        w = self.werte
+        return any(x in name for x in w["woerter"]) and not any(sperrliste.darunter(name, s) for s in (*w["woerter_aus"], *(w["seiten_nur"] if w["seiten_art"] == NUR else ())))
+
     def _freigeben(self, name):
+        if self._wegen_wort(name):
+            self.aendern(woerter_aus=sorted({*self.werte["woerter_aus"], sperrliste.kuerzer(name)}))
+            self._listen()
+        if not self.werte["seiten_art"]:
+            return
         if self.werte["seiten_art"] == NUR:
             self._dazu(sperrliste.kuerzer(name))
         else:
-            self._weg(sperrliste.eintrag(self.werte["seiten_nicht"], name))
+            e = sperrliste.eintrag(self.werte["seiten_nicht"], name)
+            if e:
+                self._weg(e)
 
     def _noch_zu(self, name):
+        if self._wegen_wort(name):
+            return True
+        if not self.werte["seiten_art"]:
+            return False
         zu = sperrliste.eintrag(self.werte["seiten_nicht"], name)
         return bool(zu) if self.werte["seiten_art"] == NICHT else not any(sperrliste.darunter(name, s) for s in self.werte["seiten_nur"])
 
     def zeigen(self):
         """Kommt auch vorbei, wenn der Dienst etwas Neues meldet."""
-        neu = [x for x in self.zuletzt("site") if self._noch_zu(x["name"])] if self.werte["seiten_art"] else []
+        neu = [x for x in self.zuletzt("site") if self._noch_zu(x["name"])]
         if neu == self._versuche_da:
             return
         self._versuche_da = neu

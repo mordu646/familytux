@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, steuern, stufenwahl, verbindung, ziele  # noqa: E402
+from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, steuern, stufenwahl, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
@@ -32,6 +32,7 @@ from .gruppendialog import Gruppendialog  # noqa: E402
 from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .nebenbei import im_hintergrund  # noqa: E402
+from .postfach import Postfach  # noqa: E402
 from .waechter import Beobachter  # noqa: E402
 from .kinderapps import Kinderapps  # noqa: E402
 from .betreutfenster import Betreutfenster  # noqa: E402
@@ -44,6 +45,7 @@ TITEL = skripte.TITEL
 BREITESTENS = 1280  # so weit wächst das Fenster von selbst, danach wandern die Reiter nach unten
 OBEN = 40           # Platz für die Leiste des Desktops
 ZEIT_TAKT = 60      # Sekunden zwischen zwei Abgleichen der Bildschirmzeit
+STUMM = 4           # So oft hintereinander darf der Dienst schweigen, bevor es auffällt
 SPAETER = 3600      # und bis zum nächsten Versuch, einem PC das kleine Programm zu bringen
 NOCHMAL = 300       # Sekunden bis zum nächsten Versuch, Updates nachzuholen
 # Ohne diese Pakete käme FamilyTux nicht mehr auf den PC.
@@ -77,6 +79,8 @@ class Fenster(Adw.ApplicationWindow):
         if demo:
             self.steuerregeln.setzen(SERVER[1], steuern.KLEIN, steuern.KIND, tr("Papa"))
         self.zeiten.regeln = self.steuerregeln          # Sperrlisten gelten nur unter 18
+        self.postfach = Postfach(self)
+        self._stumm = {}            # Beobachter: So oft hintereinander hat der Dienst dort nicht geantwortet
         self._rufe, self._ruf_wartet = {}, set()       # Klingeln an PCs ohne Bildschirmzeit, siehe _ruf_warten
         self._stufe_laeuft = set()  # Beobachter, deren Regel gerade auf den PC geschrieben wird
         self._gefragt = {}          # vorgemerkte PCs, die schon dran waren, mit dem Hinweis auf das fehlende Passwort
@@ -200,6 +204,7 @@ class Fenster(Adw.ApplicationWindow):
         b.connect("neu", self._klient_pruefen)
         b.connect("neu", self._steuerregel_pruefen)
         b.connect("neu", self._ruf_warten)
+        b.connect("neu", self._post_pruefen)
         b.connect("neu", self._schlange_pruefen)
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
@@ -926,6 +931,10 @@ class Fenster(Adw.ApplicationWindow):
 
         def fertig(_r, fehler):
             b.zeitfehler = str(fehler) if fehler else ""
+            self._stumm[b] = self._stumm.get(b, 0) + 1 if fehler and b.status == "online" else 0
+            if self._stumm[b] >= STUMM:
+                self.zeiten.dienst_stumm(b.server)
+            self._alarme_zeigen(b)
             self._zeit_frage(b)
             if b in self.beobachter:
                 self._anruf_annehmen(b)
@@ -933,6 +942,21 @@ class Fenster(Adw.ApplicationWindow):
                 if not fehler:
                     self._dienst_erneuern(b)
         im_hintergrund(lambda: self.zeiten.abgleichen(b.server), fertig)
+
+    def _alarme_zeigen(self, b):
+        """Was am PC des Kindes neu auffällt. Nachlesen lässt es sich danach im Reiter „Zeit“."""
+        neue, z = self.zeiten.neue_alarme(b.server), self.zeiten.plan(b.server)
+        for a in neue:
+            t, dazu = alarme.satz(a)
+            self._benachrichtigen(f"alarm-{b.server.name}-{a['art']}-{a['name']}", tr("Auffällig bei {}").format(z.konto) + ": " + t, dazu)
+        if neue:
+            h = Adw.Toast(title=GLib.markup_escape_text(tr("Auffällig bei {}").format(z.konto) + ": " + alarme.satz(neue[-1])[0]), button_label=tr("Ansehen"), timeout=20)
+            h.connect("button-clicked", lambda _h: self.oeffnen(b, "zeit"))
+            self.hinweise.add_toast(h)
+
+    def _post_pruefen(self, b):
+        if not self.ssh.demo and b in getattr(self, "beobachter", ()):
+            self.postfach.pruefen(b)
 
     def _zeit_warten(self, b):
         """Der Dienst meldet sich, sobald sich etwas ändert. So kommt eine Frage des Kindes sofort an, ohne dass ständig jemand nachsieht."""
@@ -1120,6 +1144,7 @@ class Fenster(Adw.ApplicationWindow):
 
     def _zeit_vergessen(self, b):
         self._zeit_wann.pop(b, None)
+        self.postfach.vergessen(b)
         alt = self._fragen_da.pop(b, None)
         if alt:
             alt[1].dismiss()

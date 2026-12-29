@@ -107,6 +107,8 @@ Das geht nur bei Kindern **unter 18** und nur in ihrem Konto. Ab 18 ist nichts g
 
 <img src="screenshots/de/sites.png" width="380" alt="Webseiten: drei Möglichkeiten, die Liste und was zuletzt gesperrt war">
 
+**Schlagwörter:** Steht so ein Wort im **Namen** einer Webseite, bleibt sie zu, und du bekommst gleich Bescheid. Tipp ein Wort ein und drück die Eingabetaste, oder klick auf **Übliche Wörter für Erwachsenenseiten**. Trifft es einmal eine harmlose Seite, klickst du unter **Zuletzt gesperrt** auf **Freigeben**. Geprüft wird nur der Name der Seite, nicht was darauf steht und nicht was jemand schreibt.
+
 **Programme:** Schalte aus, was das Kind nicht öffnen soll. Es verschwindet aus seinem App-Menü. Läuft es gerade, schließt es sich sofort, sag also vorher Bescheid. Mit **Neue Programme erst nach deiner Freigabe** bleibt alles zu, was später dazukommt.
 
 <img src="screenshots/de/apps.png" width="380" alt="Programme mit je einem Schalter">
@@ -119,15 +121,30 @@ Du siehst, **welche gesperrte** Seite oder welches gesperrte Programm es war. Wa
 
 **Was sich umgehen lässt:** Die Listen helfen im Alltag, sie sind aber kein Tresor und ersetzen kein Gespräch.
 
-- Ein VPN, der Tor Browser oder ein ähnlicher Umweg führt an den Webseiten vorbei. Sperr solche Programme, oder nimm **Neue Programme erst nach deiner Freigabe**, und lass in Schritt 4 **Abriegeln** an.
+- Ein VPN, der Tor Browser oder ein ähnlicher Umweg führt an den Webseiten vorbei. Sperr solche Programme, oder nimm **Neue Programme erst nach deiner Freigabe**, und lass in Schritt 4 **Abriegeln** an. Merkt FamilyTux ein VPN oder Tor, sagt es dir Bescheid. Verschleierte oder umbenannte Umwege kann es übersehen.
 - Ein gesperrtes Programm gibt es oft auch als Webseite, zum Beispiel Discord. Sperr dann beides.
 - Kopiert oder benennt das Kind ein Programm um, erkennt FamilyTux es nicht immer. Spiele innerhalb von Steam sperrst du nur zusammen mit Steam.
 - „Nur die auf der Liste“ gilt für Browser. Andere Programme, zum Beispiel Spiele, kommen weiter ins Netz.
-- FamilyTux kennt nur deine Liste. Es gibt keine fertige Sammlung schlechter Seiten, und was auf einer offenen Seite steht, prüft es nicht.
+- FamilyTux kennt nur deine Liste und deine Schlagwörter. Viele schlechte Seiten haben harmlose Namen, und was auf einer offenen Seite steht, prüft es nicht.
 - Verschleiert eine Seite ihren Namen, kann sie durchrutschen.
 - Handy, Tablet, Konsole und andere PCs sind nicht dabei.
 
 Bei verschlüsselten Seiten zeigt der Browser selbst nur „Verbindung unterbrochen“ oder etwas Ähnliches. Die Erklärung steht dann im Hinweis oben am Bildschirm.
+
+### Wenn etwas auffällt
+
+FamilyTux meldet sich bei dir, wenn am PC des Kindes etwas davon passiert:
+
+- dreimal am selben Tag dieselbe gesperrte Seite oder dasselbe gesperrte Programm, bei einem Schlagwort schon beim ersten Mal
+- dreimal hintereinander eine falsche PIN
+- ein VPN ist an, oder das Kind benutzt Tor
+- jemand schaltet dort den Not-Aus ein, das Kind bekommt Administratorrechte, oder der Dienst antwortet nicht mehr
+
+Dieselbe Sache kommt höchstens einmal am Tag. Alles steht im Reiter **Zeit** oben unter **Aufgefallen**, bis du auf **Gelesen** klickst. Ganz abschalten kannst du es dort mit **Bescheid geben, wenn etwas auffällt**.
+
+![Oben im Reiter Zeit steht, was aufgefallen ist](screenshots/de/noticed.png)
+
+**Bleib gelassen.** Ein VPN kann für die Schule sein, und auf eine gesperrte Seite kommt man auch durch Werbung. Frag erst nach. FamilyTux liest keine Chats, keine Mails und keine Tasten und macht keine Bilder. Was gemeldet wird, liest das Kind in seinem Fenster unter **Was erfahren meine Eltern?**.
 
 ## 5. Was das Kind sieht
 
@@ -139,6 +156,23 @@ Nach dem Anmelden öffnet sich ein kleines helles Fenster mit der Restzeit und A
 - Fünf Minuten und eine Minute vor dem Ende kommt eine Warnung. Mit PIN bleiben danach noch zwei Minuten, um sie einzugeben.
 - Schaust du mit dem Auge auf den Bildschirm, leuchtet dort oben rechts ein oranges Zeichen. Erklär es dem Kind einmal.
 - **Papa anrufen** (oder wie du dort heißt) klingelt bei dir. FamilyTux muss dafür bei dir offen sein.
+- **Ich brauche Hilfe**, **Datei schicken …** und **Um eine Datei bitten …** schicken dir eine kurze Nachricht.
+
+### Der Knopf „Ich brauche Hilfe“
+
+Zeig ihn dem Kind einmal in Ruhe. Es kann einen Satz anklicken wie „Jemand schreibt mir komische Sachen“, selbst etwas schreiben oder nur auf **Schicken** klicken.
+
+<img src="screenshots/de/help.png" width="340" alt="Ich brauche Hilfe: Sätze zum Anklicken, Platz für eigene Worte">
+
+Geschickt wird nur der Text, nie ein Bild vom Bildschirm. Das ist Absicht: Bilder, die Kinder sexuell zeigen, darf auch ein Elternteil nicht speichern oder weiterschicken.
+
+**Wenn so eine Nachricht kommt:**
+
+1. Bleib ruhig, geh hin oder ruf an, und danke dem Kind, dass es Bescheid sagt. Keine Vorwürfe und keine Strafe, sonst sagt es beim nächsten Mal nichts.
+2. Hat ein Fremder dem Kind geschrieben, Fotos verlangt oder will es treffen: nicht antworten, nichts löschen und zur Polizei gehen, bei Gefahr 110. Notier dir Namen, Uhrzeit und Programm.
+3. Kostenlos und anonym helfen auch die [Nummer gegen Kummer](https://www.nummergegenkummer.de) (Kinder: 116 111, montags bis samstags 14 bis 20 Uhr, Eltern: 0800 111 0550, montags bis freitags) und das [Hilfe-Telefon Sexueller Missbrauch](https://www.hilfe-portal-missbrauch.de/hilfe-telefon) (0800 22 55 530).
+
+Ist dein FamilyTux gerade zu, wartet die Nachricht, bis du es öffnest. **Für einen Notfall ist der Knopf nicht gedacht**, da ist das Telefon schneller.
 
 ## 6. Helfen und anrufen
 
@@ -163,6 +197,10 @@ Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nu
 **Dateien schicken und holen:** Zieh eine Datei von deinem PC in das Fenster mit dem Bildschirm und lass sie los. Oder klick oben auf den Knopf mit dem Pfeil. Sie liegt dann dort in den **Downloads**. Ein ganzer Ordner geht nicht am Stück: Klick ihn vorher mit rechts an und wähl **Komprimieren**. Mit dem Knopf daneben holst du eine Datei von dort in deine Downloads. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden vorher gefragt, ob du ihre Dateien sehen darfst.
 
 <img src="screenshots/de/files.png" width="420" alt="Eine Datei holen: der Ordner am anderen PC">
+
+**Dateien vom anderen PC aus:** Dort geht es auch ohne dich los. Mit **Datei schicken …** kommt zum Beispiel die Hausaufgabe zum Ausdrucken zu dir, mit **Um eine Datei bitten …** fragt jemand nach den Fotos vom Zoo. Bei dir erscheint unten im Fenster eine Leiste. Klick auf **Ansehen**, dann auf **Annehmen** oder **Datei wählen …**. Die Datei liegt danach in den Downloads. Öffne nur, was du erwartest. Erwachsene finden die Knöpfe, wenn sie dort FamilyTux öffnen.
+
+![Unten im Fenster stehen die Nachrichten vom anderen PC](screenshots/de/mail.png)
 
 **Angerufen werden:** Auch Erwachsene können dich anrufen. Sie öffnen dort FamilyTux und klicken auf **Enkel anrufen**, oder wie du dort heißt.
 
@@ -215,16 +253,17 @@ FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beis
 | Eine Seite geht beim Kind nicht auf, obwohl sie soll | Reiter **Zeit**, **Webseiten**: Steht sie unter **Zuletzt gesperrt**, klick auf **Freigeben**. Danach dort die Seite neu laden. |
 | Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Zeit** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
 | Bei **Persönliche Ordner** steht kein Konto oder „nicht geladen“ | Ist der andere PC an? Ist er ohne Kopplung eingetragen, fehlt FamilyTux das Recht zum Lesen. Wie du es gibst, steht in der Hilfe (F1) unter „Rechte auf den PCs“. |
+| Eine Nachricht vom anderen PC kommt nicht an | Ist FamilyTux auf deinem PC offen und der andere PC an? Dann dauert es höchstens eine Minute. Bei PCs, die ohne Kopplung eingetragen sind, geht es nicht. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.17.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.18.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
 | Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern und Videoanruf |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien schicken und holen, eigene Namen auf dem Anrufknopf, Sicherungen der persönlichen Ordner |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien schicken und holen, eigene Namen auf dem Anrufknopf, Sicherungen der persönlichen Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

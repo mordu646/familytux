@@ -133,6 +133,14 @@ DE = [
      "• Der andere PC braucht Fedora. Das kleine Programm dafür kommt von hier, dort musst du nichts installieren\n"
      "• Hört ihr euch doppelt, hilft das Paket gstreamer1-plugins-bad-free oder ein Kopfhörer\n\n"
      "Bild und Ton laufen nur über die SSH-Verbindung zwischen den beiden PCs, gespeichert wird nichts."),
+    ("Nachrichten vom anderen PC",
+     "Am anderen PC gibt es im kleinen Fenster „Ich brauche Hilfe“, „Datei schicken …“ und „Um eine Datei bitten …“. Die Nachricht steht hier unten im Fenster, bis du sie beantwortest. Ist FamilyTux zu, wartet sie dort.\n\n"
+     "• Dateien kommen erst, wenn du auf „Annehmen“ klickst, und liegen dann in deinen Downloads\n"
+     "• Bei „Ich brauche Hilfe“ kommt nur Text, nie ein Bild vom Bildschirm. Bleib ruhig und frag nach. Bei Gefahr ruf die Polizei\n"
+     "• Es geht nur bei gekoppelten PCs"),
+    ("Wenn etwas auffällt",
+     "Bei Kindern unter 18 sagt FamilyTux Bescheid, wenn jemand dreimal am Tag dasselbe Gesperrte öffnet, dreimal eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. Bei einer Webseite mit einem Schlagwort im Namen kommt der Hinweis sofort.\n\n"
+     "Es steht im Reiter „Zeit“ unter „Aufgefallen“, und dort lässt es sich auch abschalten. Chats, Mails und Tasten liest FamilyTux nie. Schlagwörter legst du unter „Webseiten“ fest, sie gelten nur für den Namen der Seite."),
     ("Rechte auf den PCs",
      "Gekoppelte PCs bekommen ein eigenes Konto namens familytux. Es hat kein Passwort, steht nicht im Anmeldebildschirm und lässt sich nur mit dem Schlüssel "
      "dieses Geräts benutzen. Damit darf es dort alles. Verschlüssle also dein Gerät und sperr den Bildschirm, wenn du weggehst. "
@@ -297,6 +305,14 @@ EN = [
      "• The other PC needs Fedora. The small program for this comes from here, there is nothing to install there\n"
      "• If you hear yourselves twice, the package gstreamer1-plugins-bad-free or headphones help\n\n"
      "Picture and sound only travel over the SSH connection between the two PCs, nothing is stored."),
+    ("Messages from the other PC",
+     "The small window on the other PC has “I need help”, “Send a file …” and “Ask for a file …”. The message stays at the bottom of the window here until you answer it. If FamilyTux is closed, it waits there.\n\n"
+     "• Files only come when you click “Accept”, and are then in your Downloads\n"
+     "• “I need help” only sends text, never a picture of the screen. Stay calm and ask. If there is danger, call the police\n"
+     "• It only works with paired PCs"),
+    ("When something stands out",
+     "For children under 18, FamilyTux tells you when somebody opens the same blocked thing three times a day, types a wrong PIN three times, uses a VPN or Tor, or turns the protection off. For a website with a keyword in its name, you are told right away.\n\n"
+     "It is in the “Time” tab under “Noticed”, and can be turned off there, too. FamilyTux never reads chats, mails or keys. You set keywords under “Websites”, they only apply to the name of the site."),
     ("Permissions on the PCs",
      "Paired PCs get an account of their own called familytux. It has no password, does not show up on the login screen and only works with this device's key. "
      "It may do anything there. So encrypt your device and lock its screen when you leave. "

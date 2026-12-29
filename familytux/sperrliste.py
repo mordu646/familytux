@@ -30,6 +30,9 @@ VORSCHLAG_NICHT = ("youtube.com", "tiktok.com", "instagram.com", "snapchat.com",
 VORSCHLAG_NUR = {"de": ("wikipedia.org", "klexikon.zum.de", "blinde-kuh.de", "fragfinn.de", "wdrmaus.de", "kika.de"),
                  "en": ("wikipedia.org", "simple.wikipedia.org", "kiddle.co", "scratch.mit.edu", "pbskids.org", "khanacademy.org")}
 
+# Kommt eins davon im Namen einer Seite vor, geht sie nicht auf. Kurze Wörter stecken oft in harmlosen Namen, darum fehlen sie hier.
+WOERTER = ("porn", "xxx", "hentai", "xvideos", "xhamster", "xnxx", "redtube", "onlyfans", "chaturbate", "stripchat", "camgirl", "erotik")
+
 
 def gilt(stufe):
     """Ab 18 gibt es keine Sperren, und ohne gewähltes Alter auch nicht."""
@@ -49,14 +52,22 @@ def adresse(eingabe):
     return ".".join(teile) if gut and re.search(r"[a-z]", teile[-1]) else ""
 
 
+def wort(eingabe):
+    """Ein Schlagwort, wie es in Namen von Webseiten stehen kann. Leer, wenn es keins ist."""
+    w = unicodedata.normalize("NFC", eingabe.strip().lower())
+    for von, zu in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        w = w.replace(von, zu)
+    return w if re.fullmatch(r"(?=.*[a-z])[a-z0-9-]{3,40}", w) else ""
+
+
 def lesbar(seite):
     """Umlaute wieder als Umlaute"""
-    def wort(w):
+    def teil(w):
         try:
             return w[4:].encode().decode("punycode") if w.startswith("xn--") else w
         except UnicodeError:
             return w
-    return ".".join(wort(w) for w in seite.split("."))
+    return ".".join(teil(w) for w in seite.split("."))
 
 
 def darunter(name, seite):
@@ -100,4 +111,6 @@ def filter_fuer(z, stufe, name):
     p = {"mode": z.programme_art, "list": sorted(z.programme)}
     leer = {"mode": "", "list": []}
     s, p = (leer if not x["mode"] or x["mode"] == NICHT and not x["list"] else x for x in (s, p))
-    return {"sites": s, "apps": p, "by": name} if s["mode"] or p["mode"] else None
+    if z.woerter:
+        s = s | {"words": sorted(z.woerter), "except": sorted(z.woerter_aus)}
+    return {"sites": s, "apps": p, "by": name} if s["mode"] or p["mode"] or z.woerter else None

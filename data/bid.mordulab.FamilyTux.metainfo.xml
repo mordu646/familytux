@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.18.0" date="2026-12-29">
+      <description>
+        <p>FamilyTux tells you when something stands out on a child's PC, for example a blocked site several times, a VPN or a wrong PIN. It never reads texts or keys. The other PC has an “I need help” button now, and can send you a file or ask for one.</p>
+        <p xml:lang="de">FamilyTux sagt Bescheid, wenn am PC des Kindes etwas auffällt, zum Beispiel mehrmals eine gesperrte Seite, ein VPN oder eine falsche PIN. Texte und Tasten liest es nie. Am anderen PC gibt es jetzt den Knopf „Ich brauche Hilfe“, und man kann dir von dort eine Datei schicken oder um eine bitten.</p>
+      </description>
+    </release>
     <release version="0.17.0" date="2026-12-28">
       <description>
         <p>Backups now know the personal folders of every account: click an account and tick documents, pictures or single folders inside them. When restoring, you can bring back only what is missing.</p>

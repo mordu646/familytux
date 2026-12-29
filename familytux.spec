@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.17.0
+Version:        0.18.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -114,6 +114,10 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.18.0-1
+- Tells you when something stands out on a child's PC, and keywords for names of websites
+- The other PC can ask for help, send a file or ask for one
+
 * Mon Dec 28 2026 mordu <mordu646@users.noreply.github.com> - 0.17.0-1
 - Backups of personal folders, picked per account from a folder tree
 - Restoring can bring back only what is missing and leave everything else alone

@@ -178,6 +178,7 @@ func runAgent(args []string) {
 	a := &agent.Agent{Cfg: cfg, StatePath: *statePath, Sys: agent.LinuxSystem{DryRun: *dryRun}, Interval: *interval}
 	if !*dryRun {
 		a.Limits = agent.NewLimits(cfg.User, stateFolder(*statePath))
+		a.Detours = agent.FindDetours
 	}
 	if err := a.Init(); err != nil {
 		log.Fatal(err)

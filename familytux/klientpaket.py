@@ -20,8 +20,8 @@ NAME = "familytux-client"
 HIER = Path(__file__).resolve().parent
 FERTIG = HIER.parent / "familytux-client.rpm"
 # Ein Test prüft, dass genau diese Dateien zusammen laufen und keine davon überflüssig ist.
-DATEIEN = ("__init__.py", "__main__.py", "angebot.py", "anruf.py", "anruffenster.py", "bausteine.py", "betreutdialog.py", "betreutfenster.py", "einrichten.sh",
-           "gegenstelle.py", "geraete.py", "i18n.py", "kind.py", "kindfenster.py", "klient.py", "nebenbei.py", "netzsuche.py", "pfade.py", "zusage.py")
+DATEIEN = ("__init__.py", "__main__.py", "angebot.py", "anruf.py", "anruffenster.py", "bausteine.py", "betreutdialog.py", "betreutfenster.py", "briefkasten.py", "einrichten.sh",
+           "gegenstelle.py", "geraete.py", "i18n.py", "kind.py", "kindfenster.py", "klient.py", "nebenbei.py", "netzsuche.py", "pfade.py", "post.py", "zusage.py")
 # (Datei im Quellordner, Ort im Paket des Adminplatzes, Ort auf dem betreuten PC)
 _FEST = "/usr/share/familytux/klient/"
 BEILAGEN = (("data/bid.mordulab.FamilyTux.policy", "/usr/share/polkit-1/actions/bid.mordulab.FamilyTux.policy", "/usr/share/polkit-1/actions/bid.mordulab.FamilyTux.policy"),

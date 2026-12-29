@@ -36,3 +36,22 @@ func TestFilterFollowsTheRules(t *testing.T) {
 		t.Fatal("limits stay after the removal")
 	}
 }
+
+func TestWatchOnlyWhenWanted(t *testing.T) {
+	clk := agenttest.NewClock(at("2026-03-10", "15:00"))
+	a, sys := newAgent(t, clk, filepath.Join(t.TempDir(), "state.json"))
+	a.Detours = func(uint32) []protocol.Detour { return []protocol.Detour{{Kind: "vpn", Name: "tun0"}} }
+	d := protocol.Desired{Rules: protocol.ChildRules{LimitSeconds: 600}}
+	a.Handle(want(clk, d))
+	sys.Active = true
+	a.Tick()
+	if st := a.Handle(protocol.Request{}); st.Detours != nil || a.HandleSession(agent.SessionRequest{}).Watch {
+		t.Fatalf("%+v", st.Detours)
+	}
+	d.Watch = true
+	a.Handle(want(clk, d))
+	a.Tick()
+	if st := a.Handle(protocol.Request{}); len(st.Detours) != 1 || st.Detours[0].At.IsZero() || !a.HandleSession(agent.SessionRequest{}).Watch {
+		t.Fatalf("%+v", st.Detours)
+	}
+}

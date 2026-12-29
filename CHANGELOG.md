@@ -2,6 +2,17 @@
 
 What changed for users, newest version first.
 
+## 0.18.0 – 2026-12-29
+
+Install this version on your own PC only. The other PC is updated by itself.
+
+**New**
+
+- FamilyTux tells you when something stands out on a child's PC: a blocked site or program three times a day, a wrong PIN three times, a VPN, Tor, or protection turned off. The child's window says what is reported. It never reads texts or keys.
+- Keywords: a website with such a word in its name stays closed, and you are told. Only the name is checked. Single sites can be allowed anyway.
+- "I need help" on the other PC sends you a message, even without words and never with a picture of the screen.
+- The other PC can send you a file, or ask you for one, each with a short message. It waits until you open FamilyTux.
+
 ## 0.17.0 – 2026-12-28
 
 Install this version on your own PC only.

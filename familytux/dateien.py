@@ -32,8 +32,9 @@ def _antwort(p):
 
 class Uebertragung:
     """Eine Datei. Läuft in einem eigenen Thread, abbrechen() darf von überall kommen."""
-    def __init__(self, ssh, server):
-        self.ssh, self.server, self.p, self.zu = ssh, server, None, False
+    def __init__(self, ssh, server, konto=""):
+        """konto: wem die Datei drüben gehört. Leer = wer dort gerade am Bildschirm sitzt"""
+        self.ssh, self.server, self.konto, self.p, self.zu = ssh, server, konto, None, False
 
     def abbrechen(self):
         self.zu = True
@@ -41,7 +42,7 @@ class Uebertragung:
             self.p.kill()
 
     def _los(self, art, angaben):
-        self.p = self.ssh.datei(self.server, art, json.dumps(angaben))
+        self.p = self.ssh.datei(self.server, art, json.dumps(angaben), *([self.konto] if self.konto else []))
         if self.zu:
             self.p.kill()
         return self.p
@@ -110,3 +111,11 @@ class Uebertragung:
             a = _antwort(self._los("liste", {"pfad": pfad, "frage": frage, "konto": konto}))
             return a["pfad"], a["liste"]
         return self._versuchen(tun)
+
+    # --- Nachrichten, siehe post.py ---
+    def briefe(self):
+        """Was in diesem Konto auf eine Antwort wartet: [{"id", "art", "text", "name", "groesse"}]"""
+        return self._versuchen(lambda: _antwort(self._los("briefe", {}))["briefe"])
+
+    def beantworten(self, brief, ja, name="", hinweis=None):
+        return self._versuchen(lambda: _antwort(self._los("antwort", {"id": brief["id"], "ja": ja, "name": name, "hinweis": hinweis})))

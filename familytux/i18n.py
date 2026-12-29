@@ -948,6 +948,70 @@ EN = {
     "dort kommt nur ein Administrator heran": "only an administrator can open it",
     "Auf „{}“ ist wieder da, was dort fehlte. Vorhandene Dateien sind geblieben, wie sie waren.": "What was missing on “{}” is back. Existing files stayed as they were.",
     "Auf „{}“ ist wieder der Stand der Sicherung: {}.": "On “{}”, these are back to the state of the backup: {}.",
+    # Nachrichten vom anderen PC
+    "Jemand ist gemein zu mir": "Somebody is mean to me",
+    "Jemand schreibt mir komische Sachen": "Somebody writes me weird things",
+    "Ich habe etwas gesehen, das mir Angst macht": "I saw something that scares me",
+    "Jemand will Fotos von mir oder mich treffen": "Somebody wants photos of me or wants to meet me",
+    "Am Computer klappt etwas nicht": "Something on the computer does not work",
+    "Unterwegs zu {}. Sie kommt an, sobald FamilyTux dort offen ist.": "On its way to {}. It arrives as soon as FamilyTux is open there.",
+    "Angekommen bei {}.": "Received by {}.",
+    "Ich brauche Hilfe": "I need help",
+    "Datei schicken": "Send a file", "Um eine Datei bitten": "Ask for a file", "Um eine Datei bitten …": "Ask for a file …",
+    "Schreib, welche Datei du brauchst.": "Write which file you need.",
+    "Deine Nachricht": "Your message",
+    "Sagt Bescheid, auch ohne Worte": "Lets them know, even without words",
+    "Zum Beispiel zum Ausdrucken": "For example to print it",
+    "Sie kommt dann in deine Downloads": "It will be in your Downloads",
+    "Bescheid sagen": "Tell somebody", "Schicken": "Send",
+    "Es wird nur dein Text geschickt, kein Bild von deinem Bildschirm.": "Only your text is sent, no picture of your screen.",
+    "Gut, dass du Bescheid sagst, auch wenn du etwas Verbotenes angeklickt hast. Du musst nichts schreiben, es reicht auch „Schicken“.":
+        "Good that you tell somebody, even if you clicked something you were not allowed to. You do not have to write anything, “Send” is enough.",
+    "Schreib dazu, was {} damit machen soll.": "Add what {} should do with it.",
+    "Lieber mit jemand anderem reden? Die Nummer gegen Kummer ist kostenlos und anonym: 116 111, Montag bis Samstag von 14 bis 20 Uhr. Bist du in Gefahr, ruf die 110 an.":
+        "Rather talk to somebody else? Many European countries have a free helpline for children: 116 111. If you are in danger, call the police.",
+    "Nachricht an {}": "Message to {}", "Welche Datei?": "Which file?",
+    "Das hat nicht geklappt": "That did not work", "Wegräumen": "Clear away",
+    "Es warten schon zu viele Nachrichten, oder auf der Festplatte ist kein Platz mehr.": "Too many messages are waiting already, or the disk is full.",
+    "Schreib {} kurz, was los ist. Du musst nichts schreiben, es reicht auch „Schicken“.": "Tell {} briefly what is wrong. You do not have to write anything, “Send” is enough.",
+    "Wird übertragen …": "Transferring …", "Wird übertragen … {} %": "Transferring … {} %",
+    "Sie kommt in deine Downloads. Öffne nur, was du erwartest.": "It goes to your Downloads. Only open what you expect.",
+    "{} braucht Hilfe": "{} needs help", "{} schickt dir eine Datei": "{} sends you a file", "{} bittet dich um eine Datei": "{} asks you for a file",
+    "Bleib ruhig und frag nach, auch wenn es peinlich ist. Geht es um Bilder, die Kinder sexuell zeigen: nicht speichern und nicht weiterschicken, sondern die Polizei anrufen.":
+        "Stay calm and ask, even if it is embarrassing. If it is about pictures that show children sexually: do not save or forward them, call the police.",
+    "„{}“": "“{}”",     "Bildschirm ansehen": "View the screen", "Gesehen": "Seen", "Nicht annehmen": "Decline", "Datei wählen …": "Choose a file …",
+    "Deine Nachricht ist angekommen": "Your message has arrived", "Gelesen hat sie: {}.": "It was read by: {}.",
+    "Diesmal kam ein Nein": "Not this time", "Von: {}.": "From: {}.", "Öffnen": "Open", "Deine Datei ist angekommen": "Your file has arrived",
+    "Etwas macht mir Angst": "Something scares me",
+    "Klick auf „Ich brauche Hilfe“. Bescheid sagen ist richtig, auch wenn du etwas Verbotenes angeklickt hast. Geschickt wird nur, was du schreibst, kein Bild von deinem Bildschirm.":
+        "Click “I need help”. Telling somebody is right, even if you clicked something you were not allowed to. Only what you write is sent, no picture of your screen.",
+    # Alarme und Schlagwörter
+    "Die Seite ist gesperrt und blieb zu.": "The site is blocked and stayed closed.",
+    "Das Programm ist gesperrt und wurde geschlossen.": "The program is blocked and was closed.",
+    "Die Seite blieb zu. Das kann auch ein Versehen oder Werbung gewesen sein.": "The site stayed closed. It may have been a mistake or an ad.",
+    "Mehrmals eine falsche PIN": "A wrong PIN several times", "Jemand hat versucht, die Zeit zu verlängern.": "Somebody tried to extend the time.",
+    "Damit lassen sich gesperrte Webseiten umgehen. Manche Familien und Schulen brauchen eins.": "It can get around blocked websites. Some families and schools need one.",
+    "Tor läuft": "Tor is running", "Damit lassen sich gesperrte Webseiten umgehen.": "It can get around blocked websites.",
+    "Der Not-Aus wurde am PC eingeschaltet": "The emergency off was turned on at the PC",
+    "Gerade gelten dort keine Regeln. Das geht nur mit dem Passwort eines Administrators.": "No rules apply there right now. This needs the password of an administrator.",
+    "Das Konto hat jetzt Administratorrechte": "The account now has administrator rights", "Für Administratoren gilt keine Regel.": "No rule applies to administrators.",
+    "Webseiten werden gerade nicht gesperrt": "Websites are not being blocked right now", "Oben im Reiter steht, woran es liegt.": "The top of the tab says why.",
+    "Der Dienst antwortet nicht mehr": "The service no longer answers",
+    "Der PC ist an, aber die Bildschirmzeit meldet sich nicht. Starte ihn neu, und wenn das nicht hilft, richte sie noch einmal ein.":
+        "The PC is on, but screen time does not answer. Restart it, and if that does not help, set it up again.",
+    "Mehrmals versucht: {}": "Tried several times: {}", "Mehrmals gestartet: {}": "Started several times: {}", "Schlagwort im Namen: {}": "Keyword in the name: {}", "Ein VPN ist an: {}": "A VPN is on: {}",
+    "Auffällig bei {}": "Something about {}", "Aufgefallen": "Noticed", "Gelesen": "Read",
+    "Bescheid geben, wenn etwas auffällt": "Tell me when something stands out",
+    "Mehrmals Gesperrtes oder eine falsche PIN, ein VPN, Tor oder abgeschalteter Schutz. Das Kind sieht in seinem Fenster, dass es so ist. Nachrichten und Tasten liest FamilyTux nie.":
+        "Blocked things or a wrong PIN several times, a VPN, Tor, or protection turned off. The child's window says so. FamilyTux never reads messages or keys.",
+    "Der Computer sagt Bescheid, wenn jemand etwas Gesperrtes immer wieder öffnet, mehrmals eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. Bei Webseiten mit bestimmten Wörtern im Namen sagt er gleich Bescheid. Was du schreibst, was du tippst und was auf deinem Bildschirm steht, meldet er nicht.":
+        "The computer lets them know if somebody keeps opening something blocked, types a wrong PIN several times, uses a VPN or Tor, or turns the protection off. For websites with certain words in their name it does so right away. It does not report what you write, what you type or what is on your screen.",
+    "Was erfahren meine Eltern?": "What do my parents get to know?", "Was erfährt {}?": "What does {} get to know?",
+    "Nimm ein einzelnes Wort mit mindestens drei Buchstaben.": "Use a single word with at least three letters.",
+    "Schlagwörter": "Keywords", "Schlagwort hinzufügen": "Add a keyword", "{} Schlagwörter": "{} keywords", "ein Schlagwort": "one keyword",
+    "Steht so ein Wort im Namen einer Webseite, bleibt sie zu, und du bekommst Bescheid. Geprüft wird nur der Name, nicht was auf der Seite steht und nicht was jemand schreibt.":
+        "If such a word is in the name of a website, it stays closed and you are told. Only the name is checked, not what is on the page and not what somebody writes.",
+    "Übliche Wörter für Erwachsenenseiten": "Usual words for adult sites", "Trotz Schlagwort offen": "Open despite a keyword",
 }
 
 FARBEN = ("auto", "hell", "dunkel")

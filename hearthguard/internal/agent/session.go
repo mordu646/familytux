@@ -50,6 +50,8 @@ type SessionStatus struct {
 	Logout *time.Time `json:"logout,omitempty"`
 	// Limits: some websites or programs are not open.
 	Limits bool `json:"limits,omitempty"`
+	// Watch: repeated attempts, a VPN and Tor are reported to the parents.
+	Watch bool `json:"watch,omitempty"`
 	// Call: the child's own call and the answer to it.
 	Call *protocol.Call `json:"call,omitempty"`
 }
@@ -138,8 +140,9 @@ func (a *Agent) HandleSession(req SessionRequest) (st SessionStatus) {
 	}
 	st.Call = a.currentCall(now)
 	if f := a.st.Filter; f != nil && a.restricted() {
-		st.Limits = f.Sites.Mode != "" || f.Apps.Mode != ""
+		st.Limits = f.Sites.On() || f.Apps.Mode != ""
 	}
+	st.Watch = a.st.Watch && a.restricted()
 	defer func() { a.announce(); st.Rev = a.rev }()
 	if !st.Rules {
 		return st

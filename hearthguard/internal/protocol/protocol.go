@@ -84,7 +84,14 @@ type AskAnswer struct {
 type FilterList struct {
 	Mode string   `json:"mode,omitempty"`
 	List []string `json:"list,omitempty"` // domains, or IDs from the app menu
+	// Words (only for websites): a site with one of them in its name is not open, whatever the
+	// mode is, unless it is in Except.
+	Words  []string `json:"words,omitempty"`
+	Except []string `json:"except,omitempty"`
 }
+
+// On: something may be refused.
+func (f FilterList) On() bool { return f.Mode != "" || len(f.Words) > 0 }
 
 const (
 	FilterBlock = "block"
@@ -111,6 +118,18 @@ type Blocked struct {
 	Name  string    `json:"name"`
 	Count int       `json:"count"`
 	Last  time.Time `json:"last"`
+	// Tries: like Count, but what a browser repeats by itself within a short time counts once, and
+	// what a page has loaded from elsewhere does not count at all.
+	Tries int `json:"tries,omitempty"`
+	// Word: because of this word in the name.
+	Word string `json:"word,omitempty"`
+}
+
+// Detour: a VPN or Tor on the managed PC (added by FamilyTux), only looked for with Desired.Watch.
+type Detour struct {
+	Kind string    `json:"kind"` // "vpn" or "tor"
+	Name string    `json:"name"`
+	At   time.Time `json:"at"` // since when
 }
 
 // PinHash: PBKDF2-SHA256 of the PIN that extends the time at the child's PC (added by FamilyTux).
@@ -131,6 +150,8 @@ type Desired struct {
 	Pin *PinHash `json:"pin,omitempty"`
 	// Filter: websites and programs, nil = no limits.
 	Filter *Filter `json:"filter,omitempty"`
+	// Watch: report a VPN or Tor (added by FamilyTux). The child's window says so.
+	Watch bool `json:"watch,omitempty"`
 	// BlockedDay: locked on this day ("Lock now"), otherwise "".
 	BlockedDay string `json:"blocked_day"`
 	// ShutdownAt: scheduled shutdown, nil = none. One that is already done
@@ -190,6 +211,7 @@ type Status struct {
 	Apps        []App     `json:"apps,omitempty"`
 	Blocked     []Blocked `json:"blocked,omitempty"`
 	FilterError string    `json:"filter_error,omitempty"`
+	Detours     []Detour  `json:"detours,omitempty"`
 	// EmergencyOff: nothing is restricted right now.
 	EmergencyOff bool     `json:"emergency_off,omitempty"`
 	Info         *SysInfo `json:"info,omitempty"`

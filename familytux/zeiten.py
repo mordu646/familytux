@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import skripte, sperrliste
+from . import alarme, skripte, sperrliste
 from .auswertung import abschnitte
 from .i18n import tr
 from .pfade import ORDNER
@@ -26,7 +26,7 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
-DIENST = "0.9.0-familytux.5"      # die Version in hearthguard/, erst sie kennt die Sperrlisten
+DIENST = "0.9.0-familytux.6"      # die Version in hearthguard/, erst sie kennt Schlagwörter und erkennt VPN und Tor
 PIN_RUNDEN = 300_000
 WARTEN = 50             # Sekunden, so lange hält der Dienst eine Antwort zurück, wenn sich nichts ändert
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren
@@ -64,6 +64,12 @@ class Zeitplan:
     programme_art: str = sperrliste.NICHT           # NUR: neue Programme sind erst nach der Freigabe offen
     programme: list = field(default_factory=list)   # Kennungen aus dem App-Menü
     programmnamen: dict = field(default_factory=dict)       # Kennung: Name, zuletzt vom PC geholt
+    woerter: list = field(default_factory=list)     # Webseiten mit so einem Wort im Namen bleiben zu
+    woerter_aus: list = field(default_factory=list) # trotz Schlagwort freigegebene Seiten
+    alarme: bool = True             # Bescheid geben, wenn etwas auffällt, siehe alarme.py
+    auffaellig: list = field(default_factory=list)  # die letzten Alarme, der neueste zuerst
+    alarm_merker: dict = field(default_factory=dict)
+    not_aus_hier: bool = False      # der Not-Aus kam von diesem Gerät
     offen: bool = False             # eine Änderung ist noch nicht angekommen
 
 
@@ -143,7 +149,7 @@ def auftrag(z, jetzt, stufe="", name=""):
         "parent_time": jetzt.isoformat(), "time_zone": zeitzone(),
         "rules": {"limit_seconds": z.limit * 60, "from": z.von, "until": z.bis},
         "bonus": z.bonus, "pin": z.pin or None, "blocked_day": z.gesperrt, "shutdown_at": z.aus_um or None, "peers": {},
-        "filter": sperrliste.filter_fuer(z, stufe, name),
+        "filter": sperrliste.filter_fuer(z, stufe, name), "watch": z.alarme and sperrliste.gilt(stufe),
         "own": {heute: z.zeiten.get(heute, 0)}}}
 
 
@@ -187,6 +193,7 @@ class Zeiten:
     def __init__(self, ssh, datei=DATEI, schluessel=None, regeln=None):
         self.ssh, self.datei, self.schluessel, self.regeln = ssh, datei, schluessel, regeln
         self.stand = {}         # Kennung: letzte Antwort des Dienstes, nur im Arbeitsspeicher
+        self._neu = {}          # Kennung: Alarme, die noch niemand gesehen hat
         self._schloss = threading.RLock()
         self.plaene, self.namen = {}, {}
         try:
@@ -307,8 +314,34 @@ class Zeiten:
             uebernehmen(z, a, jetzt)
             z.offen, z.antwort = False, {}
             self.stand[z.geraet] = a
+            self._auffaellig(server, z, alarme.pruefen(z, a, jetzt))
             self._sichern()
             return a
+
+    def _auffaellig(self, server, z, neue):
+        """Ab 18 geht das niemanden mehr etwas an, dann wird auch nichts aufgehoben."""
+        if neue and z.alarme and self.regeln and sperrliste.gilt(self.regeln.stufe(server)):
+            z.auffaellig = (neue + z.auffaellig)[:alarme.BEHALTEN]
+            self._neu.setdefault(z.geraet, []).extend(neue)
+
+    def neue_alarme(self, server):
+        """Was seit dem letzten Mal dazukam"""
+        with self._schloss:
+            z = self.plan(server)
+            return self._neu.pop(z.geraet, []) if z else []
+
+    def dienst_stumm(self, server):
+        """Der PC ist an, aber der Dienst antwortet seit Minuten nicht."""
+        with self._schloss:
+            z = self.plan(server)
+            if z:
+                self._auffaellig(server, z, alarme.stumm(z, datetime.now().astimezone()))
+                self._sichern()
+
+    def alarme_leeren(self, server):
+        with self._schloss:
+            self.plan(server).auffaellig = []
+            self._sichern()
 
     def programme(self, server):
         """Was auf dem PC im App-Menü des Kindes steht: {Kennung: Name}"""
@@ -323,6 +356,9 @@ class Zeiten:
 
     def not_aus(self, server, an):
         z = self.plan(server)
+        with self._schloss:
+            z.not_aus_hier = an     # vorher, sonst meldet ein Abgleich dazwischen einen Alarm
+            self._sichern()
         a = self._rufen(server, {"device_id": z.geraet, "emergency_off": an})
         if bool(a.get("emergency_off")) != an:
             raise Fehler(tr("Der Not-Aus ist nicht angekommen."))

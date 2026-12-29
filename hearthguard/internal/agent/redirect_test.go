@@ -19,7 +19,7 @@ func TestRedirect(t *testing.T) {
 	if len(addrs) == 0 {
 		t.Skip("HG_REDIRECT is not set")
 	}
-	s := &sites{uid: 65534, by: func() string { return "" }, blocked: func(string, bool) {}}
+	s := &sites{uid: 65534, by: func() string { return "" }, blocked: func(string, string, bool) {}}
 	if err := s.set(protocol.FilterList{Mode: protocol.FilterBlock, List: []string{"bad.test"}}); err != nil {
 		t.Fatal(err)
 	}

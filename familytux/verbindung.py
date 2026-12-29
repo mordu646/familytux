@@ -213,11 +213,11 @@ class SSH:
             pass
         return p
 
-    def datei(self, server, art, angaben):
+    def datei(self, server, art, angaben, konto=""):
         """Nimmt eine Datei entgegen oder gibt eine heraus. Wer liest und schreibt, steht in dateien.py."""
         p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         try:
-            p.stdin.write(self._eingabe(server, skripte.datei(art, angaben)).encode())
+            p.stdin.write(self._eingabe(server, skripte.datei(art, angaben, konto)).encode())
             p.stdin.flush()
         except BrokenPipeError:
             pass

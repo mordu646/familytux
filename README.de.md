@@ -49,9 +49,11 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Ein ruhiges Fenster am anderen PC:** klein und hell, mit Erklärungen statt der ganzen App
 - **Mehrere PCs auf einmal:** erst einer, und wenn das klappt, der Rest
 - **Bildschirmzeit für Kinder:** Tageslimit, erlaubte Uhrzeiten, Bonuszeit, Verlängern per PIN, sofort sperren und Not-Aus, über den Dienst [Hearthguard](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi)
-- **Webseiten und Programme sperren:** alles außer deiner Liste oder nur deine Liste, nur für Kinder unter 18. Am anderen PC steht freundlich, wen man fragen kann, und du gibst mit einem Klick frei. [Was sich umgehen lässt](docs/anleitung.de.md#webseiten-und-programme-sperren), steht offen in der Anleitung
+- **Webseiten und Programme sperren:** alles außer deiner Liste oder nur deine Liste, auf Wunsch auch jede Seite mit einem Schlagwort im Namen. Nur für Kinder unter 18. Am anderen PC steht freundlich, wen man fragen kann, und du gibst mit einem Klick frei. [Was sich umgehen lässt](docs/anleitung.de.md#webseiten-und-programme-sperren), steht offen in der Anleitung
+- **Bescheid, wenn etwas auffällt:** mehrmals etwas Gesperrtes oder eine falsche PIN, ein VPN, Tor oder abgeschalteter Schutz. Texte und Tasten liest FamilyTux nie, und das Kind sieht in seinem Fenster, was gemeldet wird
+- **„Ich brauche Hilfe“:** Am anderen PC sagt ein Knopf Bescheid, auch ohne Worte und immer ohne Bild vom Bildschirm
 - **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen. Ob man das Steuern dort ablehnen kann, richtet sich nach einer Altersstufe
-- **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen
+- **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen. Von dort aus geht es auch: „Papa, kannst du das ausdrucken?“ oder „Kannst du mir die Fotos schicken?“
 - **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Dokumente, Bilder und andere Ordner jedes Kontos, ausgewählt per Haken und verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive. Zurück kommt auf Wunsch nur, was fehlt
@@ -113,6 +115,10 @@ Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichte
 
 **Dateien:** Zieh eine Datei in dieses Fenster oder klick auf den Knopf dafür. Sie landet in den Downloads des Kontos, das dort angemeldet ist, und gehört ihm. Der Knopf daneben holt eine Datei von dort, aus dem persönlichen Ordner dieses Kontos. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene müssen zustimmen, bevor du ihre Dateien siehst. Was dort läuft, steht in [`datei_helfer.py`](familytux/datei_helfer.py).
 
+![Nachrichten vom anderen PC: Hilfe, eine Datei und eine Bitte](docs/screenshots/de/mail.png)
+
+**Nachrichten vom anderen PC:** Im kleinen Fenster dort gibt es **Ich brauche Hilfe**, **Datei schicken …** und **Um eine Datei bitten …**, jeweils mit einer kurzen Nachricht. Bei dir steht sie unten im Fenster, bis du sie beantwortest. Ist dein FamilyTux zu, wartet sie. Was dort läuft, steht in [`post.py`](familytux/post.py).
+
 ## Videoanruf
 
 ![Ein Videoanruf in der Demo](docs/screenshots/de/call.png)
@@ -134,7 +140,9 @@ Die Archive sind mit AES-256 verschlüsselt. **Ohne das Passwort kommt niemand m
 - Dein Passwort für andere PCs bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
 - Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Das Entkoppeln schaltet es wieder aus, wenn es vorher aus war.
 - FamilyTux hält seine Verbindung offen. Damit GNOME nicht bei jedem Neustart vor einer Fernsitzung warnt, melden drei Zeilen in `/etc/pam.d/sshd` sie als Hintergrunddienst an. Anmeldungen mit anderen Konten bleiben sichtbar. Was dort passiert, steht in [`fernsitzung.sh`](familytux/fernsitzung.sh).
-- Mit einer Liste für Webseiten laufen die Verbindungen des Kinderkontos über den Dienst von Hearthguard auf demselben PC. Er liest nur den Namen der Seite, entschlüsselt nichts und meldet nur, was gesperrt war.
+- Mit einer Liste für Webseiten laufen die Verbindungen des Kinderkontos über den Dienst von Hearthguard auf demselben PC. Er liest nur den Namen der Seite, entschlüsselt nichts und meldet nur, was gesperrt war. Schlagwörter vergleicht er nur mit diesem Namen.
+- Bei Kindern unter 18 meldet der Dienst außerdem, ob ein VPN an ist, ob das Kind Tor benutzt und ob die PIN mehrmals falsch war. Das geht nur an deinen PC und lässt sich im Reiter **Zeit** abschalten.
+- Nachrichten vom anderen PC warten dort im Konto des Absenders, bis dein FamilyTux sie über SSH abholt. Dateien kommen erst, wenn du auf **Annehmen** klickst.
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
 
 Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
@@ -179,7 +187,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) von mordu | Die Grundlage der App, Stand 0.7.0: Übersicht mit Messwerten und Verlauf, Verbindung über SSH, Dienste, Paketliste, Updates mit apt, Benachrichtigungen und der Kern der Sicherungen (Verschlüsseln, Prüfen, Cloud, Wiederherstellen). Rund ein Viertel der Programmzeilen der App stammt unverändert von dort |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi) | Der Dienst für die Bildschirmzeit, Version 0.9.0: Er zählt die Zeit, setzt Tageslimit und Uhrzeiten durch, sperrt und bringt den Not-Aus mit. Er liegt in [`hearthguard/`](hearthguard/), die Hauptanwendung von Hearthguard ist nicht dabei |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Bisher kein Code, sondern der Anstoß zu diesem Projekt. Maus und Tastatur über mehrere PCs stehen unter [Geplant](#geplant) |
-| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln und die Sperren für Webseiten und Programme |
+| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Nachrichten und Hilfe-Knopf, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
 
 Was am Dienst genau geändert ist, steht in [`HERKUNFT.md`](hearthguard/HERKUNFT.md).
 

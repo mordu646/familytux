@@ -49,9 +49,11 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **A quiet window on the other PC:** small and bright, with explanations instead of the whole app
 - **Several PCs at once:** first one PC, then the rest if it went well
 - **Screen time for children:** a daily limit, allowed times, bonus time, more time by PIN, lock now and an emergency off, through the [Hearthguard](https://github.com/Woitzi/hearthguard) service by [Woitzi](https://github.com/Woitzi)
-- **Blocking websites and programs:** everything except your list, or only your list, only for children under 18. The other PC kindly says who to ask, and you allow things with one click. The guide openly says [how it can be bypassed](docs/guide.md#blocking-websites-and-programs)
+- **Blocking websites and programs:** everything except your list, or only your list, and if you like every site with a keyword in its name. Only for children under 18. The other PC kindly says who to ask, and you allow things with one click. The guide openly says [how it can be bypassed](docs/guide.md#blocking-websites-and-programs)
+- **Told when something stands out:** blocked things or a wrong PIN several times, a VPN, Tor, or protection turned off. FamilyTux never reads texts or keys, and the child's window says what is reported
+- **"I need help":** a button on the other PC lets you know, even without words and always without a picture of the screen
 - **View the screen:** at the press of a button, with mouse and keyboard if you like, over SSH and without an extra service. The other PC always shows it. Whether control can be refused there follows an age tier you choose
-- **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there
+- **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there. It works from there, too: "Dad, can you print this?" or "Can you send me the photos?"
 - **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
 - **Backups:** documents, pictures and other folders of every account, picked with a tick and stored encrypted in a local folder, OneDrive or Google Drive. If you like, only what is missing comes back
@@ -113,6 +115,10 @@ On the page of a PC, click the eye on the left. You see the screen as long as th
 
 **Files:** drag a file into this window, or click the button for it. It lands in the Downloads of whoever is logged in there and belongs to them. The button next to it gets a file from there, from that account's home folder. The other PC shows a notice each time, and adults have to agree before you see their files. What runs there is in [`datei_helfer.py`](familytux/datei_helfer.py).
 
+![Messages from the other PC: help, a file and a request](docs/screenshots/mail.png)
+
+**Messages from the other PC:** the small window there has **I need help**, **Send a file …** and **Ask for a file …**, each with a short message. It stays at the bottom of your window until you answer it. If your FamilyTux is closed, it waits. What runs there is in [`post.py`](familytux/post.py).
+
 ## Video call
 
 ![A video call in the demo](docs/screenshots/call.png)
@@ -134,7 +140,9 @@ The archives are encrypted with AES-256. **Without the password nobody can open 
 - Your password for other PCs stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
 - Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
 - FamilyTux keeps its connection open. So that GNOME does not warn about a remote session at every restart, three lines in `/etc/pam.d/sshd` mark it as a background service. Logins with other accounts still show up. What they do is in [`fernsitzung.sh`](familytux/fernsitzung.sh).
-- With a website list, the web connections of the child's account go through the Hearthguard service on that same PC. It only reads the name of the site, decrypts nothing, and reports only what was blocked.
+- With a website list, the web connections of the child's account go through the Hearthguard service on that same PC. It only reads the name of the site, decrypts nothing, and reports only what was blocked. Keywords are only compared with that name.
+- For children under 18, the service also reports whether a VPN is on, whether the child uses Tor and whether the PIN was wrong several times. This only goes to your PC and can be turned off in the **Time** tab.
+- Messages from the other PC wait there in the sender's account until your FamilyTux fetches them over SSH. Files only come when you click **Accept**.
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
@@ -179,7 +187,7 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) by mordu | The foundation of the app, as of 0.7.0: the overview with readings and history, the SSH connection, services, the package list, updates with apt, notifications, and the core of the backups (encrypting, checking, cloud, restoring). About a quarter of the app's lines of code come from there unchanged |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi) | The screen time service, version 0.9.0: it counts the time, enforces the daily limit and allowed times, locks, and brings the emergency off. It is in [`hearthguard/`](hearthguard/), without Hearthguard's main application |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code so far, but the spark for this project. Mouse and keyboard across several PCs are listed under [Planned](#planned) |
-| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, and the blocking of websites and programs |
+| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, messages and the help button, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
 
 What exactly was changed in the service is listed in [`HERKUNFT.md`](hearthguard/HERKUNFT.md) (in German).
 

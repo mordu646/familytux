@@ -17,6 +17,7 @@ import sys
 STUECK = 1 << 18
 RESERVE = 200 << 20     # so viel soll auf der Platte frei bleiben
 HOECHSTENS = 2000       # Einträge je Ordner
+POST = os.path.expanduser("~/.local/state/familytux/post")
 MELDUNGEN = "org.freedesktop.Notifications"
 
 
@@ -142,7 +143,45 @@ def fragen(titel, inhalt, ja, nein, sekunden):
         return False
 
 
+def briefe():
+    """Nachrichten dieses Kontos ohne Antwort. Geschrieben hat sie post.py, darum gilt hier nichts davon als sicher."""
+    aus = []
+    for n in sorted(os.listdir(POST))[:50] if os.path.isdir(POST) else ():
+        o = os.path.join(POST, n)
+        if not re.fullmatch("[0-9]{1,20}", n) or os.path.exists(os.path.join(o, "antwort.json")):
+            continue
+        try:
+            with open(os.path.join(o, "brief.json")) as f:
+                b = json.loads(f.read(1 << 14))
+            b = {"id": n, "art": b["art"] if b["art"] in ("hilfe", "datei", "bitte") else "hilfe", "text": str(b.get("text", ""))[:500], "name": str(b.get("name", ""))}
+            if b["art"] == "datei":
+                p = os.path.join(o, sauberer_name(b["name"]))
+                b |= {"name": os.path.basename(p), "groesse": os.path.getsize(p), "pfad": os.path.relpath(p, os.path.expanduser("~"))}
+            aus.append(b)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+    return aus
+
+
+def antworten(a):
+    o = os.path.join(POST, str(int(a["id"])))
+    if not os.path.isdir(o):
+        return melden(fehler="weg")
+    with open(os.path.join(o, "antwort.neu"), "w") as f:
+        json.dump({"ja": bool(a["ja"]), "name": a["name"]}, f)
+    os.replace(os.path.join(o, "antwort.neu"), os.path.join(o, "antwort.json"))
+    for n in os.listdir(o):         # die mitgeschickte Datei hat ihren Zweck erfüllt
+        if n not in ("brief.json", "antwort.json"):
+            os.unlink(os.path.join(o, n))
+    melden(gut=True)
+    hinweis(a.get("hinweis"), a["name"])
+
+
 def main(art, a):
+    if art == "briefe":
+        return melden(briefe=briefe())
+    if art == "antwort":
+        return antworten(a)
     if art == "nehmen":
         ordner = downloads()
         if shutil.disk_usage(ordner).free < a["groesse"] + RESERVE:

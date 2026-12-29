@@ -64,11 +64,14 @@ func cleanHost(h string) string {
 // siteAllowed decides about a connection. host may be empty (no name sent); browser is only
 // asked when it matters, because finding out takes a moment.
 func siteAllowed(f protocol.FilterList, host string, dst netip.Addr, browser func() bool) bool {
-	if f.Mode == "" {
+	if !f.On() {
 		return true
 	}
-	if matchHost(host, noDetour) {
+	if matchHost(host, noDetour) || wordIn(f, host) != "" {
 		return false
+	}
+	if f.Mode == "" {
+		return true
 	}
 	if f.Mode == protocol.FilterBlock {
 		return !matchHost(host, f.List)
@@ -83,6 +86,18 @@ func siteAllowed(f protocol.FilterList, host string, dst netip.Addr, browser fun
 		host = ""
 	}
 	return host != "" && (matchHost(host, f.List) || matchHost(host, browserNeeds)) || !browser()
+}
+
+// wordIn returns the word because of which the site is not open. What a parent has allowed by
+// name stays open.
+func wordIn(f protocol.FilterList, host string) string {
+	if len(f.Words) == 0 || matchHost(host, f.Except) || f.Mode == protocol.FilterAllow && matchHost(host, f.List) {
+		return ""
+	}
+	if i := slices.IndexFunc(f.Words, func(w string) bool { return w != "" && strings.Contains(host, w) }); i >= 0 {
+		return f.Words[i]
+	}
+	return ""
 }
 
 var errSeen = errors.New("seen")
@@ -156,8 +171,8 @@ func originalDst(c *net.TCPConn) (netip.AddrPort, error) {
 // sites is the relay for the web connections.
 type sites struct {
 	uid     uint32
-	blocked func(host string, quiet bool) // a refused site
-	by      func() string                 // what the parent is called
+	blocked func(host, word string, quiet bool) // a refused site
+	by      func() string                       // what the parent is called
 
 	mu    sync.Mutex
 	rules protocol.FilterList
@@ -172,8 +187,8 @@ type sites struct {
 func (s *sites) set(f protocol.FilterList) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.rules = protocol.FilterList{Mode: f.Mode, List: slices.Clone(f.List)}
-	if f.Mode == "" {
+	s.rules = protocol.FilterList{Mode: f.Mode, List: slices.Clone(f.List), Words: slices.Clone(f.Words), Except: slices.Clone(f.Except)}
+	if !f.On() {
 		s.close()
 		return nftRemove()
 	}
@@ -298,7 +313,7 @@ func (s *sites) serve(ctx context.Context, c *net.TCPConn) {
 		if !matchHost(host, noDetour) {
 			// A page that is allowed often loads something from elsewhere. That is noted for
 			// the parents, but the child has not called it and gets no message.
-			s.blocked(host, rules.Mode == protocol.FilterAllow && time.Since(last) < 4*time.Second)
+			s.blocked(host, wordIn(rules, host), rules.Mode == protocol.FilterAllow && time.Since(last) < 4*time.Second)
 		}
 		if plain {
 			c.Write(blockedPage(host, s.by()))
