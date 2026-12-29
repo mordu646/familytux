@@ -27,20 +27,29 @@ def _schema():
     return Secret, Secret.Schema.new(APP_ID, Secret.SchemaFlags.NONE, {"zweck": Secret.SchemaAttributeType.STRING})
 
 
-def passwort_laden():
+def passwort_laden(zweck="sicherung"):
     try:
         secret, schema = _schema()
-        return secret.password_lookup_sync(schema, {"zweck": "sicherung"}, None)
+        return secret.password_lookup_sync(schema, {"zweck": zweck}, None)
     except (GLib.Error, ValueError, ImportError):
         return None
 
 
-def passwort_merken(wort):
+def passwort_merken(wort, zweck="sicherung"):
     try:
         secret, schema = _schema()
-        return secret.password_store_sync(schema, {"zweck": "sicherung"}, secret.COLLECTION_DEFAULT, tr("FamilyTux: Passwort der Sicherungen"), wort, None)
+        return secret.password_store_sync(schema, {"zweck": zweck}, secret.COLLECTION_DEFAULT,
+                                          tr("FamilyTux: Passwort der Sicherungen") if zweck == "sicherung" else tr("FamilyTux: Passphrase des Schlüssels"), wort, None)
     except (GLib.Error, ValueError, ImportError):
         return False
+
+
+def passwort_vergessen(zweck):
+    try:
+        secret, schema = _schema()
+        secret.password_clear_sync(schema, {"zweck": zweck}, None)
+    except (GLib.Error, ValueError, ImportError):
+        pass
 
 
 def _wann(zeit):

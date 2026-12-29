@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.22.0" date="2026-12-29">
+      <description>
+        <p>Protect the key to your PCs with a passphrase, and turn off logging in over the network with a password on each PC.</p>
+        <p xml:lang="de">Schütze den Schlüssel zu deinen PCs mit einer Passphrase und stell auf jedem PC die Anmeldung per Passwort über das Netz ab.</p>
+      </description>
+    </release>
     <release version="0.21.0" date="2026-12-29">
       <description>
         <p>FamilyTux backs up itself: PCs, rules, settings, the log and the key go into one encrypted file. On a new PC you carry on without pairing again.</p>

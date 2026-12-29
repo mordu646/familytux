@@ -2,6 +2,12 @@
 
 What changed for users, newest version first.
 
+## 0.22.0 – 2026-12-29
+
+- New: "Protect the key …" gives the key to your PCs a passphrase, kept in the keyring if you like. Everything in the background keeps working.
+- New: "SSH with a key only", a switch in the overview of each PC. It turns off logging in over the network with a password. FamilyTux checks before and after that it can still get in, and unpairing takes the setting back.
+- Fixed: pairing did not notice when the SSH service of a PC with a recent OpenSSH uses a port other than 22.
+
 ## 0.21.0 – 2026-12-29
 
 - New: FamilyTux backs up itself. PCs, rules, settings, the log, cloud access and the key to your PCs go into one file, always encrypted with a password. The button is in the toolbar on the left, below import and export.

@@ -294,6 +294,40 @@ Mit dabei sind Geräte, Regeln, Einstellungen, das Protokoll und der Zugang zu O
 
 > **Wer die Datei und das Passwort hat, kommt auf alle deine PCs.** Sind beide in falsche Hände geraten, entkopple die PCs und kopple sie neu.
 
+## 10. Den Zugang besser schützen
+
+FamilyTux öffnet die anderen PCs mit einem **Schlüssel**, einer kleinen Datei auf deinem PC. Beides hier ist freiwillig und in einer Minute erledigt.
+
+### Eine Passphrase für deinen Schlüssel
+
+Eine Passphrase ist ein zusätzliches Passwort. Kopiert jemand die Datei, kann er ohne sie nichts damit anfangen.
+
+1. Klick in der Übersicht links in der Leiste auf **Schlüssel schützen …**, den Knopf mit dem Schlüssel
+
+   <img src="screenshots/de/key.png" width="400" alt="Das Fenster Schlüssel schützen mit Passphrase, Wiederholen und dem Schalter für den Schlüsselbund">
+
+2. Denk dir eine mit mindestens zehn Zeichen aus, zum Beispiel vier Wörter hintereinander. **Schreib sie auf Papier.**
+3. Lass **Im Schlüsselbund merken** an, dann fragt FamilyTux nicht bei jedem Start. Der Schlüsselbund ist der Ort, an dem dein Fedora Passwörter aufhebt, und geht auf, wenn du dich anmeldest
+
+Mit demselben Knopf änderst du sie später oder nimmst sie wieder weg. Hast du eine Sicherung von FamilyTux aus [Schritt 9](#9-familytux-auf-einen-neuen-pc-mitnehmen), speichere sie danach neu.
+
+Die Passphrase schützt ab jetzt. Glaubst du, dass jemand die Datei schon vorher kopiert hat, entkopple die PCs und kopple sie neu.
+
+**Passphrase vergessen?** Dann hilft eine Sicherung von FamilyTux aus der Zeit davor. Ohne sie koppelst du alle PCs neu.
+
+### Am anderen PC: SSH nur mit Schlüssel
+
+SSH ist der Weg, über den FamilyTux auf den anderen PC kommt. Fedora lässt darüber auch Passwörter zu. Wer im selben Netz ist und eins errät, käme also hinein. So stellst du das ab:
+
+1. Öffne den anderen PC in FamilyTux und scroll in der **Übersicht** ganz nach unten
+2. Schalte **SSH nur mit Schlüssel** ein
+
+![Der Schalter SSH nur mit Schlüssel in der Übersicht eines PCs](screenshots/de/ssh.png)
+
+Wer vor dem PC sitzt, merkt davon nichts und meldet sich an wie immer. FamilyTux prüft vorher und nachher, ob es selbst noch hineinkommt. Klappt das nicht, bleibt alles beim Alten. Beim Entkoppeln nimmt es die Einstellung wieder zurück.
+
+Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC an? Das geht danach nicht mehr, dafür brauchst du dort dann einen eigenen Schlüssel.
+
 ## Wenn etwas nicht klappt
 
 | Was du siehst | Was hilft |
@@ -309,17 +343,18 @@ Mit dabei sind Geräte, Regeln, Einstellungen, das Protokoll und der Zugang zu O
 | Bei **Persönliche Ordner** steht kein Konto oder „nicht geladen“ | Ist der andere PC an? Ist er ohne Kopplung eingetragen, fehlt FamilyTux das Recht zum Lesen. Wie du es gibst, steht in der Hilfe (F1) unter „Rechte auf den PCs“. |
 | Einfügen am anderen PC bringt etwas Altes | Die Zwischenablage geht nur auf Knopfdruck hinüber. Klick im Fenster mit dem Bildschirm auf das Klemmbrett und dann auf **Meine Zwischenablage hinüberschicken**. |
 | Nach dem Umzug ist ein PC nicht erreichbar | Beide müssen im selben Netz sein. PCs, die du ohne Koppeln eingetragen hast, brauchen auf dem neuen PC noch deinen eigenen SSH-Schlüssel. |
+| „Der Schlüssel zu deinen PCs ist noch gesperrt“ | Öffne den PC, klick oben auf **Entsperren …** und gib deine Passphrase ein. |
 | Eine Nachricht vom anderen PC kommt nicht an | Ist FamilyTux auf deinem PC offen und der andere PC an? Dann dauert es höchstens eine Minute. Bei PCs, die ohne Kopplung eingetragen sind, geht es nicht. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.21.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.22.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
 | Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |
@@ -353,6 +388,8 @@ sudo hearthguard-agent uninstall
 sudo dnf remove familytux familytux-client
 sudo rm -f /etc/sudoers.d/familytux-konto
 sudo rm -rf /etc/familytux
+sudo rm -f /etc/ssh/sshd_config.d/00-familytux.conf
+sudo systemctl try-reload-or-restart sshd
 sudo sed -i '/^# FamilyTux Anfang/,/^# FamilyTux Ende/d' /etc/pam.d/sshd
 sudo userdel -f -r familytux
 sudo systemctl disable --now sshd

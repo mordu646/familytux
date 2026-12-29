@@ -67,6 +67,7 @@ For backups to the cloud, add `rclone` in both cases. **Just looking?** `familyt
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
 - **Backups:** documents, pictures and other folders of every account, picked with a tick and stored encrypted in a local folder, OneDrive or Google Drive. If you like, only what is missing comes back
 - **Moving to a new PC:** FamilyTux backs up itself with one click, including PCs, rules and key. The new PC carries on without pairing again. [How it works](docs/guide.md#9-taking-familytux-to-a-new-pc)
+- **Securing access:** a passphrase for your key, and a switch on each PC that turns off logging in over the network with a password. [How it works](docs/guide.md#10-protecting-access-even-better)
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now. So far, only Fedora Workstation 45 with GNOME has been tried on real devices, see [Limits by target system](docs/guide.md#limits-by-target-system).
 
@@ -147,6 +148,8 @@ The archives are encrypted with AES-256. **Without the password nobody can open 
 
 - FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For paired PCs it creates its own key, `~/.ssh/familytux`.
 - Pairing creates an administrator account named `familytux` on the other PC. It has no password, so it only works with your key. Whoever has that key controls the PC, so encrypt your device and lock your screen.
+- **Protect the key …** in the toolbar on the left gives the key a passphrase. On the disk it is then only stored encrypted. While FamilyTux is running, an `ssh-agent` of its own keeps it ready in memory and ends together with it. Without a passphrase, a copy of the file is enough to get into all paired PCs.
+- The switch **SSH with a key only** creates `/etc/ssh/sshd_config.d/00-familytux.conf` on the other PC. Before and after, FamilyTux checks that it can still get in itself, otherwise it takes the change back. Turning it off or unpairing removes the file again.
 - Your password for other PCs stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
 - Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
 - FamilyTux keeps its connection open. So that GNOME does not warn about a remote session at every restart, three lines in `/etc/pam.d/sshd` mark it as a background service. Logins with other accounts still show up. What they do is in [`fernsitzung.sh`](familytux/fernsitzung.sh).
@@ -193,8 +196,6 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 None of this is built yet, but it is on the list:
 
 - **On the go:** access through WireGuard, an encrypted connection to your home. FamilyTux sets up keys and addresses
-- **SSH with a key only:** a switch that turns off logging in over the network with a password on the PCs you look after. So far, FamilyTux leaves this setting as it is
-- **A passphrase for the key:** an extra password for `~/.ssh/familytux`, so that copying the file alone is of no use to anybody. So far, the key is on your PC without a passphrase
 
 ## What comes from where?
 
@@ -203,7 +204,7 @@ None of this is built yet, but it is on the list:
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) by mordu | The foundation of the app, as of 0.7.0: the overview with readings and history, the SSH connection, services, the package list, updates with apt, notifications, and the core of the backups (encrypting, checking, cloud, restoring). About a quarter of the app's lines of code come from there unchanged |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi) | The screen time service, version 0.9.0: it counts the time, enforces the daily limit and allowed times, locks, and brings the emergency off. It is in [`hearthguard/`](hearthguard/), without Hearthguard's main application |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code, but the spark for this project |
-| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, the clipboard, messages, the help button and the log, moving to a new PC, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
+| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, the clipboard, messages, the help button and the log, moving to a new PC, the passphrase for the key, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
 
 What exactly was changed in the service is listed in [`HERKUNFT.md`](hearthguard/HERKUNFT.md) (in German).
 

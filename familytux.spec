@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.21.0
+Version:        0.22.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -77,7 +77,7 @@ cd ..
 %install
 install -d %{buildroot}%{_datadir}/%{name}/%{name}
 install -p -m 0644 %{name}/*.py %{buildroot}%{_datadir}/%{name}/%{name}/
-install -p -m 0755 %{name}/einrichten.sh %{buildroot}%{_datadir}/%{name}/%{name}/
+install -p -m 0755 %{name}/einrichten.sh %{name}/passphrase.sh %{buildroot}%{_datadir}/%{name}/%{name}/
 install -p -m 0644 %{name}/fernsitzung.sh %{buildroot}%{_datadir}/%{name}/%{name}/
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.policy %{buildroot}%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 install -d %{buildroot}%{_libexecdir}/%{name}
@@ -115,6 +115,10 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.22.0-1
+- Protect the key to the paired PCs with a passphrase
+- A switch per PC: SSH with a key only
+
 * Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.21.0-1
 - Back up FamilyTux itself and carry on with it on a new PC without pairing again
 

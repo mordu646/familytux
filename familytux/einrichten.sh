@@ -39,7 +39,7 @@ zurueck() {
 } >/dev/null 2>&1
 
 systemctl enable --now "$dienst" >/dev/null 2>&1 || { zurueck; ende dienst; }
-port=$(sshd -T 2>/dev/null | awk '$1 == "port" {print $2; exit}')
+port=$(sshd -T 2>/dev/null | awk 'tolower($1) == "port" {print $2; exit}')
 for i in 1 2 3 4 5; do ls /etc/ssh/ssh_host_*_key.pub >/dev/null 2>&1 && break; sleep 1; done
 for k in /etc/ssh/ssh_host_*_key.pub; do [ -r "$k" ] && awk '{print "@@host", $1, $2}' "$k"; done
 echo "@@port ${port:-22}"

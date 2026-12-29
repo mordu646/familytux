@@ -114,6 +114,20 @@ if [ "$(id -un)" = familytux ] && [ -r /etc/pam.d/sshd ]; then
 fi
 """
 
+# Kommt man per SSH nur noch mit Schlüssel hinein? Braucht root. Gefragt wird sshd selbst, für jedes Konto, denn eine Regel mit "Match" kann
+# für einzelne etwas anderes sagen. $1 ist die Adresse, von der aus gefragt wird. "fest" heißt: So hat es jemand am PC eingestellt, nicht FamilyTux.
+SSH_DATEI = "/etc/ssh/sshd_config.d/00-familytux.conf"
+SSH_LAGE = "f=" + SSH_DATEI + r"""
+PATH=$PATH:/usr/sbin:/sbin
+ssh_lage() {
+    for k in $(getent passwd | awk -F: '($3 == 0 || $3 >= 1000 && $3 < 60000) && $7 !~ /(nologin|false)$/ { print $1 }'); do
+        t=$(sshd -T -C "user=$k,host=${1:-localhost},addr=${1:-127.0.0.1}" 2>/dev/null) || return
+        if echo "$t" | grep -qixE '(password|kbdinteractive)authentication yes'; then echo aus; return; fi
+    done
+    if [ -e "$f" ]; then echo an; else echo fest; fi
+}
+"""
+
 SYSTEM = r"""
 LC_ALL=C; export LC_ALL
 """ + _FERNSITZUNG_PRUEFEN + r"""
@@ -128,6 +142,9 @@ echo @@paket; echo "$paket"
 """ + _HINDERNIS + r"""echo @@kernel_neu; echo "$kernel_neu"
 echo @@neustart; [ -e /run/reboot-required ] && echo ja
 [ "$paket" = dnf ] && dnf -q needs-restarting 2>/dev/null | grep -q 'Reboot is required' && echo ja
+echo @@ssh
+if [ "$(id -u)" = 0 ]; then w=; else w="sudo -n"; fi
+$w true 2>/dev/null && $w sh -c """ + shlex.quote(SSH_LAGE + 'ssh_lage "$1"') + r""" sh "${SSH_CONNECTION%% *}" 2>/dev/null
 echo @@release; cat /var/lib/ubuntu-release-upgrader/release-upgrade-available 2>/dev/null
 echo @@fehler; systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'
 echo @@updates; [ "$paket" = apt ] && apt list --upgradable 2>/dev/null
@@ -219,6 +236,23 @@ PASSWORT_PRUEFEN = _ROOT + "als_root true\n"
 def mit_passwort(skript, passwort):
     """Stellt das sudo-Passwort voran, aber nur, wenn das Skript root braucht."""
     return f"KL_PW={shlex.quote(passwort)}\n{skript}" if passwort and "als_root" in skript else skript
+
+
+def ssh_nur_schluessel(an):
+    """Schaltet die Anmeldung mit Passwort über SSH ab oder wieder frei, die Anmeldung am PC selbst nicht. Antwortet mit dem, was danach gilt.
+    Prüft sshd die neue Einstellung nicht ab oder wirkt sie nicht, ist gleich alles wieder wie vorher."""
+    return _ROOT + "als_root sh -c " + shlex.quote("LC_ALL=C; export LC_ALL\n" + SSH_LAGE + r"""
+neu_laden() { for d in sshd ssh; do [ "$(systemctl is-active $d 2>/dev/null)" = active ] && { systemctl reload-or-restart $d; break; }; done; }
+if [ "$2" = an ]; then
+    [ -d "${f%/*}" ] || { echo @@ssh; echo geht_nicht; echo @@fertig; exit 0; }
+    umask 077
+    printf '%s\n' '# Von FamilyTux: Anmelden per SSH geht nur mit Schlüssel.' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' > "$f"
+    command -v restorecon >/dev/null && restorecon "$f"
+    if ! sshd -t 2>/dev/null || [ "$(ssh_lage "$1")" != an ]; then rm -f "$f"; echo @@ssh; echo geht_nicht; echo @@fertig; exit 0; fi
+else rm -f "$f"; fi
+neu_laden >/dev/null 2>&1
+echo @@ssh; ssh_lage "$1"; echo @@fertig
+""") + f' sh "${{SSH_CONNECTION%% *}}" {"an" if an else "aus"}\n'
 
 
 # --- das kleine Programm auf dem betreuten PC, siehe klientpaket.py ---
@@ -323,6 +357,11 @@ sh -c "$2" sh aus
 if [ -e /etc/familytux/firewall-war-zu ]; then
     if command -v firewall-cmd >/dev/null; then firewall-cmd -q --remove-service=ssh; firewall-cmd -q --permanent --remove-service=ssh
     elif command -v ufw >/dev/null; then ufw delete allow OpenSSH; fi >/dev/null 2>&1
+fi
+if [ -e """ + SSH_DATEI + r""" ]; then
+    rm -f """ + SSH_DATEI + r"""
+    for d in sshd ssh; do [ "$(systemctl is-active $d 2>/dev/null)" = active ] && { systemctl reload-or-restart $d; break; }; done >/dev/null 2>&1
+    echo "@@weg nurschluessel"
 fi
 if [ -e /etc/familytux/ssh-war-aus ]; then
     if systemctl disable --now "$(cat /etc/familytux/ssh-war-aus)" >/dev/null 2>&1; then echo "@@weg ssh"; else echo "@@offen ssh"; fi

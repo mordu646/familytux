@@ -294,6 +294,40 @@ It includes PCs, rules, settings, the log and the access to OneDrive or Google D
 
 > **Whoever has the file and the password gets into all your PCs.** If both have fallen into the wrong hands, unpair the PCs and pair them again.
 
+## 10. Protecting access even better
+
+FamilyTux opens the other PCs with a **key**, a small file on your PC. Both of these are optional and done in a minute.
+
+### A passphrase for your key
+
+A passphrase is an extra password. If somebody copies the file, it is of no use to them without it.
+
+1. In the overview, click **Protect the key …** in the toolbar on the left, the button with the key
+
+   <img src="screenshots/key.png" width="400" alt="The window Protect the key with passphrase, repeat and the switch for the keyring">
+
+2. Make one up with at least ten characters, for example four words in a row. **Write it down on paper.**
+3. Leave **Remember in the keyring** on, then FamilyTux does not ask every time it starts. The keyring is where your Fedora keeps passwords, and it opens when you log in
+
+The same button lets you change it later or take it away again. If you have a backup of FamilyTux from [step 9](#9-taking-familytux-to-a-new-pc), save it again afterwards.
+
+The passphrase protects from now on. If you think somebody copied the file before that, unpair the PCs and pair them again.
+
+**Forgot the passphrase?** Then a backup of FamilyTux from before helps. Without one, you pair all PCs again.
+
+### On the other PC: SSH with a key only
+
+SSH is the way FamilyTux gets into the other PC. Fedora also accepts passwords there. So whoever is on the same network and guesses one would get in. This is how you turn that off:
+
+1. Open the other PC in FamilyTux and scroll all the way down in the **Overview**
+2. Turn on **SSH with a key only**
+
+![The switch SSH with a key only in the overview of a PC](screenshots/ssh.png)
+
+Whoever sits at the PC does not notice anything and logs in as always. FamilyTux checks before and after that it can still get in itself. If not, everything stays as it was. Unpairing takes the setting back.
+
+Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a password? That no longer works afterwards, you need a key of your own there then.
+
 ## If something goes wrong
 
 | What you see | What helps |
@@ -309,17 +343,18 @@ It includes PCs, rules, settings, the log and the access to OneDrive or Google D
 | **Personal folders** shows no account or "not loaded" | Is the other PC on? If it was added without pairing, FamilyTux lacks the right to read there. How to give it is in the help (F1) under “Permissions on the PCs”. |
 | Pasting on the other PC brings something old | The clipboard only goes over at the press of a button. In the window with the screen, click the clipboard and then **Send my clipboard over**. |
 | A PC is unreachable after the move | Both have to be on the same network. PCs you added without pairing still need your own SSH key on the new PC. |
+| “The key to your PCs is still locked” | Open the PC, click **Unlock …** at the top and enter your passphrase. |
 | A message from the other PC does not arrive | Is FamilyTux open on your PC, and is the other PC on? Then it takes a minute at most. It does not work for PCs added without pairing. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.21.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.22.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
 | Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back |
-| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one, the passphrase for the key, SSH with a key only |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |
@@ -353,6 +388,8 @@ sudo hearthguard-agent uninstall
 sudo dnf remove familytux familytux-client
 sudo rm -f /etc/sudoers.d/familytux-konto
 sudo rm -rf /etc/familytux
+sudo rm -f /etc/ssh/sshd_config.d/00-familytux.conf
+sudo systemctl try-reload-or-restart sshd
 sudo sed -i '/^# FamilyTux Anfang/,/^# FamilyTux Ende/d' /etc/pam.d/sshd
 sudo userdel -f -r familytux
 sudo systemctl disable --now sshd

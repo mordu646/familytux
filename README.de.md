@@ -67,6 +67,7 @@ Für Sicherungen in die Cloud kommt in beiden Fällen `rclone` dazu. **Nur ansch
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Dokumente, Bilder und andere Ordner jedes Kontos, ausgewählt per Haken und verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive. Zurück kommt auf Wunsch nur, was fehlt
 - **Umziehen auf einen neuen PC:** FamilyTux sichert sich mit einem Klick selbst, samt PCs, Regeln und Schlüssel. Auf dem neuen PC geht es weiter, ohne neu zu koppeln. [So geht es](docs/anleitung.de.md#9-familytux-auf-einen-neuen-pc-mitnehmen)
+- **Zugang absichern:** eine Passphrase für deinen Schlüssel und je PC ein Schalter, der die Anmeldung per Passwort über das Netz abstellt. [So geht es](docs/anleitung.de.md#10-den-zugang-besser-schützen)
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt. Auf echten Geräten erprobt ist bisher nur Fedora Workstation 45 mit GNOME, mehr dazu unter [Grenzen je nach Zielsystem](docs/anleitung.de.md#grenzen-je-nach-zielsystem).
 
@@ -147,6 +148,8 @@ Die Archive sind mit AES-256 verschlüsselt. **Ohne das Passwort kommt niemand m
 
 - FamilyTux ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal. Für gekoppelte PCs legt es einen eigenen Schlüssel an: `~/.ssh/familytux`.
 - Beim Koppeln entsteht auf dem anderen PC ein Administratorkonto namens `familytux`. Es hat kein Passwort und geht nur mit deinem Schlüssel. Wer den hat, steuert den PC. Verschlüssele also dein Gerät und sperre deinen Bildschirm.
+- Mit **Schlüssel schützen …** links in der Leiste bekommt der Schlüssel eine Passphrase. Auf der Platte liegt er dann nur noch verschlüsselt. Solange FamilyTux läuft, hält ein eigener `ssh-agent` ihn im Arbeitsspeicher bereit und endet mit ihm. Ohne Passphrase genügt eine Kopie der Datei, um auf alle gekoppelten PCs zu kommen.
+- Der Schalter **SSH nur mit Schlüssel** legt auf dem anderen PC `/etc/ssh/sshd_config.d/00-familytux.conf` an. Vorher und nachher prüft FamilyTux, ob es selbst noch hineinkommt, sonst nimmt es die Änderung zurück. Ausschalten oder Entkoppeln entfernt die Datei wieder.
 - Dein Passwort für andere PCs bleibt im Arbeitsspeicher, bis du die App schließt. Der Cloud-Zugang liegt in `~/.config/familytux/rclone.conf`.
 - Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Das Entkoppeln schaltet es wieder aus, wenn es vorher aus war.
 - FamilyTux hält seine Verbindung offen. Damit GNOME nicht bei jedem Neustart vor einer Fernsitzung warnt, melden drei Zeilen in `/etc/pam.d/sshd` sie als Hintergrunddienst an. Anmeldungen mit anderen Konten bleiben sichtbar. Was dort passiert, steht in [`fernsitzung.sh`](familytux/fernsitzung.sh).
@@ -193,8 +196,6 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 Das ist noch nicht gebaut, steht aber auf der Liste:
 
 - **Von unterwegs:** Zugriff über WireGuard, eine verschlüsselte Verbindung nach Hause. Schlüssel und Adressen richtet FamilyTux ein
-- **SSH nur noch mit Schlüssel:** ein Schalter, der auf betreuten PCs die Anmeldung über das Netz per Passwort abstellt. Bisher lässt FamilyTux diese Einstellung, wie sie ist
-- **Passphrase für den Schlüssel:** ein zusätzliches Passwort für `~/.ssh/familytux`. Wer nur die Datei kopiert, kann dann nichts damit anfangen. Bisher liegt der Schlüssel ohne Passphrase auf deinem PC
 
 ## Was stammt von wem?
 
@@ -203,7 +204,7 @@ Das ist noch nicht gebaut, steht aber auf der Liste:
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) von mordu | Die Grundlage der App, Stand 0.7.0: Übersicht mit Messwerten und Verlauf, Verbindung über SSH, Dienste, Paketliste, Updates mit apt, Benachrichtigungen und der Kern der Sicherungen (Verschlüsseln, Prüfen, Cloud, Wiederherstellen). Rund ein Viertel der Programmzeilen der App stammt unverändert von dort |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi) | Der Dienst für die Bildschirmzeit, Version 0.9.0: Er zählt die Zeit, setzt Tageslimit und Uhrzeiten durch, sperrt und bringt den Not-Aus mit. Er liegt in [`hearthguard/`](hearthguard/), die Hauptanwendung von Hearthguard ist nicht dabei |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Kein Code, sondern der Anstoß zu diesem Projekt |
-| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Zwischenablage, Nachrichten, Hilfe-Knopf und Protokoll, der Umzug auf einen neuen PC, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln, die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
+| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Zwischenablage, Nachrichten, Hilfe-Knopf und Protokoll, der Umzug auf einen neuen PC, die Passphrase für den Schlüssel, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln, die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
 
 Was am Dienst genau geändert ist, steht in [`HERKUNFT.md`](hearthguard/HERKUNFT.md).
 

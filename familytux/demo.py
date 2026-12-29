@@ -202,6 +202,7 @@ class Demo:
         self.updates = {"Wohnzimmer": DNF_UPDATES[:], "Kinder-PC": DNF_UPDATES[:2], DEBIAN: APT_UPDATES[:]}
         self.neustart = {"Kinder-PC"}
         self.sauber = set()
+        self.ssh_lage = {DEBIAN: "an"}
         self.dazu = {s.name: {} for s in SERVER}        # in dieser Sitzung installiert
         self.weg = {s.name: set() for s in SERVER}
         self.starts = Counter()
@@ -210,6 +211,9 @@ class Demo:
     # In der Demo braucht nichts ein Passwort.
     def braucht_passwort(self, server):
         return False
+
+    def schluessel_probe(self, server):
+        self._da(server)
 
     def passwort_merken(self, server, passwort):
         pass
@@ -233,6 +237,10 @@ class Demo:
             return self._system(name, n, apt)
         if skript in skripte.SOFTWARE.values():
             return self._software(name, apt)
+        if skript in (skripte.ssh_nur_schluessel(True), skripte.ssh_nur_schluessel(False)):
+            time.sleep(1)
+            self.ssh_lage[name] = "an" if skript == skripte.ssh_nur_schluessel(True) else "aus"
+            return f"@@ssh\n{self.ssh_lage[name]}\n@@fertig\n"
         if skript == skripte.DIENSTE:
             return ("sshd.service loaded active running OpenSSH server daemon\n"
                     "NetworkManager.service loaded active running Network Manager\n"
@@ -261,7 +269,7 @@ class Demo:
         zeilen = ["@@os", 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"' if apt else 'PRETTY_NAME="Fedora Linux 45 (Workstation Edition)"',
                   "@@kernel", kernel, "x86_64", "@@paket", "apt" if apt else "dnf", "@@treiber",
                   "@@angemeldet", *(["kind"] if name == SPIELT else []), "@@kernel_neu", kernel,
-                  "@@neustart", *(["ja"] if name in self.neustart else []), "@@release", "@@fehler", "@@updates", *(neu if apt else [])]
+                  "@@ssh", self.ssh_lage.get(name, "aus"), "@@neustart", *(["ja"] if name in self.neustart else []), "@@release", "@@fehler", "@@updates", *(neu if apt else [])]
         if not apt:
             zeilen += ["@@dnf_neu", *(f"{u[0]}\t{u[1]}\tx86_64" for u in neu), "@@dnf_sicher", *(u[0] for u in neu if u[3]),
                        "@@dnf_alt", *(f"{u[0]}\t{u[2]}\tx86_64" for u in neu)]

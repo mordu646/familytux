@@ -9,6 +9,8 @@ dass sie von der richtigen Gegenstelle kommen (HMAC-SHA256, Schlüssel per scryp
 Der Code hat 40 Bit und gilt nur einmal und wenige Minuten. Wer mitliest, müsste ihn in dieser Zeit durchprobieren und
 für jeden Versuch scrypt rechnen. Danach nützt er nichts mehr, denn geheime Daten schützt er nicht.
 """
+import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -169,7 +171,45 @@ def eigener_schluessel(pfad=SCHLUESSEL):
         pfad.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "familytux", "-f", str(pfad)], check=True, capture_output=True,
                        stdin=subprocess.DEVNULL)
-    # Aus dem privaten Teil gelesen, damit eine fehlende oder alte .pub-Datei nicht stört
+    return oeffentlich(pfad)
+
+
+def _teile(pfad):
+    """(Verschlüsselung, öffentlicher Teil) aus einem Schlüssel im Format von OpenSSH. Beides steht dort offen, auch mit Passphrase."""
+    try:
+        t = pfad.read_bytes()
+        roh = base64.b64decode(re.search(rb"-----BEGIN OPENSSH PRIVATE KEY-----(.*?)-----END", t, re.S)[1])
+        if not roh.startswith(b"openssh-key-v1\0"):
+            return None
+        i, felder = 15, []
+        for n in range(4):
+            if n == 3:
+                i += 4          # Anzahl der Schlüssel, immer 1
+            laenge = int.from_bytes(roh[i:i + 4])
+            felder.append(roh[i + 4:i + 4 + laenge])
+            i += 4 + laenge
+        art = felder[3][4:4 + int.from_bytes(felder[3][:4])].decode()
+        return felder[0].decode(), f"{art} {base64.b64encode(felder[3]).decode()}"
+    except (OSError, TypeError, ValueError, binascii.Error):
+        return None
+
+
+def geschuetzt(pfad=SCHLUESSEL):
+    """Hat der Schlüssel eine Passphrase?"""
+    t = _teile(pfad)
+    if t:
+        return t[0] != "none"
+    try:
+        return b"ENCRYPTED" in pfad.read_bytes()
+    except OSError:
+        return False
+
+
+def oeffentlich(pfad):
+    """Aus dem privaten Teil gelesen, damit eine fehlende oder alte .pub-Datei nicht stört."""
+    t = _teile(pfad)
+    if t and re.fullmatch(SCHLUESSELART, t[1]):
+        return t[1]
     p = subprocess.run(["ssh-keygen", "-y", "-P", "", "-f", str(pfad)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if p.returncode:
         raise Fehler(tr("Der Schlüssel {} lässt sich nicht lesen.").format(pfad))

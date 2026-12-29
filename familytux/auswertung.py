@@ -99,6 +99,7 @@ class System:
     updates_unklar: bool = False     # die Paketquellen waren nicht erreichbar
     flatpak_unklar: list = field(default_factory=list)     # welche Quelle warum nicht antwortet
     neu_anmelden: bool = False      # die Anmeldung dort hat sich geändert, die offene Verbindung ist noch von der alten Art
+    ssh: str = ""                    # Anmeldung per SSH nur mit Schlüssel? an, aus, fest oder leer = nicht zu erfahren
     gehalten: list = field(default_factory=list)
     listenalter: int | None = None   # Sekunden
     zertifikate: list = field(default_factory=list)   # bald ablaufende zuerst
@@ -225,6 +226,7 @@ def system(text):
     s.updates = (dnf_updates(a) if s.paket == "dnf" else updates(a["updates"])) + flatpak_updates(a["flatpak"], a.get("flatpak_eigene", []))
     s.updates_unklar = bool(a.get("dnf_unklar"))
     s.neu_anmelden = bool(a.get("neu_anmelden"))
+    s.ssh = (a.get("ssh", []) + [""])[0]
     s.flatpak_unklar = [z for z in a.get("flatpak_unklar", []) if z]
     s.gehalten = [z for z in a["gehalten"] if z]
     s.listenalter = int(a["listenalter"][0]) if a["listenalter"] else None

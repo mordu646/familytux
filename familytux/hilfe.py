@@ -162,6 +162,11 @@ DE = [
      "Sicherungen von Systemordnern und von persönlichen Ordnern anderer Konten gehen im Moment nur so, dafür hängst du noch an:\n\n, /usr/bin/tar\n\n"
      "Wer diese Programme als root starten darf, kann damit praktisch alles auf dem PC. "
      "Pass auf den SSH-Schlüssel also gut auf."),
+    ("Den Zugang absichern",
+     "Schlüssel schützen: Der Knopf mit dem Schlüssel links in der Leiste gibt dem Schlüssel zu deinen PCs eine Passphrase. Dann nützt eine Kopie der Datei allein niemandem etwas. "
+     "Mit „Im Schlüsselbund merken“ fragt FamilyTux nicht bei jedem Start. Schreib sie dir auf: Vergisst du sie, musst du alle PCs neu koppeln.\n\n"
+     "SSH nur mit Schlüssel: Der Schalter steht in der Übersicht eines PCs ganz unten. Danach kommt dort niemand mehr mit einem Passwort über das Netz hinein. "
+     "Am PC selbst ändert sich nichts. FamilyTux prüft vorher und nachher, ob es noch hineinkommt, und das Entkoppeln nimmt die Einstellung zurück."),
     ("Mehrere Geräte",
      "In der Übersicht kannst du links in der Leiste die Geräteliste exportieren und auf einem anderen Gerät importieren. "
      "Sie enthält Adressen und Benutzer, aber keine Schlüssel. Jedes Gerät braucht seinen eigenen Schlüssel auf den PCs."),
@@ -345,6 +350,11 @@ EN = [
      "Backing up system folders and the personal folders of other accounts currently only works this way, append this for it:\n\n, /usr/bin/tar\n\n"
      "Anyone who may run these programs as root can do practically anything on the PC. "
      "So take good care of the SSH key."),
+    ("Securing access",
+     "Protect the key: the button with the key in the toolbar on the left gives the key to your PCs a passphrase. A copy of the file alone is then of no use to anybody. "
+     "With “Remember in the keyring”, FamilyTux does not ask at every start. Write it down: if you forget it, you have to pair all PCs again.\n\n"
+     "SSH with a key only: the switch is at the very bottom of a PC's overview. After that, nobody gets in there over the network with a password. "
+     "Nothing changes at the PC itself. FamilyTux checks before and after that it can still get in, and unpairing takes the setting back."),
     ("Several devices",
      "The toolbar on the left of the overview lets you export the PC list and import it on another device. "
      "It contains addresses and users, but no keys. Each device needs its own key on the PCs."),

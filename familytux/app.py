@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, protokoll, sammeln, sicherung, skripte, steuern, stufenwahl, umzug, verbindung, ziele  # noqa: E402
+from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, protokoll, sammeln, schluesseldialog, sicherung, skripte, steuern, stufenwahl, umzug, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
@@ -126,6 +126,7 @@ class Fenster(Adw.ApplicationWindow):
             [knopf("document-open-symbolic", tr("Geräteliste importieren …"), aktion="win.importieren"),
              knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren"),
              knopf("drive-removable-media-symbolic", tr("FamilyTux sichern und umziehen …"), aktion="win.umzug"),
+             knopf("dialog-password-symbolic", tr("Schlüssel schützen …"), aktion="win.schluessel"),
              knopf("document-open-recent-symbolic", tr("Protokoll aller PCs"), aktion="win.protokoll")]]
 
         self.karten = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=6, row_spacing=6,
@@ -153,6 +154,9 @@ class Fenster(Adw.ApplicationWindow):
         ansicht.add_top_bar(kopf)
         self.nav.add(Adw.NavigationPage(child=ansicht, title="FamilyTux", tag="start"))
 
+        zu = not demo and self.ssh.tresor.zu()
+        if zu:
+            self.ssh.tresor.erst_versuchen()
         self.beobachter = [self._beobachten(s) for s in (SERVER if demo else verbindung.laden())]
         self._karten_bauen()
         self._aktionen()
@@ -167,6 +171,41 @@ class Fenster(Adw.ApplicationWindow):
             GLib.idle_add(self.betreuen_lassen)
         if umzug.MELDUNG and not demo:
             GLib.idle_add(self._umgezogen, *umzug.MELDUNG.pop())
+        self._entsperrdialog = None
+        if zu:
+            im_hintergrund(lambda: schluesseldialog.von_selbst(self.ssh.tresor), lambda offen, _f: None if offen else self.entsperren())
+
+    def entsperren(self):
+        """Nach der Passphrase des Schlüssels fragen. Danach geht es bei allen PCs weiter."""
+        if self._entsperrdialog or not self.ssh.tresor.zu():
+            return
+        self._entsperrdialog = d = schluesseldialog.entsperren(self, self.alle_auffrischen_nach_schluessel)
+        d.connect("closed", lambda _d: setattr(self, "_entsperrdialog", None))
+
+    def alle_auffrischen_nach_schluessel(self):
+        for b in self.beobachter:
+            if b.status != "online":
+                b.auffrischen()
+
+    def ssh_nur_schluessel(self, b, an):
+        """Der Schalter in der Übersicht eines PCs. Klappt es nicht, springt er zurück."""
+        def fertig(lage, fehler):
+            self.vorgang(b, "")
+            if getattr(fehler, "art", "") in ("sudo", "passwort"):
+                self.ssh.rechte_vergessen(b.server)
+            if fehler:
+                self.melden(str(fehler))
+            else:
+                b.ssh_lage = lage
+            b.emit("neu")
+
+        def los(_gut):
+            if b.vorgang:
+                b.emit("neu")
+                return
+            self.vorgang(b, tr("Stellt SSH um …"))
+            im_hintergrund(lambda: betreuung.ssh_umstellen(self.ssh, b.server, an), fertig)
+        self.mit_rechten([b], los, lambda: b.emit("neu"))
 
     def _umgezogen(self, titel, inhalt):
         d = Adw.AlertDialog(heading=titel, body=inhalt)
@@ -327,7 +366,7 @@ class Fenster(Adw.ApplicationWindow):
     def _aktionen(self):
         for name, tun in (
                 ("neu", self.hinzufuegen), ("betreut", self.betreuen_lassen), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
-                ("exportieren", self.exportieren), ("importieren", self.importieren), ("umzug", lambda: Umzugdialog(self).present(self)), ("umzug-holen", lambda: Umzugdialog(self).zurueckholen()),
+                ("exportieren", self.exportieren), ("importieren", self.importieren), ("schluessel", lambda: self.entsperren() if not self.ssh.demo and self.ssh.tresor.zu() else schluesseldialog.schuetzen(self)), ("umzug", lambda: Umzugdialog(self).present(self)), ("umzug-holen", lambda: Umzugdialog(self).zurueckholen()),
                 ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
                 ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten),

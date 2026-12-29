@@ -37,6 +37,7 @@ class Beobachter(GObject.Object):
         self.schlange = []           # eingereihte Aktionen: [(name, was, art, schon bestätigt)]
         self.belegt = False          # eine Paketaktion wartet noch auf Vorschau, Antwort oder Passwort
         self.zeitfehler = ""         # warum der letzte Abgleich der Bildschirmzeit nicht ging
+        self.ssh_lage = ""           # an, aus, fest oder leer = unbekannt, siehe skripte.SSH_LAGE
         self.vorgemerkt = False      # Updates nachholen, sobald der PC wieder da ist
         self._wecker = threading.Event()
         self._ende = False
@@ -64,6 +65,8 @@ class Beobachter(GObject.Object):
             punkt = werte.get("metriken")
             for k, v in werte.items():
                 setattr(self, k, v)
+            if werte.get("system") and werte["system"].ssh:
+                self.ssh_lage = werte["system"].ssh
             if punkt and punkt.cpu is not None:
                 for k in self.verlauf:
                     self.verlauf[k].append((time.time(), getattr(punkt, k)))
@@ -95,7 +98,7 @@ class Beobachter(GObject.Object):
             except Fehler as f:
                 vorher, weg_faellig, pause = None, 0, TAKT_OFFLINE
                 self._system_faellig = 0
-                if f.art in ("schluessel", "hostkey"):
+                if f.art in ("schluessel", "hostkey", "gesperrt"):
                     pause = None     # Nicht weiter anklopfen, sonst sperrt fail2ban das Gerät. Weiter mit auffrischen().
                 self._melden(status="offline" if f.art == "offline" else "fehler", meldung=str(f), fehlerart=f.art)
             except Exception as e:   # unerwartete Ausgabe darf die Abfrage nicht für immer beenden

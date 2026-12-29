@@ -281,7 +281,7 @@ class ServerSeite(Adw.NavigationPage):
              knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
 
         self.banner = Adw.Banner(button_label=tr("Terminal öffnen"))
-        self.banner.connect("button-clicked", lambda _b: fenster.vormerken(b, not b.vorgemerkt) if b.status == "offline" else fenster.terminal(b))
+        self.banner.connect("button-clicked", lambda _b: fenster.vormerken(b, not b.vorgemerkt) if b.status == "offline" else fenster.entsperren() if b.fehlerart == "gesperrt" else fenster.terminal(b))
         ansicht = Adw.ToolbarView(content=self.reiter)
         ansicht.add_top_bar(kopf)
         ansicht.add_top_bar(self.banner)
@@ -360,6 +360,10 @@ class ServerSeite(Adw.NavigationPage):
         g.add(self.wer)
         for z in self.zeilen.values():
             g.add(z)
+        self.nur_schluessel = Adw.SwitchRow(title=tr("SSH nur mit Schlüssel"), use_markup=False)
+        self._stellt = False
+        self.nur_schluessel.connect("notify::active", lambda z, _p: None if self._stellt else self.fenster.ssh_nur_schluessel(self.b, z.get_active()))
+        g.add(self.nur_schluessel)
         box.append(g)
         return Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=860), hscrollbar_policy=Gtk.PolicyType.NEVER)
 
@@ -468,7 +472,7 @@ class ServerSeite(Adw.NavigationPage):
         self.banner.set_revealed(b.status in ("offline", "fehler"))
         self.banner.set_title(b.meldung + (" " + tr("Updates kommen, sobald er wieder da ist.") if b.vorgemerkt and b.status == "offline" else ""))
         self.banner.set_button_label((tr("Doch nicht") if b.vorgemerkt else tr("Updates nachholen")) if b.status == "offline" else
-                                     tr("Terminal öffnen") if b.fehlerart in ("hostkey", "schluessel") else None)
+                                     tr("Terminal öffnen") if b.fehlerart in ("hostkey", "schluessel") else tr("Entsperren …") if b.fehlerart == "gesperrt" else None)
         if b.status in ("offline", "fehler") and not s:
             self.store.ruhen(b.meldung)
         elif s and s.paket not in skripte.SOFTWARE:
@@ -494,6 +498,14 @@ class ServerSeite(Adw.NavigationPage):
         self.zeit_reiter.set_visible(sichtbar)
         self.blick.set_sensitive(b.status == "online")
         self.anruf.set_sensitive(b.status == "online")
+        self._stellt = True         # das Folgende ist kein Klick
+        self.nur_schluessel.set_active(b.ssh_lage in ("an", "fest"))
+        self._stellt = False
+        self.nur_schluessel.set_sensitive(frei and bool(s) and b.ssh_lage != "fest")
+        self.nur_schluessel.set_subtitle({"an": tr("Anmelden per SSH geht nur noch mit Schlüssel. Am PC selbst ändert sich nichts."),
+                                          "aus": tr("Wer im selben Netz ein Passwort errät, kommt per SSH auf diesen PC."),
+                                          "fest": tr("Anmelden per SSH geht nur mit Schlüssel. So ist es am PC selbst eingestellt, FamilyTux ändert das nicht.")}.get(
+            b.ssh_lage, tr("Ob es an ist, sieht FamilyTux erst mit dem Passwort dieses PCs.")))
         z = self.zeilen
         if m:
             leeren(self.platten)

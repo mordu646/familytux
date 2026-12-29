@@ -1,9 +1,11 @@
 """Der Adminplatz bringt das kleine Programm auf den betreuten PC, hält es dort auf seinem Stand und räumt beim Entkoppeln wieder auf. Ohne GTK."""
 import hashlib
+import time
 
 from . import __version__, klientpaket, skripte
 from .auswertung import abschnitte
 from .i18n import tr
+from .verbindung import Fehler
 
 
 def _zahlen(version):
@@ -27,6 +29,31 @@ def einspielen(ssh, server):
     ssh.ausfuehren(server, skripte.klient_einspielen(ort), 600)
 
 
+def ssh_umstellen(ssh, server, an):
+    """SSH nur mit Schlüssel, ja oder nein. Liefert, was danach gilt. Damit sich niemand aussperrt, muss FamilyTux vorher und nachher frisch hineinkommen."""
+    if an:
+        try:
+            ssh.schluessel_probe(server)
+        except Fehler as f:
+            if f.art != "schluessel":
+                raise
+            raise Fehler(tr("FamilyTux kommt an diesem PC gerade nicht mit einem Schlüssel hinein. Damit sich niemand aussperrt, bleibt alles, wie es ist.")) from None
+    lage = (abschnitte(ssh.ausfuehren(server, skripte.ssh_nur_schluessel(an)))["ssh"] + [""])[0]
+    if lage == "geht_nicht":
+        raise Fehler(tr("Die Einstellungen von SSH auf diesem PC lassen das nicht zu. Es bleibt alles, wie es ist."))
+    if an:
+        for mal in range(4):        # sshd lädt sich gerade neu
+            try:
+                ssh.schluessel_probe(server)
+                break
+            except Fehler as f:
+                if mal == 3:
+                    ssh.ausfuehren(server, skripte.ssh_nur_schluessel(False))
+                    raise Fehler(tr("Danach kam FamilyTux nicht mehr hinein, darum ist alles wieder wie vorher. {}").format(f)) from None
+                time.sleep(1.5)
+    return lage
+
+
 def entkoppeln(ssh, server, schluessel, zeit=False, kinderkonto=""):
     """zeit: Der Dienst für die Bildschirmzeit löscht sich gerade. Liefert (weg, geblieben, offen) als Texte zum Anzeigen."""
     text = ssh.ausfuehren(server, skripte.entkoppeln(schluessel, zeit, kinderkonto), 400)
@@ -34,6 +61,7 @@ def entkoppeln(ssh, server, schluessel, zeit=False, kinderkonto=""):
     weg = {"programm": tr("Das Programm FamilyTux"),
            "zeit": tr("Die Bildschirmzeit mit allen Sperren (Hearthguard)"),
            "kind": tr("Das Konto „{}“ mit allen seinen Dateien").format(kinderkonto),
+           "nurschluessel": tr("Die Einstellung „SSH nur mit Schlüssel“"),
            "ssh": tr("Der Fernzugang (SSH) ist wieder aus, wie vor dem Koppeln"),
            "konto": tr("Das Konto „familytux“ mit Schlüssel und Administratorrechten")}
     bleibt = {"andere": tr("Alles andere, denn noch jemand betreut diesen PC. Entfernt ist nur dein Schlüssel."),

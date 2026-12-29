@@ -137,6 +137,8 @@ class SSH:
     def __init__(self):
         self._passwoerter = {}      # nur im Arbeitsspeicher, weg mit dem Ende der App
         self._rechte = {}
+        from .tresor import Tresor      # braucht selbst Teile von hier
+        self.tresor = Tresor()
 
     @staticmethod
     def _wer(server):
@@ -171,7 +173,18 @@ class SSH:
         return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
                 "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3",
                 "-o", "ControlMaster=auto", "-o", f"ControlPath={STEUERUNG}/%C", "-o", "ControlPersist=180",
-                *server.ziel(), kommando]
+                *self.tresor.optionen(server), *server.ziel(), kommando]
+
+    def schluessel_probe(self, server):
+        """Meldet sich frisch an, an der offenen Verbindung vorbei und nur mit Schlüssel. Fehler, wenn das nicht geht"""
+        b = self.befehl(server, "true")
+        try:
+            p = subprocess.run([b[0], "-o", "ControlMaster=no", "-o", "ControlPath=none", "-o", "PreferredAuthentications=publickey", *b[1:]],
+                               capture_output=True, text=True, errors="replace", timeout=20, stdin=subprocess.DEVNULL)
+        except subprocess.TimeoutExpired:
+            raise Fehler(tr("Der PC antwortet nicht rechtzeitig."), "offline") from None
+        if p.returncode:
+            raise deuten(p.stderr)
 
     def ausfuehren(self, server, skript, zeit=40):
         return self._starten(server, self._eingabe(server, skript), zeit)
@@ -326,12 +339,16 @@ class SSH:
         return ms, "LAN" if ip.is_private else "WAN"
 
     def terminal(self, server):
+        try:
+            dazu = self.tresor.optionen(server)
+        except Fehler:          # dann fragt ssh im Terminal selbst nach der Passphrase
+            dazu = []
         for t in (["ptyxis", "--new-window", "--"], ["gnome-terminal", "--"], ["xdg-terminal-exec"]):
             try:
                 # Das Fenster sieht aus wie das eigene Terminal, darum steht zuerst da, wo man ist.
                 subprocess.Popen([*t, "sh", "-c", 'printf "\\n%s\\n\\n" "$0"; exec ssh "$@"',
                                   tr("Du bist jetzt auf „{}“. Was du hier eintippst, passiert dort und nicht auf deinem PC. Mit „exit“ gehst du wieder.").format(server.name),
-                                  *server.ziel()], start_new_session=True)
+                                  *dazu, *server.ziel()], start_new_session=True)
                 return
             except FileNotFoundError:
                 continue
