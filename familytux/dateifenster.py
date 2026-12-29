@@ -4,7 +4,7 @@ import time
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from . import steuern
+from . import protokoll, steuern
 from .auswertung import groesse
 from .bausteine import text
 from .dateien import Uebertragung
@@ -128,6 +128,8 @@ class Dateileiste(Gtk.Box):
 
         def fertig(neu, fehler):
             self.jetzt = None
+            self.fenster.fenster.protokoll.dazu(self.b.server, protokoll.GESCHICKT if art == "schicken" else protokoll.GEHOLT,
+                                                datei=name if fehler else neu, lage="panne" if fehler else "da")
             if fehler:
                 self._sagen(tr("„{}“ kam nicht an.").format(name) + " " + str(fehler), True)
             else:

@@ -45,7 +45,7 @@ DE = [
      "Softwarecenter auf dem PC benutzt, bei Fedora also aus dessen Paketquellen und Flatpak. Gibt es eine App in beiden, wählst du "
      "die Quelle unter dem Knopf. Bildschirmfotos lädt FamilyTux von den Seiten der Projekte.\n\n"
      "„Installiert“ listet alles auf, was schon da ist, und findet über „Paket hinzufügen …“ auch Pakete ohne eigenes Fenster. Der Papierkorb entfernt, was jemand selbst installiert hat. Vorher siehst du immer, was noch mitkommt oder mitgeht.\n\n"
-     "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, stehen hier nicht. Updates für sie findet FamilyTux trotzdem, und für ein Kind kannst du sie im Reiter „Zeit“ übernehmen."),
+     "Flatpak-Programme, die ein Benutzer nur für sich installiert hat, stehen hier nicht. Updates für sie findet FamilyTux trotzdem, und für ein Kind kannst du sie im Reiter „Regeln“ übernehmen."),
     ("Mehrere PCs auf einmal",
      "Über den Knopf „Gruppen“ links in der Leiste legst du Gruppen an, zum Beispiel Familie, und hakst an, welche PCs dazugehören. In der Übersicht kannst du dann danach filtern.\n\n"
      "„Alle updaten“ in der Leiste spielt auf allen PCs die offenen Updates ein, ausgeschaltete holen sie später nach. Auf eine neue Version der Distribution springt dabei kein PC.\n\n"
@@ -91,7 +91,7 @@ DE = [
      "Gesichert sind nur die Ordner, keine Programme und kein ganzes System.\n\n"
      "Ohne FamilyTux geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
     ("Bildschirmzeit",
-     "Auf der Seite eines PCs gibt es den Reiter „Zeit“. Dort legst du bei Bedarf ein Konto ohne Administratorrechte an und richtest dafür ein, wie viele Minuten am Tag "
+     "Auf der Seite eines PCs gibt es den Reiter „Regeln“. Dort legst du bei Bedarf ein Konto ohne Administratorrechte an und richtest dafür ein, wie viele Minuten am Tag "
      "und zu welchen Uhrzeiten es an den PC darf. Gemeint ist immer das Konto des Kindes, deins bleibt frei. Fünf Minuten und eine Minute vor dem Ende kommt dort ein Hinweis, danach wird das Kind abgemeldet.\n\n"
      "• „Programme und Spiele fürs Kind …“ holt von einem anderen Konto, was das Kind noch nicht hat. Anmeldungen kommen nur mit, wenn du das einschaltest\n"
      "• „Webseiten und Programme“ legt fest, was für ein Kind unter 18 offen ist: alles außer deiner Liste oder nur deine Liste. Dort steht dann, wen man fragen kann. "
@@ -101,7 +101,7 @@ DE = [
      "• Der Not-Aus hebt alle Sperren auf, auch am PC selbst, falls dein Gerät einmal nicht da ist\n"
      "• Ist der PC aus, merkt sich FamilyTux die Änderung und schickt sie, sobald er erreichbar ist und FamilyTux läuft\n\n"
      "Auf dem PC des Kindes geht nach dem Anmelden ein kleines Fenster mit der Restzeit und Antworten auf einfache Fragen auf. Unter Fedora bringt FamilyTux dieses kleine Programm selbst dorthin und hält es auf Stand. "
-     "Legst du im Reiter „Zeit“ eine PIN fest, kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das geht, solange das Kind angemeldet ist, "
+     "Legst du im Reiter „Regeln“ eine PIN fest, kann ein Elternteil dort um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Das geht, solange das Kind angemeldet ist, "
      "und noch zwei Minuten nach dem Ende. „Jetzt sperren“ hebt die PIN nicht auf.\n\n"
      "Mit einem Knopf kann das Kind um 15 Minuten mehr bitten. Du bekommst dann eine Benachrichtigung und sagst Ja oder Nein. Dafür muss FamilyTux bei dir laufen. "
      "Fragen geht, solange das Kind angemeldet ist, und höchstens alle zehn Minuten.\n\n"
@@ -137,10 +137,11 @@ DE = [
      "Am anderen PC gibt es im kleinen Fenster „Ich brauche Hilfe“, „Datei schicken …“ und „Um eine Datei bitten …“. Die Nachricht steht hier unten im Fenster, bis du sie beantwortest. Ist FamilyTux zu, wartet sie dort.\n\n"
      "• Dateien kommen erst, wenn du auf „Annehmen“ klickst, und liegen dann in deinen Downloads\n"
      "• Bei „Ich brauche Hilfe“ kommt nur Text, nie ein Bild vom Bildschirm. Bleib ruhig und frag nach. Bei Gefahr ruf die Polizei\n"
-     "• Es geht nur bei gekoppelten PCs"),
+     "• Es geht nur bei gekoppelten PCs\n\n"
+     "Was war, steht im Protokoll: Klick links auf die Uhr. In der Übersicht zeigt sie alle PCs, auf der Seite eines PCs nur ihn. Speichern lässt es sich als Tabelle."),
     ("Wenn etwas auffällt",
      "Bei Kindern unter 18 sagt FamilyTux Bescheid, wenn jemand dreimal am Tag dasselbe Gesperrte öffnet, dreimal eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. Bei einer Webseite mit einem Schlagwort im Namen kommt der Hinweis sofort.\n\n"
-     "Es steht im Reiter „Zeit“ unter „Aufgefallen“, und dort lässt es sich auch abschalten. Chats, Mails und Tasten liest FamilyTux nie. Schlagwörter legst du unter „Webseiten“ fest, sie gelten nur für den Namen der Seite."),
+     "Es steht im Reiter „Regeln“ unter „Aufgefallen“, und dort lässt es sich auch abschalten. Chats, Mails und Tasten liest FamilyTux nie. Schlagwörter legst du unter „Webseiten“ fest, sie gelten nur für den Namen der Seite."),
     ("Rechte auf den PCs",
      "Gekoppelte PCs bekommen ein eigenes Konto namens familytux. Es hat kein Passwort, steht nicht im Anmeldebildschirm und lässt sich nur mit dem Schlüssel "
      "dieses Geräts benutzen. Damit darf es dort alles. Verschlüssle also dein Gerät und sperr den Bildschirm, wenn du weggehst. "
@@ -171,6 +172,7 @@ DE = [
      "~/.config/familytux/sicherung.json – Ordner und Ziel der Sicherungen\n"
      "~/.config/familytux/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
      "~/.local/state/familytux/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
+     "~/.local/state/familytux/protokoll.db – Protokoll, höchstens ein Jahr\n"
      "~/.ssh/familytux – der Schlüssel für gekoppelte PCs, geheim halten\n"
      "~/.ssh/ – deine anderen Schlüssel, FamilyTux überlässt sie ganz dem ssh-Programm"),
 ]
@@ -216,7 +218,7 @@ EN = [
      "on the PC uses, on Fedora that is its package sources and Flatpak. If an app is in both, you choose the source below the button. "
      "FamilyTux loads screenshots from the projects' websites.\n\n"
      "“Installed” lists what is already there, and “Add package …” also finds packages without a window. The bin removes what someone installed on purpose. You always see beforehand what else comes or goes.\n\n"
-     "Flatpak apps that a user installed only for themselves are not listed here. FamilyTux still finds updates for them, and you can take them over for a child in the “Time” tab."),
+     "Flatpak apps that a user installed only for themselves are not listed here. FamilyTux still finds updates for them, and you can take them over for a child in the “Rules” tab."),
     ("Several PCs at once",
      "The “Groups” button in the toolbar on the left creates groups, for example Family, and lets you tick the PCs in them. You can then filter the overview by it.\n\n"
      "“Update all” in the toolbar installs the open updates on all PCs, PCs that are off catch up later. "
@@ -263,7 +265,7 @@ EN = [
      "Only the folders are backed up, not programs or a whole system.\n\n"
      "It also works without FamilyTux, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
     ("Screen time",
-     "The page of a PC has a “Time” tab. There you create an account without administrator rights if needed, and decide for it how many minutes per day "
+     "The page of a PC has a “Rules” tab. There you create an account without administrator rights if needed, and decide for it how many minutes per day "
      "and at what times it may use the PC. This always means the child's account, yours stays free. Five minutes and one minute before the end a notice appears there, then the child is logged out.\n\n"
      "• “Programs and games for the child …” brings what the child does not have yet from another account. Sign-ins only come along if you turn that on\n"
      "• “Websites and programs” decides what is open for a child under 18: everything except your list, or only your list. The other PC then says who to ask. "
@@ -273,7 +275,7 @@ EN = [
      "• The emergency off lifts all locks, also on the PC itself in case your device is not around\n"
      "• If the PC is off, FamilyTux remembers the change and sends it once the PC is reachable and FamilyTux is running\n\n"
      "On the child's PC, a small window with the time left and answers to simple questions opens after logging in. On Fedora, FamilyTux brings this small program there itself and keeps it up to date. "
-     "If you set a PIN in the “Time” tab, a parent can add 15 minutes there, even while your device is off. This works while the child is logged in "
+     "If you set a PIN in the “Rules” tab, a parent can add 15 minutes there, even while your device is off. This works while the child is logged in "
      "and for two more minutes after the end. The PIN does not lift “Lock now”.\n\n"
      "With a button the child can ask for 15 more minutes. You then get a notification and say yes or no. FamilyTux has to be running on your side for this. "
      "Asking works while the child is logged in, and at most every ten minutes.\n\n"
@@ -309,10 +311,11 @@ EN = [
      "The small window on the other PC has “I need help”, “Send a file …” and “Ask for a file …”. The message stays at the bottom of the window here until you answer it. If FamilyTux is closed, it waits there.\n\n"
      "• Files only come when you click “Accept”, and are then in your Downloads\n"
      "• “I need help” only sends text, never a picture of the screen. Stay calm and ask. If there is danger, call the police\n"
-     "• It only works with paired PCs"),
+     "• It only works with paired PCs\n\n"
+     "The log shows what happened: click the clock on the left. In the overview it shows all PCs, on the page of a PC only that one. It can be saved as a table."),
     ("When something stands out",
      "For children under 18, FamilyTux tells you when somebody opens the same blocked thing three times a day, types a wrong PIN three times, uses a VPN or Tor, or turns the protection off. For a website with a keyword in its name, you are told right away.\n\n"
-     "It is in the “Time” tab under “Noticed”, and can be turned off there, too. FamilyTux never reads chats, mails or keys. You set keywords under “Websites”, they only apply to the name of the site."),
+     "It is in the “Rules” tab under “Noticed”, and can be turned off there, too. FamilyTux never reads chats, mails or keys. You set keywords under “Websites”, they only apply to the name of the site."),
     ("Permissions on the PCs",
      "Paired PCs get an account of their own called familytux. It has no password, does not show up on the login screen and only works with this device's key. "
      "It may do anything there. So encrypt your device and lock its screen when you leave. "
@@ -344,6 +347,7 @@ EN = [
      "~/.config/familytux/sicherung.json – backup folders and destination\n"
      "~/.config/familytux/rclone.conf – cloud storage access, keep it secret\n"
      "~/.local/state/familytux/verlauf.db – history of readings, 90 days at most\n"
+     "~/.local/state/familytux/protokoll.db – the log, one year at most\n"
      "~/.ssh/familytux – the key for paired PCs, keep it secret\n"
      "~/.ssh/ – your other keys, FamilyTux leaves them entirely to the ssh program"),
 ]

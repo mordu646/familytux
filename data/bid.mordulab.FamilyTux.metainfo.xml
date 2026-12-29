@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.19.0" date="2026-12-29">
+      <description>
+        <p>A log shows who asked for help, a file or more time, what was sent and what stood out, for all PCs or a single one. The “Time” tab is called “Rules” now.</p>
+        <p xml:lang="de">Ein Protokoll zeigt, wer um Hilfe, eine Datei oder mehr Zeit gebeten hat, was geschickt wurde und was auffiel, für alle PCs oder einen einzelnen. Der Reiter „Zeit“ heißt jetzt „Regeln“.</p>
+      </description>
+    </release>
     <release version="0.18.1" date="2026-12-29">
       <description>
         <p>Fixed: backups and restoring stayed at “Starting …” and could not be cancelled.</p>

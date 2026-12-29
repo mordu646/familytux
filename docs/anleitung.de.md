@@ -89,15 +89,15 @@ Darunter wählst du, **wie alt** das Kind ist. Davon hängt ab, ob es ablehnen k
 
 Dein eigenes Konto auf diesem PC bleibt, wie es ist. Es hat nie eine Zeitgrenze.
 
-Danach zeigt dir FamilyTux, was das Kind noch nicht hat: Programme, die nur für dein Konto installiert sind, und Spiele wie Prism Launcher oder Steam. Hak an, was es bekommen soll. Anmeldungen kommen nur mit, wenn du das eigens einschaltest, denn dann spielt das Kind mit **deinem** Konto. Später findest du das im Reiter **Zeit** unter **Programme und Spiele fürs Kind …**.
+Danach zeigt dir FamilyTux, was das Kind noch nicht hat: Programme, die nur für dein Konto installiert sind, und Spiele wie Prism Launcher oder Steam. Hak an, was es bekommen soll. Anmeldungen kommen nur mit, wenn du das eigens einschaltest, denn dann spielt das Kind mit **deinem** Konto. Später findest du das im Reiter **Regeln** unter **Programme und Spiele fürs Kind …**.
 
-Am Anfang sind 90 Minuten am Tag erlaubt. Das änderst du im Reiter **Zeit**. Dort legst du auch eine **PIN** fest, mit der ein Elternteil direkt am PC des Kindes um 15 Minuten verlängern kann.
+Am Anfang sind 90 Minuten am Tag erlaubt. Das änderst du im Reiter **Regeln**. Dort legst du auch eine **PIN** fest, mit der ein Elternteil direkt am PC des Kindes um 15 Minuten verlängern kann.
 
-![Der Reiter Zeit: Restzeit, Knöpfe für mehr Zeit und die Bitte des Kindes](screenshots/de/time.png)
+![Der Reiter Regeln: Restzeit, Knöpfe für mehr Zeit und die Bitte des Kindes](screenshots/de/time.png)
 
 ### Webseiten und Programme sperren
 
-Das geht nur bei Kindern **unter 18** und nur in ihrem Konto. Ab 18 ist nichts gesperrt. Klick im Reiter **Zeit** unter **Webseiten und Programme** auf das, was du ändern willst. Jede Änderung gilt sofort, ein Speichern gibt es nicht.
+Das geht nur bei Kindern **unter 18** und nur in ihrem Konto. Ab 18 ist nichts gesperrt. Klick im Reiter **Regeln** unter **Webseiten und Programme** auf das, was du ändern willst. Jede Änderung gilt sofort, ein Speichern gibt es nicht.
 
 **Webseiten:** Du hast drei Möglichkeiten.
 
@@ -140,9 +140,9 @@ FamilyTux meldet sich bei dir, wenn am PC des Kindes etwas davon passiert:
 - ein VPN ist an, oder das Kind benutzt Tor
 - jemand schaltet dort den Not-Aus ein, das Kind bekommt Administratorrechte, oder der Dienst antwortet nicht mehr
 
-Dieselbe Sache kommt höchstens einmal am Tag. Alles steht im Reiter **Zeit** oben unter **Aufgefallen**, bis du auf **Gelesen** klickst. Ganz abschalten kannst du es dort mit **Bescheid geben, wenn etwas auffällt**.
+Dieselbe Sache kommt höchstens einmal am Tag. Alles steht im Reiter **Regeln** oben unter **Aufgefallen**, bis du auf **Gelesen** klickst. Ganz abschalten kannst du es dort mit **Bescheid geben, wenn etwas auffällt**.
 
-![Oben im Reiter Zeit steht, was aufgefallen ist](screenshots/de/noticed.png)
+![Oben im Reiter Regeln steht, was aufgefallen ist](screenshots/de/noticed.png)
 
 **Bleib gelassen.** Ein VPN kann für die Schule sein, und auf eine gesperrte Seite kommt man auch durch Werbung. Frag erst nach. FamilyTux liest keine Chats, keine Mails und keine Tasten und macht keine Bilder. Was gemeldet wird, liest das Kind in seinem Fenster unter **Was erfahren meine Eltern?**.
 
@@ -192,7 +192,7 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 | 12 bis 17 | wird gefragt, zweimal am Tag geht ein Nein, danach beginnt es trotzdem | klingelt, zweimal am Tag geht ein Nein, danach geht er sofort auf |
 | Ab 18 | wird gefragt, und ein Nein gilt | klingelt, und ein Nein gilt |
 
-Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nur für den Tag, und sobald du einmal steuern oder anrufen konntest, wird wieder von vorn gezählt. Andere Konten auf dem PC des Kindes werden immer wie Erwachsene gefragt. Ändern kannst du die Stufe im Reiter **Zeit** oder im Fenster mit dem Bildschirm (Knopf mit den Personen).
+Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nur für den Tag, und sobald du einmal steuern oder anrufen konntest, wird wieder von vorn gezählt. Andere Konten auf dem PC des Kindes werden immer wie Erwachsene gefragt. Ändern kannst du die Stufe im Reiter **Regeln** oder im Fenster mit dem Bildschirm (Knopf mit den Personen).
 
 **Dateien schicken und holen:** Zieh eine Datei von deinem PC in das Fenster mit dem Bildschirm und lass sie los. Oder klick oben auf den Knopf mit dem Pfeil. Sie liegt dann dort in den **Downloads**. Ein ganzer Ordner geht nicht am Stück: Klick ihn vorher mit rechts an und wähl **Komprimieren**. Mit dem Knopf daneben holst du eine Datei von dort in deine Downloads. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden vorher gefragt, ob du ihre Dateien sehen darfst.
 
@@ -207,6 +207,14 @@ Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nu
 So sieht ein Anruf beim Kind aus, bevor es annimmt. Es sieht und hört dich schon, du siehst und hörst noch nichts von dort:
 
 ![Der Anruf am PC des Kindes mit dem Knopf Annehmen](screenshots/de/called.png)
+
+### Nachsehen, was war
+
+Klick links in der Leiste auf die Uhr. In der Übersicht zeigt sie das **Protokoll** aller PCs, auf der Seite eines PCs nur seins. Dort steht, wer wann um Hilfe, um eine Datei oder um mehr Zeit gebeten hat, welche Dateien hin und her gingen, wer angerufen hat und was aufgefallen ist. Rechts siehst du, was daraus wurde.
+
+<img src="screenshots/de/log.png" width="460" alt="Das Protokoll mit Hilferuf, Dateien und Bitten, nach Tagen sortiert">
+
+Mit dem Knopf links oben speicherst du es als Tabelle, die zum Beispiel LibreOffice öffnet. Aufgehoben werden nur die Einträge, nie die Dateien selbst. Es liegt nur auf deinem PC, und nach einem Jahr fallen Einträge von selbst weg. Mit dem Papierkorb daneben leerst du es.
 
 ## 7. Updates und Aufräumen
 
@@ -250,20 +258,21 @@ FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beis
 | Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter. Updates, Neustart und Bildschirmzeit gehen trotzdem. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
 | Beim Anruf fehlt Bild oder Ton | Hat der PC eine Kamera und ein Mikrofon, die auch in anderen Programmen gehen? Bei manchen MacBooks fehlt Linux dafür der Treiber. Der Anruf geht dann trotzdem, nur ohne das fehlende Stück. |
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
-| Eine Seite geht beim Kind nicht auf, obwohl sie soll | Reiter **Zeit**, **Webseiten**: Steht sie unter **Zuletzt gesperrt**, klick auf **Freigeben**. Danach dort die Seite neu laden. |
-| Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Zeit** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
+| Eine Seite geht beim Kind nicht auf, obwohl sie soll | Reiter **Regeln**, **Webseiten**: Steht sie unter **Zuletzt gesperrt**, klick auf **Freigeben**. Danach dort die Seite neu laden. |
+| Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Regeln** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
 | Bei **Persönliche Ordner** steht kein Konto oder „nicht geladen“ | Ist der andere PC an? Ist er ohne Kopplung eingetragen, fehlt FamilyTux das Recht zum Lesen. Wie du es gibst, steht in der Hilfe (F1) unter „Rechte auf den PCs“. |
 | Eine Nachricht vom anderen PC kommt nicht an | Ist FamilyTux auf deinem PC offen und der andere PC an? Dann dauert es höchstens eine Minute. Bei PCs, die ohne Kopplung eingetragen sind, geht es nicht. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.18.1:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.19.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern und Videoanruf |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien schicken und holen, eigene Namen auf dem Anrufknopf, Sicherungen der persönlichen Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner und Zurückholen, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien schicken und holen, eigene Namen auf dem Anrufknopf, das Protokoll |
+| OneDrive und Google Drive als Ziel für Sicherungen | **ungetestet** | Der Weg dafür ist da, persönliche Ordner haben wir damit noch nicht gesichert |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |
@@ -283,7 +292,7 @@ Diese Grenzen kennen wir:
 
 ## Wieder loswerden
 
-1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken (oder im Reiter **Zeit** ganz unten auf **Diesen PC ganz entkoppeln …**), dann auf **Entkoppeln**. Der andere PC muss dafür an sein. FamilyTux räumt dort alles weg, was es mitgebracht hat: die Bildschirmzeit mit allen Sperren, sein Programm, sein Konto und seinen Schlüssel. War der Fernzugang (SSH) vorher aus, ist er danach wieder aus.
+1. Auf deinem PC die Seite des anderen PCs öffnen und links auf den Papierkorb klicken (oder im Reiter **Regeln** ganz unten auf **Diesen PC ganz entkoppeln …**), dann auf **Entkoppeln**. Der andere PC muss dafür an sein. FamilyTux räumt dort alles weg, was es mitgebracht hat: die Bildschirmzeit mit allen Sperren, sein Programm, sein Konto und seinen Schlüssel. War der Fernzugang (SSH) vorher aus, ist er danach wieder aus.
 2. Am Ende steht da, was entfernt wurde und was blieb. Das Konto und die Dateien des Kindes bleiben, außer du setzt vor dem Entkoppeln den Haken zum Löschen. Das lässt sich nicht rückgängig machen.
 
    <img src="screenshots/de/unpair.png" width="340" alt="Die Liste nach dem Entkoppeln: entfernt und geblieben">

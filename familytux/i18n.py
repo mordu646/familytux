@@ -521,7 +521,7 @@ EN = {
     "Nein": "No",
     "gefragt um {}": "asked at {}",
     "Dienst auf diesem PC erneuern": "Renew the service on this PC",
-    "Zeit": "Time",
+    "Regeln": "Rules",
     "Für diesen PC ({}) fehlt der Dienst für die Bildschirmzeit in deinem FamilyTux.": "Your FamilyTux lacks the screen time service for this PC ({}).",
     "Der Not-Aus ist nicht angekommen.": "The emergency off did not arrive.",
     "FamilyTux meldet sich auf diesem PC direkt als root an, das geht danach nicht mehr. Stell zuerst unter „Bearbeiten“ ein Konto mit Administratorrechten ein.": "FamilyTux logs in to this PC directly as root, which will no longer work afterwards. First choose an account with administrator rights under “Edit”.",
@@ -820,7 +820,7 @@ EN = {
     "Jemand hält diesen PC für dich von einem anderen aus in Ordnung: Updates, Programme und Aufräumen. Du musst dafür nichts tun und kannst den PC benutzen wie immer.": "Someone looks after this PC for you from another one: updates, programs and cleaning up. You do not have to do anything and can use the PC as always.",
     "Wie rufe ich an?": "How do I call?",
     "Klick auf „{}“. Dann klingelt es auf dem anderen Computer. Sobald dort jemand annimmt, könnt ihr euch sehen und hören.": "Click “{}”. The other computer rings. As soon as somebody accepts there, you can see and hear each other.",
-    "Anruf von {}": "Call from {}",
+    
     "Videoanruf für dich": "Video call for you",
     "Hier lässt sich nicht auflegen. Der Anruf endet, wenn drüben aufgelegt wird.": "You cannot hang up here. The call ends when the other side hangs up.",
     "Anruf von {}. Klick auf „Annehmen“, dann gehen deine Kamera und dein Mikrofon an, und ihr könnt reden.": "Call from {}. Click “Accept” to turn on your camera and microphone, then you can talk.",
@@ -1004,14 +1004,29 @@ EN = {
     "Bescheid geben, wenn etwas auffällt": "Tell me when something stands out",
     "Mehrmals Gesperrtes oder eine falsche PIN, ein VPN, Tor oder abgeschalteter Schutz. Das Kind sieht in seinem Fenster, dass es so ist. Nachrichten und Tasten liest FamilyTux nie.":
         "Blocked things or a wrong PIN several times, a VPN, Tor, or protection turned off. The child's window says so. FamilyTux never reads messages or keys.",
-    "Der Computer sagt Bescheid, wenn jemand etwas Gesperrtes immer wieder öffnet, mehrmals eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. Bei Webseiten mit bestimmten Wörtern im Namen sagt er gleich Bescheid. Was du schreibst, was du tippst und was auf deinem Bildschirm steht, meldet er nicht.":
-        "The computer lets them know if somebody keeps opening something blocked, types a wrong PIN several times, uses a VPN or Tor, or turns the protection off. For websites with certain words in their name it does so right away. It does not report what you write, what you type or what is on your screen.",
+    "Der Computer sagt Bescheid, wenn jemand etwas Gesperrtes immer wieder öffnet, mehrmals eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. Bei Webseiten mit bestimmten Wörtern im Namen sagt er gleich Bescheid. Was du schreibst, was du tippst und was auf deinem Bildschirm steht, meldet er nicht. Deine Nachrichten, Bitten und Anrufe stehen dort in einer Liste.":
+        "The computer lets them know if somebody keeps opening something blocked, types a wrong PIN several times, uses a VPN or Tor, or turns the protection off. For websites with certain words in their name it does so right away. It does not report what you write, what you type or what is on your screen. The messages, requests and calls you send are kept there in a list.",
     "Was erfahren meine Eltern?": "What do my parents get to know?", "Was erfährt {}?": "What does {} get to know?",
     "Nimm ein einzelnes Wort mit mindestens drei Buchstaben.": "Use a single word with at least three letters.",
     "Schlagwörter": "Keywords", "Schlagwort hinzufügen": "Add a keyword", "{} Schlagwörter": "{} keywords", "ein Schlagwort": "one keyword",
     "Steht so ein Wort im Namen einer Webseite, bleibt sie zu, und du bekommst Bescheid. Geprüft wird nur der Name, nicht was auf der Seite steht und nicht was jemand schreibt.":
         "If such a word is in the name of a website, it stays closed and you are told. Only the name is checked, not what is on the page and not what somebody writes.",
     "Übliche Wörter für Erwachsenenseiten": "Usual words for adult sites", "Trotz Schlagwort offen": "Open despite a keyword",
+    # Protokoll
+    "Protokoll": "Log", "Protokoll aller PCs": "Log of all PCs", "Protokoll dieses PCs": "Log of this PC", "Alle PCs": "All PCs",
+    "Als Tabelle speichern …": "Save as a table …", "Protokoll leeren …": "Clear the log …", "Protokoll leeren?": "Clear the log?", "Leeren": "Clear",
+    "Alles": "Everything", "Nachrichten": "Messages", "Auffälliges": "Noticed", "Heute": "Today", "Gestern": "Yesterday", "Ältere zeigen": "Show older ones",
+    "Noch keine Einträge": "No entries yet",
+    "Hier stehen Hilferufe, Bitten, Dateien, Anrufe und Auffälliges. Die Dateien selbst werden nicht aufgehoben.":
+        "Calls for help, requests, files, calls and anything noticed are listed here. The files themselves are not kept.",
+    "Speichern fehlgeschlagen: {}": "Saving failed: {}", "Protokoll gespeichert": "Log saved",
+    "Alle Einträge von „{}“ verschwinden.": "All entries of “{}” will disappear.", "Die Einträge aller PCs verschwinden.": "The entries of all PCs will disappear.",
+    "Das lässt sich nicht rückgängig machen.": "This cannot be undone.",
+    "{} bittet um eine Datei": "{} asks for a file", "{} schickt eine Datei": "{} sends a file", "{} möchte mehr Zeit": "{} would like more time",
+    "Anruf von {}": "Call from {}", "Datei an {} geschickt": "File sent to {}", "Datei von {} geholt": "File fetched from {}", "{} Minuten": "{} minutes",
+    "Offen": "Open", "Angekommen": "Arrived", "Nicht angekommen": "Did not arrive", "Zurückgenommen": "Taken back", "Verpasst": "Missed",
+    "Datum": "Date", "Uhrzeit": "Time", "PC": "PC", "Konto": "Account", "Was": "What", "Datei": "File", "Nachricht": "Message", "Ergebnis": "Result", "Beantwortet am": "Answered on",
+    "Kannst du das ausdrucken?": "Can you print this?", "Hausaufgabe.pdf": "Homework.pdf", "Die Fotos vom Zoo": "The photos from the zoo", "Anleitung Drucker.pdf": "Printer manual.pdf",
 }
 
 FARBEN = ("auto", "hell", "dunkel")

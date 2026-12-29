@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import ordnerwahl, sicherung, skripte
+from . import ordnerwahl, protokoll, sicherung, skripte
 from .appkatalog import App, Katalog, Quelle
 from .i18n import sprache, tr
 from .kinderapps import Daten, Eigene, Kinderapps
@@ -490,3 +490,16 @@ class DemoZeiten(Zeiten):
         z = self.plaene.setdefault(self._wer(server), Zeitplan("demo-" + server.name, konto))
         z.abgeriegelt = abriegeln
         self.abgleichen(server)
+
+
+def demo_protokoll():
+    p, jetzt, wo = protokoll.Protokoll(None), time.time(), SERVER[1]
+    for vor, art, text, datei, lage in (
+            (2 * 3600, protokoll.HILFE, tr("Jemand schreibt mir komische Sachen"), "", "gesehen"), (3 * 3600, protokoll.ANGEBOT, tr("Kannst du das ausdrucken?"), tr("Hausaufgabe.pdf"), "da"),
+            (4 * 3600, protokoll.ZEIT, "15", "", "ja"), (26 * 3600, protokoll.BITTE, tr("Die Fotos vom Zoo"), "Zoo.zip", "da"), (27 * 3600, protokoll.ALARM, "seite", "tiktok.com", "")):
+        p.dazu(wo, art, str(vor), "Lena", text, datei, zeit=jetzt - vor)
+        if lage:
+            p.lage(wo, art, str(vor), lage)
+    p.dazu(SERVER[0], protokoll.GESCHICKT, "g", datei=tr("Anleitung Drucker.pdf"), lage="da", zeit=jetzt - 28 * 3600)
+    p.dazu(SERVER[0], protokoll.ANRUF, "a", lage="verpasst", zeit=jetzt - 50 * 3600)
+    return p

@@ -10,11 +10,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, sammeln, sicherung, skripte, steuern, stufenwahl, verbindung, ziele  # noqa: E402
+from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, protokoll, sammeln, sicherung, skripte, steuern, stufenwahl, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
-from .demo import SERVER, Demo, DemoKinderapps, DemoZeiten, DemoZiel, demo_sichern  # noqa: E402
+from .demo import SERVER, Demo, DemoKinderapps, DemoZeiten, DemoZiel, demo_protokoll, demo_sichern  # noqa: E402
 from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .einladung import Anfrage, Einladungen  # noqa: E402
@@ -33,6 +33,7 @@ from .sicherungsseite import einstellungen  # noqa: E402
 from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .nebenbei import im_hintergrund  # noqa: E402
 from .postfach import Postfach  # noqa: E402
+from .protokolldialog import Protokolldialog  # noqa: E402
 from .waechter import Beobachter  # noqa: E402
 from .kinderapps import Kinderapps  # noqa: E402
 from .betreutfenster import Betreutfenster  # noqa: E402
@@ -62,10 +63,12 @@ class Fenster(Adw.ApplicationWindow):
         self.einladungen = Einladungen(None) if demo else Einladungen()
         self._einladungssuche, self._koppelt, self._naechste = None, False, {}
         self._wartet, self._erneuert = set(), set()     # Beobachter: Anfrage läuft, Dienst schon erneuert
+        self._letzter_ruf = {}
         self._anrufe, self._geklingelt = {}, set()      # Beobachter: offenes Fenster, schon gemeldete Anrufe
         self._zeit_wann, self._fragen_da = {}, {}       # Beobachter: nächster Abgleich, (Zeitpunkt, Hinweis) einer offenen Frage
         self._klient_wann = {}      # (Beobachter, Kinder-PC?): nächste Prüfung des kleinen Programms
         self.archiv = DemoArchiv() if demo else Archiv()
+        self.protokoll = demo_protokoll() if demo else protokoll.Protokoll()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
         self.connect("destroy", lambda _f: self.archiv.sichern())
         self.connect("close-request", self._schliessen)
@@ -120,7 +123,8 @@ class Fenster(Adw.ApplicationWindow):
              self.updateknopf,
              knopf("view-refresh-symbolic", tr("Alle neu abfragen"), aktion="win.auffrischen")],
             [knopf("document-open-symbolic", tr("Geräteliste importieren …"), aktion="win.importieren"),
-             knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren")]]
+             knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren"),
+             knopf("document-open-recent-symbolic", tr("Protokoll aller PCs"), aktion="win.protokoll")]]
 
         self.karten = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=6, row_spacing=6,
                                   max_children_per_line=4, valign=Gtk.Align.START, margin_top=12, margin_bottom=18,
@@ -314,7 +318,8 @@ class Fenster(Adw.ApplicationWindow):
                 ("neu", self.hinzufuegen), ("betreut", self.betreuen_lassen), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
                 ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
-                ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten)):
+                ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten),
+                ("protokoll", lambda: Protokolldialog(self).present(self))):
             a = Gio.SimpleAction(name=name)
             a.connect("activate", lambda _a, _p, tun=tun: tun())
             self.add_action(a)
@@ -560,6 +565,7 @@ class Fenster(Adw.ApplicationWindow):
                 self.melder.vergessen(alt)
                 self._zeit_vergessen(alt)
                 self.steuerregeln.umziehen(alt.server, s)
+                self.protokoll.umziehen(alt.server, s)
                 self.beobachter[self.beobachter.index(alt)] = self._beobachten(s)
             else:
                 self.beobachter.append(self._beobachten(s))
@@ -656,6 +662,7 @@ class Fenster(Adw.ApplicationWindow):
                 self._zeit_vergessen(b)
                 self.zeiten.umziehen(b.server, s)
                 self.steuerregeln.umziehen(b.server, s)
+                self.protokoll.umziehen(b.server, s)
                 self.beobachter[self.beobachter.index(b)] = neu
                 self.nav.pop_to_tag("start")
             else:
@@ -944,10 +951,11 @@ class Fenster(Adw.ApplicationWindow):
         im_hintergrund(lambda: self.zeiten.abgleichen(b.server), fertig)
 
     def _alarme_zeigen(self, b):
-        """Was am PC des Kindes neu auffällt. Nachlesen lässt es sich danach im Reiter „Zeit“."""
+        """Was am PC des Kindes neu auffällt. Nachlesen lässt es sich danach im Reiter „Regeln“."""
         neue, z = self.zeiten.neue_alarme(b.server), self.zeiten.plan(b.server)
         for a in neue:
             t, dazu = alarme.satz(a)
+            self.protokoll.dazu(b.server, protokoll.ALARM, konto=z.konto, text=a["art"], datei=a["name"])
             self._benachrichtigen(f"alarm-{b.server.name}-{a['art']}-{a['name']}", tr("Auffällig bei {}").format(z.konto) + ": " + t, dazu)
         if neue:
             h = Adw.Toast(title=GLib.markup_escape_text(tr("Auffällig bei {}").format(z.konto) + ": " + alarme.satz(neue[-1])[0]), button_label=tr("Ansehen"), timeout=20)
@@ -980,7 +988,7 @@ class Fenster(Adw.ApplicationWindow):
         z = self.zeiten.plan(b.server)
         if b in self._erneuert or b.vorgang or not z or not z.version or z.version == DIENST:
             return
-        self._erneuert.add(b)       # nur einmal versuchen, sonst bleibt der Knopf im Reiter „Zeit“
+        self._erneuert.add(b)       # nur einmal versuchen, sonst bleibt der Knopf im Reiter „Regeln“
 
         def arbeit():
             if self.ssh.braucht_passwort(b.server):
@@ -1012,6 +1020,7 @@ class Fenster(Adw.ApplicationWindow):
             hinweis = Adw.Toast(title=GLib.markup_escape_text(titel), button_label=tr("Ansehen"), timeout=0)
             hinweis.connect("button-clicked", lambda _h: self.oeffnen(b, "zeit"))
             self._fragen_da[b] = neu, hinweis
+            self.protokoll.dazu(b.server, protokoll.ZEIT, neu, z.konto, str(z.frage["minutes"]))
             self.hinweise.add_toast(hinweis)
             ziel = GLib.Variant("(ss)", (b.server.name, neu))
             self._benachrichtigen("zeitfrage-" + b.server.name, titel, b.server.name, ((tr("Ja"), "app.zeit-ja", ziel), (tr("Nein"), "app.zeit-nein", ziel)))
@@ -1128,12 +1137,17 @@ class Fenster(Adw.ApplicationWindow):
         f = self._anrufe.get(b)
         if not wann and f and f.art == "rein":
             f.beendet("verpasst")   # Dort wurde wieder aufgelegt.
+            self.protokoll.lage(b.server, protokoll.ANRUF, self._letzter_ruf.get(b, ""), "verpasst")
         if not wann or wann in self._geklingelt or self._anruf_offen(b):
             return
         self._geklingelt.add(wann)
+        self._letzter_ruf[b] = wann
+        z = self.zeiten.plan(b.server)
+        self.protokoll.dazu(b.server, protokoll.ANRUF, wann, z.konto if z else "")
         verbinden = self._anruf_verbinden(b, "rueckruf")
 
         def antworten(ja, dann=lambda: None):
+            self.protokoll.lage(b.server, protokoll.ANRUF, wann, "ja" if ja else "nein")
             if ueber_dienst:
                 im_hintergrund(lambda: self.zeiten.anruf_antworten(b.server, wann, ja), lambda _r, _f: dann())
             elif ja:
@@ -1152,9 +1166,14 @@ class Fenster(Adw.ApplicationWindow):
 
     def zeit_antworten(self, b, ja):
         """Antwort aus der Seite oder aus der Benachrichtigung"""
+        z = self.zeiten.plan(b.server)
+        wann = z.frage.get("at", "") if z else ""
+
         def fertig(_r, fehler):
             if fehler:
                 self.melden(str(fehler))
+            else:
+                self.protokoll.lage(b.server, protokoll.ZEIT, wann, "ja" if ja else "nein")
             self._zeit_frage(b)
             b.emit("neu")
         im_hintergrund(lambda: self.zeiten.antworten(b.server, ja), fertig)

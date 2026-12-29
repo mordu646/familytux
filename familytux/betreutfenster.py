@@ -70,7 +70,7 @@ def fuer_kinder(regel, gesperrt=False, gemeldet=False):
             "Brauchst du es, frag bei {} nach. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Welche anderen Seiten du besuchst, meldet der Computer nicht.").format(wer), None)] if gesperrt else []),
         *([("dialog-information-symbolic", tr("Was erfährt {}?").format(regel["name"]) if regel.get("name") else tr("Was erfahren meine Eltern?"), tr(
             "Der Computer sagt Bescheid, wenn jemand etwas Gesperrtes immer wieder öffnet, mehrmals eine falsche PIN eingibt, ein VPN oder Tor benutzt oder den Schutz abschaltet. "
-            "Bei Webseiten mit bestimmten Wörtern im Namen sagt er gleich Bescheid. Was du schreibst, was du tippst und was auf deinem Bildschirm steht, meldet er nicht."), None)] if gemeldet else []),
+            "Bei Webseiten mit bestimmten Wörtern im Namen sagt er gleich Bescheid. Was du schreibst, was du tippst und was auf deinem Bildschirm steht, meldet er nicht. Deine Nachrichten, Bitten und Anrufe stehen dort in einer Liste."), None)] if gemeldet else []),
         ("dialog-warning-symbolic", tr("Etwas macht mir Angst"), tr("Klick auf „Ich brauche Hilfe“. Bescheid sagen ist richtig, auch wenn du etwas Verbotenes angeklickt hast. "
                                                                     "Geschickt wird nur, was du schreibst, kein Bild von deinem Bildschirm."), None),
         ("dialog-question-symbolic", tr("Etwas klappt nicht"), tr("Du kannst hier nichts kaputt machen. Sag {} Bescheid oder starte den Computer einmal neu.").format(wer), None))

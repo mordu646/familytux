@@ -8,6 +8,7 @@ from .auswertung import dauer, groesse
 from .bausteine import Messbalken, Verlauf, leeren, marke, text
 from .herkunft import SELBST
 from .i18n import tr, zahl
+from .protokolldialog import Protokolldialog
 from .sicherung import ALT_NACH
 from .sicherungsseite import Sicherungsseite
 from .storeseite import Storeseite
@@ -211,7 +212,7 @@ def eigenschaft(titel):
 
 
 REITER = (("Übersicht", "computer-symbolic"), ("Updates", "software-update-available-symbolic"), ("Software", "system-software-install-symbolic"),
-          ("Dienste", "emblem-system-symbolic"), ("Zeit", "alarm-symbolic"), ("Sicherung", "drive-harddisk-symbolic"))
+          ("Dienste", "emblem-system-symbolic"), ("Regeln", "alarm-symbolic"), ("Sicherung", "drive-harddisk-symbolic"))
 
 
 def kopfbreite(namen):
@@ -260,7 +261,7 @@ class ServerSeite(Adw.NavigationPage):
         self.reiter.add_titled_with_icon(beides, "software", tr("Software"), "system-software-install-symbolic")
         self.reiter.add_titled_with_icon(self.dienste, "dienste", tr("Dienste"), "emblem-system-symbolic")
         self.zeit = Zeitseite(b, fenster)
-        self.zeit_reiter = self.reiter.add_titled_with_icon(self.zeit, "zeit", tr("Zeit"), "alarm-symbolic")
+        self.zeit_reiter = self.reiter.add_titled_with_icon(self.zeit, "zeit", tr("Regeln"), "alarm-symbolic")
         self.sicherung = Sicherungsseite(b, fenster)
         self.reiter.add_titled_with_icon(self.sicherung, "sicherung", tr("Sicherung"), "drive-harddisk-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
@@ -275,7 +276,8 @@ class ServerSeite(Adw.NavigationPage):
         self.werkzeuge = [
             [self.blick, self.anruf, knopf("utilities-terminal-symbolic", tr("Terminal auf dem anderen PC öffnen"), lambda: fenster.terminal(b)),
              knopf("view-refresh-symbolic", tr("Neu abfragen"), aktion="win.auffrischen"), self.aus],
-            [knopf("document-edit-symbolic", tr("Bearbeiten …"), lambda: fenster.bearbeiten(b)),
+            [knopf("document-open-recent-symbolic", tr("Protokoll dieses PCs"), lambda: Protokolldialog(fenster, b.server).present(fenster)),
+             knopf("document-edit-symbolic", tr("Bearbeiten …"), lambda: fenster.bearbeiten(b)),
              knopf("user-trash-symbolic", tr("Aus FamilyTux entfernen …"), lambda: fenster.entfernen(b))]]
 
         self.banner = Adw.Banner(button_label=tr("Terminal öffnen"))

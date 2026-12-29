@@ -52,6 +52,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Webseiten und Programme sperren:** alles außer deiner Liste oder nur deine Liste, auf Wunsch auch jede Seite mit einem Schlagwort im Namen. Nur für Kinder unter 18. Am anderen PC steht freundlich, wen man fragen kann, und du gibst mit einem Klick frei. [Was sich umgehen lässt](docs/anleitung.de.md#webseiten-und-programme-sperren), steht offen in der Anleitung
 - **Bescheid, wenn etwas auffällt:** mehrmals etwas Gesperrtes oder eine falsche PIN, ein VPN, Tor oder abgeschalteter Schutz. Texte und Tasten liest FamilyTux nie, und das Kind sieht in seinem Fenster, was gemeldet wird
 - **„Ich brauche Hilfe“:** Am anderen PC sagt ein Knopf Bescheid, auch ohne Worte und immer ohne Bild vom Bildschirm
+- **Protokoll:** wer wann um Hilfe, eine Datei oder mehr Zeit gebeten hat, was geschickt wurde und was auffiel, für alle PCs oder einen, auch als Tabelle. Aufgehoben werden nur die Einträge, nicht die Dateien
 - **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen. Ob man das Steuern dort ablehnen kann, richtet sich nach einer Altersstufe
 - **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen. Von dort aus geht es auch: „Papa, kannst du das ausdrucken?“ oder „Kannst du mir die Fotos schicken?“
 - **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
@@ -97,11 +98,11 @@ Auf diesen PCs fragt FamilyTux für Updates, Software und Neustart einmal nach d
 
 ## Bildschirmzeit
 
-![Der Reiter Zeit mit einer Bitte um 15 Minuten](docs/screenshots/de/time.png)
+![Der Reiter Regeln mit einer Bitte um 15 Minuten](docs/screenshots/de/time.png)
 
-Auf der Seite eines PCs im Reiter **Zeit** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen, nicht deins, oder ein neues anlegen. Danach fragt FamilyTux, welche Programme und Spiele das Kind von einem anderen Konto bekommen soll. Anmeldungen kommen nur mit, wenn du das einschaltest. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
+Auf der Seite eines PCs im Reiter **Regeln** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen, nicht deins, oder ein neues anlegen. Danach fragt FamilyTux, welche Programme und Spiele das Kind von einem anderen Konto bekommen soll. Anmeldungen kommen nur mit, wenn du das einschaltest. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
-Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Zeit** fest. Anschauen: `python3 -m familytux --demo --kind`.
+Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Regeln** fest. Anschauen: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/de/child.png" width="300" alt="Das Fenster auf dem PC des Kindes mit der Restzeit">
 
@@ -111,7 +112,7 @@ Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knop
 
 Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, solange das Fenster offen ist. FamilyTux benutzt dafür die Bildschirmfreigabe von GNOME: Oben rechts leuchtet am anderen PC das orange Zeichen, und ein Klick darauf beendet den Blick. Was dort läuft, steht in [`blick_helfer.py`](familytux/blick_helfer.py). Der andere PC braucht GNOME, Fedora Workstation bringt alles Nötige mit.
 
-Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichten wählst du, wer den anderen PC benutzt, und das entscheidet, ob man dort ablehnen kann: unter 12 nicht, von 12 bis 17 zweimal am Tag und beim dritten Mal geht es trotzdem, ab 18 gilt ein Nein. Am anderen PC steht in einfachen Worten, welche Regel gilt, und die Stufe änderst du später im Reiter **Zeit** oder mit dem Knopf in diesem Fenster. Hinweis: Das orange Zeichen von GNOME lässt die andere Seite immer beenden, du kannst aber einfach neu starten.
+Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichten wählst du, wer den anderen PC benutzt, und das entscheidet, ob man dort ablehnen kann: unter 12 nicht, von 12 bis 17 zweimal am Tag und beim dritten Mal geht es trotzdem, ab 18 gilt ein Nein. Am anderen PC steht in einfachen Worten, welche Regel gilt, und die Stufe änderst du später im Reiter **Regeln** oder mit dem Knopf in diesem Fenster. Hinweis: Das orange Zeichen von GNOME lässt die andere Seite immer beenden, du kannst aber einfach neu starten.
 
 **Dateien:** Zieh eine Datei in dieses Fenster oder klick auf den Knopf dafür. Sie landet in den Downloads des Kontos, das dort angemeldet ist, und gehört ihm. Der Knopf daneben holt eine Datei von dort, aus dem persönlichen Ordner dieses Kontos. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene müssen zustimmen, bevor du ihre Dateien siehst. Was dort läuft, steht in [`datei_helfer.py`](familytux/datei_helfer.py).
 
@@ -141,8 +142,9 @@ Die Archive sind mit AES-256 verschlüsselt. **Ohne das Passwort kommt niemand m
 - Beim Koppeln wird auf dem anderen PC SSH eingeschaltet und in der Firewall freigegeben. Das Entkoppeln schaltet es wieder aus, wenn es vorher aus war.
 - FamilyTux hält seine Verbindung offen. Damit GNOME nicht bei jedem Neustart vor einer Fernsitzung warnt, melden drei Zeilen in `/etc/pam.d/sshd` sie als Hintergrunddienst an. Anmeldungen mit anderen Konten bleiben sichtbar. Was dort passiert, steht in [`fernsitzung.sh`](familytux/fernsitzung.sh).
 - Mit einer Liste für Webseiten laufen die Verbindungen des Kinderkontos über den Dienst von Hearthguard auf demselben PC. Er liest nur den Namen der Seite, entschlüsselt nichts und meldet nur, was gesperrt war. Schlagwörter vergleicht er nur mit diesem Namen.
-- Bei Kindern unter 18 meldet der Dienst außerdem, ob ein VPN an ist, ob das Kind Tor benutzt und ob die PIN mehrmals falsch war. Das geht nur an deinen PC und lässt sich im Reiter **Zeit** abschalten.
+- Bei Kindern unter 18 meldet der Dienst außerdem, ob ein VPN an ist, ob das Kind Tor benutzt und ob die PIN mehrmals falsch war. Das geht nur an deinen PC und lässt sich im Reiter **Regeln** abschalten.
 - Nachrichten vom anderen PC warten dort im Konto des Absenders, bis dein FamilyTux sie über SSH abholt. Dateien kommen erst, wenn du auf **Annehmen** klickst.
+- Das Protokoll liegt nur auf deinem PC in `~/.local/state/familytux/protokoll.db`, für andere Konten nicht lesbar. Nach einem Jahr fallen Einträge weg, leeren kannst du es jederzeit.
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
 
 Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
@@ -150,14 +152,14 @@ Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](S
 ## Entfernen
 
 1. Auf der Seite jedes gekoppelten PCs links auf den Papierkorb und dann auf **Entkoppeln** klicken. Das räumt dort alles weg: Bildschirmzeit mit allen Sperren, Programm, Konto und Schlüssel. Danach steht da, was entfernt wurde und was blieb. Das Konto des Kindes löscht es nur, wenn du das eigens anhakst. Mach das zuerst, dafür brauchst du FamilyTux noch
-2. PCs ohne Kopplung: im Reiter **Zeit** auf **Bildschirmzeit von diesem PC entfernen …** klicken, falls du sie eingerichtet hast. Auf PCs, die vor 0.9.0 gekoppelt wurden, löschst du außerdem in `~/.ssh/authorized_keys` die Zeile, die auf `familytux` endet
+2. PCs ohne Kopplung: im Reiter **Regeln** auf **Bildschirmzeit von diesem PC entfernen …** klicken, falls du sie eingerichtet hast. Auf PCs, die vor 0.9.0 gekoppelt wurden, löschst du außerdem in `~/.ssh/authorized_keys` die Zeile, die auf `familytux` endet
 3. Im geklonten Ordner:
 
 ```bash
 ./uninstall.sh
 ```
 
-Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.local/state/familytux` und der Schlüssel `~/.ssh/familytux` bleiben erhalten.
+Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll in `~/.local/state/familytux` und der Schlüssel `~/.ssh/familytux` bleiben erhalten.
 
 ## Hilfe bei Problemen
 
@@ -187,7 +189,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, der Verlauf in `~/.loca
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) von mordu | Die Grundlage der App, Stand 0.7.0: Übersicht mit Messwerten und Verlauf, Verbindung über SSH, Dienste, Paketliste, Updates mit apt, Benachrichtigungen und der Kern der Sicherungen (Verschlüsseln, Prüfen, Cloud, Wiederherstellen). Rund ein Viertel der Programmzeilen der App stammt unverändert von dort |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi) | Der Dienst für die Bildschirmzeit, Version 0.9.0: Er zählt die Zeit, setzt Tageslimit und Uhrzeiten durch, sperrt und bringt den Not-Aus mit. Er liegt in [`hearthguard/`](hearthguard/), die Hauptanwendung von Hearthguard ist nicht dabei |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Bisher kein Code, sondern der Anstoß zu diesem Projekt. Maus und Tastatur über mehrere PCs stehen unter [Geplant](#geplant) |
-| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Nachrichten und Hilfe-Knopf, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
+| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Nachrichten, Hilfe-Knopf und Protokoll, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
 
 Was am Dienst genau geändert ist, steht in [`HERKUNFT.md`](hearthguard/HERKUNFT.md).
 

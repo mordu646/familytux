@@ -1,4 +1,4 @@
-"""Der Reiter "Zeit" auf der Seite eines PCs: Restzeit, Bonus, Regeln und die Einrichtung des Dienstes."""
+"""Der Reiter "Regeln" auf der Seite eines PCs: Restzeit, Bonus, Regeln und die Einrichtung des Dienstes."""
 from datetime import datetime, timedelta
 
 from gi.repository import Adw, GLib, Gtk

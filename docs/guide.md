@@ -89,15 +89,15 @@ Below that you choose **how old** the child is. This decides whether it can say 
 
 Your own account on that PC stays as it is. It never has a time limit.
 
-FamilyTux then shows you what the child does not have yet: programs installed only for your account, and games such as Prism Launcher or Steam. Tick what the child should get. Sign-ins only come along if you turn that on separately, because the child then plays with **your** account. Later you find this in the **Time** tab under **Programs and games for the child …**.
+FamilyTux then shows you what the child does not have yet: programs installed only for your account, and games such as Prism Launcher or Steam. Tick what the child should get. Sign-ins only come along if you turn that on separately, because the child then plays with **your** account. Later you find this in the **Rules** tab under **Programs and games for the child …**.
 
-At first, 90 minutes a day are allowed. You change that in the **Time** tab. There you can also set a **PIN** that lets a parent add 15 minutes right at the child's PC.
+At first, 90 minutes a day are allowed. You change that in the **Rules** tab. There you can also set a **PIN** that lets a parent add 15 minutes right at the child's PC.
 
-![The Time tab: time left, buttons for more time and the child's request](screenshots/time.png)
+![The Rules tab: time left, buttons for more time and the child's request](screenshots/time.png)
 
 ### Blocking websites and programs
 
-This only exists for children **under 18** and only in their account. From 18 on nothing is blocked. In the **Time** tab, under **Websites and programs**, click what you want to change. Every change applies at once, there is nothing to save.
+This only exists for children **under 18** and only in their account. From 18 on nothing is blocked. In the **Rules** tab, under **Websites and programs**, click what you want to change. Every change applies at once, there is nothing to save.
 
 **Websites:** you have three choices.
 
@@ -140,9 +140,9 @@ FamilyTux tells you when one of these happens on the child's PC:
 - a VPN is on, or the child uses Tor
 - somebody turns on the emergency off there, the child gets administrator rights, or the service no longer answers
 
-The same thing comes once a day at most. Everything is at the top of the **Time** tab under **Noticed** until you click **Read**. You can turn it off completely there with **Tell me when something stands out**.
+The same thing comes once a day at most. Everything is at the top of the **Rules** tab under **Noticed** until you click **Read**. You can turn it off completely there with **Tell me when something stands out**.
 
-![The top of the Time tab says what was noticed](screenshots/noticed.png)
+![The top of the Rules tab says what was noticed](screenshots/noticed.png)
 
 **Stay relaxed.** A VPN can be for school, and an ad can lead to a blocked site, too. Ask first. FamilyTux reads no chats, no mails and no keys, and takes no pictures. The child can read what is reported in its window under **What do my parents get to know?**.
 
@@ -192,7 +192,7 @@ Click the PC in the overview. On the left there are three buttons for this:
 | 12 to 17 | asks, a no works twice a day, after that it starts anyway | rings, a no works twice a day, after that it opens at once |
 | 18 and older | asks, and a no counts | rings, and a no counts |
 
-If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for that day, and once you were able to control or call, counting starts over. Other accounts on the child's PC are always asked like adults. You can change the tier in the **Time** tab or in the window with the screen (the button with the people).
+If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for that day, and once you were able to control or call, counting starts over. Other accounts on the child's PC are always asked like adults. You can change the tier in the **Rules** tab or in the window with the screen (the button with the people).
 
 **Sending and getting files:** drag a file from your PC into the window with the screen and drop it. Or click the button with the arrow at the top. It is then in the **Downloads** there. A whole folder cannot be sent as it is: right-click it first and choose **Compress**. The button next to it gets a file from there into your Downloads. The other PC shows a notice each time, and adults are asked first whether you may see their files.
 
@@ -207,6 +207,14 @@ If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for t
 This is what a call looks like for the child before accepting. It can already see and hear you, but you see and hear nothing from there yet:
 
 ![The call on the child's PC with the Accept button](screenshots/called.png)
+
+### Looking up what happened
+
+Click the clock in the toolbar on the left. In the overview it shows the **log** of all PCs, on the page of a PC only that one's. It says who asked for help, a file or more time and when, which files went back and forth, who called and what stood out. On the right you see what became of it.
+
+<img src="screenshots/log.png" width="460" alt="The log with a call for help, files and requests, sorted by day">
+
+The button at the top left saves it as a table that LibreOffice opens, for example. Only the entries are kept, never the files themselves. It is only on your PC, and entries are dropped by themselves after a year. The trash can next to it clears it.
 
 ## 7. Updates and cleaning up
 
@@ -250,20 +258,21 @@ FamilyTux only backs up when you click. Best do it regularly, for example every 
 | No picture when viewing the screen | Somebody has to be logged in on the other PC. GNOME does not share the login screen or the lock screen. Updates, restart and screen time work anyway. If the window shows a message, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | No picture or sound in a call | Does the PC have a camera and a microphone that work in other programs, too? For some MacBooks, Linux lacks the driver. The call works anyway, just without the missing part. |
 | Letters such as ü are missing while controlling | The other PC is set to a keyboard that does not have them. Choose yours there under Settings, Keyboard. |
-| A site does not open for the child although it should | **Time** tab, **Websites**: if it is listed under **Recently blocked**, click **Allow**. Then reload the page there. |
-| A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Time** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
+| A site does not open for the child although it should | **Rules** tab, **Websites**: if it is listed under **Recently blocked**, click **Allow**. Then reload the page there. |
+| A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Rules** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | **Personal folders** shows no account or "not loaded" | Is the other PC on? If it was added without pairing, FamilyTux lacks the right to read there. How to give it is in the help (F1) under “Permissions on the PCs”. |
 | A message from the other PC does not arrive | Is FamilyTux open on your PC, and is the other PC on? Then it takes a minute at most. It does not work for PCs added without pairing. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.18.1:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.19.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control and video calls |
-| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files, names of your own on the call button, backups of personal folders, telling you when something stands out, keywords, the help button, messages and files from the other PC |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder and restoring, telling you when something stands out, keywords, the help button, messages and files from the other PC |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files, names of your own on the call button, the log |
+| OneDrive and Google Drive as a place for backups | **untested** | The way is there, but we have not backed up personal folders with it yet |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |
@@ -283,7 +292,7 @@ These limits are known:
 
 ## Getting rid of it
 
-1. On your PC, open the page of the other PC, click the trash can on the left (or **Unpair this PC completely …** at the bottom of the **Time** tab), then **Unpair**. The other PC has to be on. FamilyTux removes everything it brought there: screen time with all its locks, its program, its account and its key. If remote access (SSH) was off before, it is off again.
+1. On your PC, open the page of the other PC, click the trash can on the left (or **Unpair this PC completely …** at the bottom of the **Rules** tab), then **Unpair**. The other PC has to be on. FamilyTux removes everything it brought there: screen time with all its locks, its program, its account and its key. If remote access (SSH) was off before, it is off again.
 2. At the end you see what was removed and what stayed. The child's account and files stay, unless you tick the box to delete them before unpairing. That cannot be undone.
 
    <img src="screenshots/unpair.png" width="340" alt="The list after unpairing: removed and kept">

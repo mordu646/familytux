@@ -52,6 +52,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **Blocking websites and programs:** everything except your list, or only your list, and if you like every site with a keyword in its name. Only for children under 18. The other PC kindly says who to ask, and you allow things with one click. The guide openly says [how it can be bypassed](docs/guide.md#blocking-websites-and-programs)
 - **Told when something stands out:** blocked things or a wrong PIN several times, a VPN, Tor, or protection turned off. FamilyTux never reads texts or keys, and the child's window says what is reported
 - **"I need help":** a button on the other PC lets you know, even without words and always without a picture of the screen
+- **Log:** who asked for help, a file or more time and when, what was sent and what stood out, for all PCs or one, also as a table. Only the entries are kept, not the files
 - **View the screen:** at the press of a button, with mouse and keyboard if you like, over SSH and without an extra service. The other PC always shows it. Whether control can be refused there follows an age tier you choose
 - **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there. It works from there, too: "Dad, can you print this?" or "Can you send me the photos?"
 - **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
@@ -97,11 +98,11 @@ On these PCs, FamilyTux asks for that user's password once for updates, software
 
 ## Screen time
 
-![The Time tab with a request for 15 minutes](docs/screenshots/time.png)
+![The Rules tab with a request for 15 minutes](docs/screenshots/time.png)
 
-On the page of a PC, open the **Time** tab, click **Set up screen time …** and choose the child's account, not yours, or create a new one. FamilyTux then asks which programs and games the child should get from another account. Sign-ins only come along if you turn that on. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
+On the page of a PC, open the **Rules** tab, click **Set up screen time …** and choose the child's account, not yours, or create a new one. FamilyTux then asks which programs and games the child should get from another account. Sign-ins only come along if you turn that on. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
-After logging in, the child sees the time left (on Fedora) and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Time** tab. Have a look: `python3 -m familytux --demo --kind`.
+After logging in, the child sees the time left (on Fedora) and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Rules** tab. Have a look: `python3 -m familytux --demo --kind`.
 
 <img src="docs/screenshots/child.png" width="300" alt="The window on the child's PC with the time left">
 
@@ -111,7 +112,7 @@ After logging in, the child sees the time left (on Fedora) and can ask for 15 mo
 
 On the page of a PC, click the eye on the left. You see the screen as long as the window is open. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
 
-**Control** at the top of the window takes over mouse and keyboard. At setup you choose who uses the other PC, and that decides whether it can be refused there: under 12 cannot refuse, 12 to 17 can say no twice a day and the third time it goes ahead, from 18 a no is a no. The other PC shows in plain words which rule applies, and you can change the tier later in the **Time** tab or with the button in this window. Note: GNOME's orange sign always lets the other side end it, but you can simply start again.
+**Control** at the top of the window takes over mouse and keyboard. At setup you choose who uses the other PC, and that decides whether it can be refused there: under 12 cannot refuse, 12 to 17 can say no twice a day and the third time it goes ahead, from 18 a no is a no. The other PC shows in plain words which rule applies, and you can change the tier later in the **Rules** tab or with the button in this window. Note: GNOME's orange sign always lets the other side end it, but you can simply start again.
 
 **Files:** drag a file into this window, or click the button for it. It lands in the Downloads of whoever is logged in there and belongs to them. The button next to it gets a file from there, from that account's home folder. The other PC shows a notice each time, and adults have to agree before you see their files. What runs there is in [`datei_helfer.py`](familytux/datei_helfer.py).
 
@@ -141,8 +142,9 @@ The archives are encrypted with AES-256. **Without the password nobody can open 
 - Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
 - FamilyTux keeps its connection open. So that GNOME does not warn about a remote session at every restart, three lines in `/etc/pam.d/sshd` mark it as a background service. Logins with other accounts still show up. What they do is in [`fernsitzung.sh`](familytux/fernsitzung.sh).
 - With a website list, the web connections of the child's account go through the Hearthguard service on that same PC. It only reads the name of the site, decrypts nothing, and reports only what was blocked. Keywords are only compared with that name.
-- For children under 18, the service also reports whether a VPN is on, whether the child uses Tor and whether the PIN was wrong several times. This only goes to your PC and can be turned off in the **Time** tab.
+- For children under 18, the service also reports whether a VPN is on, whether the child uses Tor and whether the PIN was wrong several times. This only goes to your PC and can be turned off in the **Rules** tab.
 - Messages from the other PC wait there in the sender's account until your FamilyTux fetches them over SSH. Files only come when you click **Accept**.
+- The log is only on your PC in `~/.local/state/familytux/protokoll.db`, not readable for other accounts. Entries are dropped after a year, and you can clear it at any time.
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
@@ -150,14 +152,14 @@ Found a security problem? Please report it privately, see [SECURITY.md](SECURITY
 ## Remove
 
 1. On the page of every PC you paired, click the trash can on the left and **Unpair**. This cleans up everything there: screen time with all its locks, the program, the account and the key. Afterwards you see what was removed and what stayed. The child's account is only deleted if you tick that. Do this first, you still need FamilyTux for it
-2. PCs without pairing: click **Remove screen time from this PC …** in the **Time** tab if you set it up. On PCs paired before 0.9.0, also delete the line ending in `familytux` from `~/.ssh/authorized_keys` there
+2. PCs without pairing: click **Remove screen time from this PC …** in the **Rules** tab if you set it up. On PCs paired before 0.9.0, also delete the line ending in `familytux` from `~/.ssh/authorized_keys` there
 3. In the cloned folder:
 
 ```bash
 ./uninstall.sh
 ```
 
-Your PC list and settings in `~/.config/familytux`, the history in `~/.local/state/familytux` and the key `~/.ssh/familytux` are kept.
+Your PC list and settings in `~/.config/familytux`, history and log in `~/.local/state/familytux` and the key `~/.ssh/familytux` are kept.
 
 ## Troubleshooting
 
@@ -187,7 +189,7 @@ Your PC list and settings in `~/.config/familytux`, the history in `~/.local/sta
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) by mordu | The foundation of the app, as of 0.7.0: the overview with readings and history, the SSH connection, services, the package list, updates with apt, notifications, and the core of the backups (encrypting, checking, cloud, restoring). About a quarter of the app's lines of code come from there unchanged |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi) | The screen time service, version 0.9.0: it counts the time, enforces the daily limit and allowed times, locks, and brings the emergency off. It is in [`hearthguard/`](hearthguard/), without Hearthguard's main application |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code so far, but the spark for this project. Mouse and keyboard across several PCs are listed under [Planned](#planned) |
-| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, messages and the help button, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
+| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, messages, the help button and the log, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
 
 What exactly was changed in the service is listed in [`HERKUNFT.md`](hearthguard/HERKUNFT.md) (in German).
 

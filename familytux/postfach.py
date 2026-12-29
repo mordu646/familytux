@@ -3,7 +3,7 @@ import time
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from . import blickfenster, post, skripte
+from . import blickfenster, post, protokoll, skripte
 from .auswertung import groesse
 from .bausteine import text
 from .dateien import Uebertragung
@@ -16,6 +16,9 @@ from .betreutdialog import Helfer
 
 def titel(wer, art):
     return {post.HILFE: tr("{} braucht Hilfe"), post.DATEI: tr("{} schickt dir eine Datei"), post.BITTE: tr("{} bittet dich um eine Datei")}[art].format(wer)
+
+
+ARTEN = {post.HILFE: protokoll.HILFE, post.DATEI: protokoll.ANGEBOT, post.BITTE: protokoll.BITTE}
 
 
 class Leiste(Gtk.Box):
@@ -115,6 +118,8 @@ class Leiste(Gtk.Box):
             if fehler:
                 self.fenster.melden(str(fehler))
             else:
+                self.fenster.protokoll.lage(self.b.server, ARTEN[self.brief["art"]], f"{self.konto}/{self.brief['id']}",
+                                            "nein" if not ja else "gesehen" if self.brief["art"] == post.HILFE else "da", name)
                 self.postfach.weg(self)
         im_hintergrund(lambda: Uebertragung(self.fenster.ssh, self.b.server, self.konto).beantworten(self.brief, ja, name, hinweis), fertig)
 
@@ -154,10 +159,13 @@ class Postfach:
 
     def _zeigen(self, b, briefe):
         for (wo, konto, nr), l in list(self.leisten.items()):
-            if wo is b and (konto, nr) not in briefe and not l.lauf:
+            if wo is b and (konto, nr) not in briefe and not l.lauf and l.get_sensitive():
                 self.weg(l)         # dort zurückgenommen
+        arbeitet = {f"{k}/{nr}" for (wo, k, nr), l in self.leisten.items() if wo is b and (l.lauf or not l.get_sensitive())}
+        self.fenster.protokoll.nur_noch(b.server, {f"{k}/{nr}" for k, nr in briefe} | arbeitet)
         for (konto, nr), x in briefe.items():
             if (b, konto, nr) not in self.leisten:
+                self.fenster.protokoll.dazu(b.server, ARTEN[x["art"]], f"{konto}/{nr}", konto, x["text"], x["name"], zeit=int(nr) / 1000)
                 l = self.leisten[b, konto, nr] = Leiste(self, b, konto, x)
                 (self.fenster.hintergrund.prepend if x["art"] == post.HILFE else self.fenster.hintergrund.append)(l)      # Hilfe steht oben
                 self.fenster._benachrichtigen(f"post-{b.server.name}-{konto}-{nr}", l.titel, l._unter())

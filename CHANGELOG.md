@@ -2,6 +2,11 @@
 
 What changed for users, newest version first.
 
+## 0.19.0 – 2026-12-29
+
+- New: a log of calls for help, requests, files, more time, calls and anything noticed, for all PCs or a single one. It can be saved as a table. The files themselves are not kept, and entries are dropped after a year.
+- The "Time" tab is called "Rules" now, because websites, programs and the PIN are there, too.
+
 ## 0.18.1 – 2026-12-29
 
 **Fixed**
