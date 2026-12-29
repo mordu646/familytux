@@ -14,7 +14,7 @@ FamilyTux itself needs no service on the other PCs. Only if you set up screen ti
 
 ![All PCs at a glance](docs/screenshots/overview.png)
 
-> **Prototype.** Try it on a PC you can do without first.
+> **Good to know:** Try FamilyTux on a PC you can do without first.
 > Whoever has your SSH key and password controls the PCs. Please read [Security](#security).
 
 ## Install

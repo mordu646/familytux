@@ -14,7 +14,7 @@ FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmze
 
 ![Alle PCs auf einen Blick](docs/screenshots/de/overview.png)
 
-> **Prototyp.** Probier ihn zuerst an einem PC aus, auf den du verzichten kannst.
+> **Gut zu wissen:** Probier FamilyTux zuerst an einem PC aus, auf den du verzichten kannst.
 > Wer deinen SSH-Schlüssel und dein Passwort hat, hat die PCs in der Hand. Lies bitte den Abschnitt [Sicherheit](#sicherheit).
 
 ## Installation
