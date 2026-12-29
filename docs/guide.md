@@ -258,7 +258,7 @@ FamilyTux only backs up when you click. Best do it regularly, for example every 
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.18.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.18.1:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|

@@ -258,7 +258,7 @@ FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beis
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.18.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.18.1:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|

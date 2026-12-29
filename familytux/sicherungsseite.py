@@ -429,6 +429,7 @@ class Leiste(Gtk.Box):
 
     def abbrechen(self):
         self.knopf.set_sensitive(False)
+        self.zeile.set_label(tr("Wird abgebrochen …"))
         self.lauf.abbrechen()
         self._stellen = None
         self.antworten.set_visible(False)
@@ -440,7 +441,7 @@ class Leiste(Gtk.Box):
         t = f"{self.lauf.schritt}: {t}" if self.lauf.schritt else t
 
         def setzen():
-            if self.offen:
+            if self.offen and not self.lauf.stopp.is_set():
                 self.anteil = anteil
                 self.zeile.set_label(t)
                 self.zeile.set_tooltip_text(t)
@@ -749,7 +750,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         lauf.bestaetigen = lambda t: leiste.fragen(lambda antwort: self._trotzdem(t, antwort))
         f.leiste_dazu(leiste)
         f.benutzt.add(archiv)
-        f._vorgang(b, vorgang)
+        f.vorgang(b, vorgang)
         f.laeufe.add(lauf)
         f.wach_halten(True)
 
@@ -758,7 +759,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             f.benutzt.discard(archiv)
             f.wach_halten(bool(f.laeufe))
             b.schreibt = False
-            f._vorgang(b, "")
+            f.vorgang(b, "")
             if fehler and not isinstance(fehler, Fehler):
                 fehler = tr("Unerwarteter Fehler: {}").format(fehler)
             if getattr(fehler, "art", "") == "abbruch":
@@ -766,6 +767,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                 f.melden(str(fehler))
             else:
                 leiste.ergebnis(*((tr("Hat nicht geklappt"), str(fehler)) if fehler else fertig(r)))
+            self.zeigen()
             f.lauf_zu_ende(b)
         im_hintergrund(lambda: tun(lauf, leiste), ende)
 

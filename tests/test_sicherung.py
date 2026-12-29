@@ -1,5 +1,6 @@
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -81,13 +82,13 @@ class Kreislauf(unittest.TestCase):
         self.server, self.ziel = Server("A", "a"), ziele.Ordner(self.ort / "ziel")
 
     def sichern(self, ordner=("/etc/x y", "/srv"), lauf=None):
-        # skript_packen geht über die Standardeingabe, dafür die Wurzel hier austauschen
-        echt = s.skript_packen
-        s.skript_packen = lambda *o: Hier(self.ort / "alt")._um(echt(*o))
+        # Beide Skripte gehen über die Standardeingabe, dafür die Wurzel hier austauschen
+        echt = s.skript_packen, s.skript_groesse
+        s.skript_packen, s.skript_groesse = (lambda *o, f=f: Hier(self.ort / "alt")._um(f(*o)) for f in echt)
         try:
             return s.sichern(Hier(self.ort / "alt"), self.server, list(ordner), "geheim wort", self.ziel, lauf or s.Lauf(), "wie immer")
         finally:
-            s.skript_packen = echt
+            s.skript_packen, s.skript_groesse = echt
 
     def test_hin_und_zurueck(self):
         self.sichern()
@@ -130,6 +131,16 @@ class Kreislauf(unittest.TestCase):
             f.flush()
             self.assertEqual(s.gepackt(f), 20_480_000)      # die halbe letzte Zeile zählt noch nicht
         self.assertIn("abgerissen", str(s._tar_fehler("/usr/bin/tar: @@p1000\n")))
+
+    def test_abbrechen_waehrend_der_pc_schweigt(self):
+        class Stumm(Hier):
+            def befehl(self, *_a):
+                return ["sleep", "30"]
+        lauf, los = s.Lauf(), time.monotonic()
+        threading.Timer(.3, lauf.abbrechen).start()
+        with self.assertRaises(s.Abbruch):
+            s.sichern(Stumm(self.ort), self.server, ["/srv"], "geheim wort", self.ziel, lauf)
+        self.assertLess(time.monotonic() - los, 5)
 
     def test_platz_am_ziel(self):
         gefragt = []

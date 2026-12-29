@@ -2,6 +2,13 @@
 
 What changed for users, newest version first.
 
+## 0.18.1 – 2026-12-29
+
+**Fixed**
+
+- "Back up now" and "Restore …" stayed at "Starting …" forever, and "Cancel" did nothing. This affected every version so far. Both work now, and cancelling works at any time, even while the other PC does not answer.
+- If a chosen folder no longer exists, FamilyTux names it, also on PCs that do not run in English.
+
 ## 0.18.0 – 2026-12-29
 
 Install this version on your own PC only. The other PC is updated by itself.

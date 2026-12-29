@@ -21,7 +21,7 @@ from pathlib import Path
 from .auswertung import groesse
 from .i18n import tr
 from .pfade import SICHERUNG, ZWISCHENLAGER
-from .verbindung import Fehler
+from .verbindung import Fehler, deuten
 
 ENDUNG = ".tar.gz.gpg"
 HINWEIS_ENDUNG = ".hinweis.txt"     # liegt unverschlüsselt neben dem Archiv, damit er auch nach dem Verlust dieses Geräts hilft
@@ -33,7 +33,7 @@ STUECK = 1 << 20
 RESERVE = 1 << 30       # so viel bleibt auf diesem Gerät immer frei
 
 # Mit root lesen, wenn es geht. "sudo -l" reicht als Frage nicht: Es sagt auch dann ja, wenn sudo ein Passwort will.
-_WURZEL = """w=; if [ "$(id -u)" -ne 0 ] && sudo -n /usr/bin/tar --version >/dev/null 2>&1; then w="sudo -n"; fi
+_WURZEL = """export LC_ALL=C.UTF-8; w=; if [ "$(id -u)" -ne 0 ] && sudo -n /usr/bin/tar --version >/dev/null 2>&1; then w="sudo -n"; fi
 """
 
 
@@ -288,6 +288,21 @@ class Lauf:
             raise Abbruch
 
 
+def _fragen(ssh, server, skript, lauf, zeit):
+    """Wie ssh.ausfuehren, aber es lässt sich abbrechen."""
+    p = lauf.starten(ssh.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+    with p:
+        try:
+            aus, fehler = p.communicate(skript, timeout=zeit)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            raise Fehler(tr("Der PC antwortet nicht rechtzeitig."), "offline") from None
+    lauf.pruefen()
+    if p.returncode:
+        raise deuten(fehler)
+    return aus
+
+
 def _gpg(lauf, passwort, *argumente, **k):
     heim = ZWISCHENLAGER / "gnupg"      # der eigene Schlüsselbund des Benutzers bleibt unberührt
     heim.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -411,7 +426,7 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis="", ohne=()):
     if not ordner:
         raise Fehler(tr("Es ist noch kein Ordner ausgewählt."))
     lauf.melden(tr("Prüfe die Ordner …"), None)
-    text = ssh.ausfuehren(server, skript_groesse(ordner, ohne), 300)
+    text = _fragen(ssh, server, skript_groesse(ordner, ohne), lauf, 300)
     rc = re.search(r"^@@rc (\d+)", text, re.M)
     if not rc or int(rc[1]) > 1:
         raise _tar_fehler(text)

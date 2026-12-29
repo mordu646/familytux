@@ -979,7 +979,7 @@ EN = {
     "{} braucht Hilfe": "{} needs help", "{} schickt dir eine Datei": "{} sends you a file", "{} bittet dich um eine Datei": "{} asks you for a file",
     "Bleib ruhig und frag nach, auch wenn es peinlich ist. Geht es um Bilder, die Kinder sexuell zeigen: nicht speichern und nicht weiterschicken, sondern die Polizei anrufen.":
         "Stay calm and ask, even if it is embarrassing. If it is about pictures that show children sexually: do not save or forward them, call the police.",
-    "„{}“": "“{}”",     "Bildschirm ansehen": "View the screen", "Gesehen": "Seen", "Nicht annehmen": "Decline", "Datei wählen …": "Choose a file …",
+    "„{}“": "“{}”", "Wird abgebrochen …": "Cancelling …",    "Bildschirm ansehen": "View the screen", "Gesehen": "Seen", "Nicht annehmen": "Decline", "Datei wählen …": "Choose a file …",
     "Deine Nachricht ist angekommen": "Your message has arrived", "Gelesen hat sie: {}.": "It was read by: {}.",
     "Diesmal kam ein Nein": "Not this time", "Von: {}.": "From: {}.", "Öffnen": "Open", "Deine Datei ist angekommen": "Your file has arrived",
     "Etwas macht mir Angst": "Something scares me",

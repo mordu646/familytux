@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.18.1" date="2026-12-29">
+      <description>
+        <p>Fixed: backups and restoring stayed at “Starting …” and could not be cancelled.</p>
+        <p xml:lang="de">Behoben: Sichern und Wiederherstellen blieben bei „Beginne …“ stehen und ließen sich nicht abbrechen.</p>
+      </description>
+    </release>
     <release version="0.18.0" date="2026-12-29">
       <description>
         <p>FamilyTux tells you when something stands out on a child's PC, for example a blocked site several times, a VPN or a wrong PIN. It never reads texts or keys. The other PC has an “I need help” button now, and can send you a file or ask for one.</p>

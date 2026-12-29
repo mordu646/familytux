@@ -81,9 +81,10 @@ class Echt(unittest.TestCase):
         self.assertIn(H + "/.config", k.ordner)
 
     def test_sichern_und_zurueck(self):
-        echt = s.skript_packen
-        s.skript_packen = lambda *a: Hier(self.pc)._um(echt(*a))
-        self.addCleanup(setattr, s, "skript_packen", echt)
+        for name in ("skript_packen", "skript_groesse"):
+            echt = getattr(s, name)
+            setattr(s, name, lambda *a, f=echt: Hier(self.pc)._um(f(*a)))
+            self.addCleanup(setattr, s, name, echt)
         (self.ort / "ziel").mkdir()
         ziel = ziele.Ordner(self.ort / "ziel")
         s.sichern(Hier(self.pc), Server("A", "a"), [H + "/Bilder", H + "/Spiele/Welten"], "geheim wort", ziel, s.Lauf(), ohne=[H + "/Bilder/Alt"])
