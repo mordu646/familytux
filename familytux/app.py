@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, protokoll, sammeln, sicherung, skripte, steuern, stufenwahl, verbindung, ziele  # noqa: E402
+from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, menue, protokoll, sammeln, sicherung, skripte, steuern, stufenwahl, umzug, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
@@ -34,6 +34,7 @@ from .werkzeuge import Werkzeugleiste, knopf  # noqa: E402
 from .nebenbei import im_hintergrund  # noqa: E402
 from .postfach import Postfach  # noqa: E402
 from .protokolldialog import Protokolldialog  # noqa: E402
+from .umzugdialog import Umzugdialog  # noqa: E402
 from .waechter import Beobachter  # noqa: E402
 from .kinderapps import Kinderapps  # noqa: E402
 from .betreutfenster import Betreutfenster  # noqa: E402
@@ -124,6 +125,7 @@ class Fenster(Adw.ApplicationWindow):
              knopf("view-refresh-symbolic", tr("Alle neu abfragen"), aktion="win.auffrischen")],
             [knopf("document-open-symbolic", tr("Geräteliste importieren …"), aktion="win.importieren"),
              knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren"),
+             knopf("drive-removable-media-symbolic", tr("FamilyTux sichern und umziehen …"), aktion="win.umzug"),
              knopf("document-open-recent-symbolic", tr("Protokoll aller PCs"), aktion="win.protokoll")]]
 
         self.karten = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=6, row_spacing=6,
@@ -137,6 +139,8 @@ class Fenster(Adw.ApplicationWindow):
         beide = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         beide.append(dazu)
         beide.append(betreut)
+        umzug_knopf = Gtk.Button(label=tr("Von einer Sicherung zurückholen …"), css_classes=["pill"], halign=Gtk.Align.CENTER, action_name="win.umzug-holen")
+        beide.append(umzug_knopf)
         leer.set_child(beide)
         self.stapel = Gtk.Stack()
         self.stapel.add_named(leer, "leer")
@@ -161,6 +165,13 @@ class Fenster(Adw.ApplicationWindow):
         self.einladungen_suchen()
         if self._eingeladen_von():
             GLib.idle_add(self.betreuen_lassen)
+        if umzug.MELDUNG and not demo:
+            GLib.idle_add(self._umgezogen, *umzug.MELDUNG.pop())
+
+    def _umgezogen(self, titel, inhalt):
+        d = Adw.AlertDialog(heading=titel, body=inhalt)
+        d.add_response("ok", tr("OK"))
+        d.present(self)
 
     def _eingeladen_von(self):
         return None if self.ssh.demo else eingeladen()
@@ -316,7 +327,8 @@ class Fenster(Adw.ApplicationWindow):
     def _aktionen(self):
         for name, tun in (
                 ("neu", self.hinzufuegen), ("betreut", self.betreuen_lassen), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
-                ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
+                ("exportieren", self.exportieren), ("importieren", self.importieren), ("umzug", lambda: Umzugdialog(self).present(self)), ("umzug-holen", lambda: Umzugdialog(self).zurueckholen()),
+                ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
                 ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten),
                 ("protokoll", lambda: Protokolldialog(self).present(self))):
@@ -1326,6 +1338,12 @@ class Fenster(Adw.ApplicationWindow):
 
 
 class App(Klient):
+    inhalt = None           # eine Sicherung von FamilyTux selbst, die der nächste Start einsetzt
+
+    def umziehen(self, inhalt):
+        App.inhalt = inhalt
+        self.quit()
+
     def __init__(self, demo=False, fuer_kind=False):
         super().__init__(demo, fuer_kind)
         self.betreut = "--betreut" in sys.argv
@@ -1358,4 +1376,9 @@ class App(Klient):
 
 
 def main():
-    return starten(App)
+    if "--version" not in sys.argv:
+        umzug.nach_neustart()
+    rc = starten(App)
+    if App.inhalt:
+        umzug.neu_starten(App.inhalt)
+    return rc

@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.20.0
+Version:        0.21.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -114,6 +114,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.21.0-1
+- Back up FamilyTux itself and carry on with it on a new PC without pairing again
+
 * Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.20.0-1
 - The view starts by itself once somebody logs in on the other PC
 - Send and get the clipboard and whole folders

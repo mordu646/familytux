@@ -55,6 +55,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.21.0" date="2026-12-29">
+      <description>
+        <p>FamilyTux backs up itself: PCs, rules, settings, the log and the key go into one encrypted file. On a new PC you carry on without pairing again.</p>
+        <p xml:lang="de">FamilyTux sichert sich selbst: Geräte, Regeln, Einstellungen, Protokoll und Schlüssel kommen in eine verschlüsselte Datei. Auf einem neuen PC geht es weiter, ohne neu zu koppeln.</p>
+      </description>
+    </release>
     <release version="0.20.0" date="2026-12-29">
       <description>
         <p>The view starts by itself once somebody logs in on the other PC. The clipboard and whole folders go back and forth at the press of a button, and backups can be restored from any of your places.</p>

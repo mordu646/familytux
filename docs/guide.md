@@ -259,6 +259,36 @@ FamilyTux only backs up when you click. Best do it regularly, for example every 
 
 If the backup is somewhere else, click **Another backup …** at the top right. There you choose a file on your PC or one of your places, such as OneDrive, and see all backups in it, including those of other PCs.
 
+## 9. Taking FamilyTux to a new PC
+
+If **your** PC breaks, FamilyTux is gone, too, and you would have to pair every PC again. A backup of FamilyTux itself saves you that.
+
+**Right now, while everything works:**
+
+1. In the overview, click **Back up and move FamilyTux …** in the toolbar on the left. It is the button right below the two for the PC list
+
+   <img src="screenshots/move.png" width="400" alt="The window with Save a backup and Bring back a backup">
+
+2. Click **Save a backup …** and make up a password with at least ten characters. **Write it down on paper.** It may be the same as for your other backups
+3. Save the file on a USB stick and keep it safe. The file is tiny
+
+When you add a PC later, do this again. The same window tells you whether you need to.
+
+**On the new PC:**
+
+1. Install FamilyTux as in [step 1](#1-install-familytux-on-your-pc) and open it
+2. Click **Bring back from a backup …**, choose the file and enter the password
+
+   ![The empty start page with the button Bring back from a backup](screenshots/empty.png)
+
+3. FamilyTux shows which PCs are in it. Click **Bring back**. It restarts, and all PCs are back
+
+Only use FamilyTux on the new PC afterwards. If two work at the same time, they overwrite each other's rules. If you give the old PC away, erase it completely first, because the key to your PCs is still on it.
+
+It includes PCs, rules, settings, the log and the access to OneDrive or Google Drive. It does not include the backups of the other PCs or the **Backup password**, which you enter once more on the new PC.
+
+> **Whoever has the file and the password gets into all your PCs.** If both have fallen into the wrong hands, unpair the PCs and pair them again.
+
 ## If something goes wrong
 
 | What you see | What helps |
@@ -273,17 +303,18 @@ If the backup is somewhere else, click **Another backup …** at the top right. 
 | A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Rules** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | **Personal folders** shows no account or "not loaded" | Is the other PC on? If it was added without pairing, FamilyTux lacks the right to read there. How to give it is in the help (F1) under “Permissions on the PCs”. |
 | Pasting on the other PC brings something old | The clipboard only goes over at the press of a button. In the window with the screen, click the clipboard and then **Send my clipboard over**. |
+| A PC is unreachable after the move | Both have to be on the same network. PCs you added without pairing still need your own SSH key on the new PC. |
 | A message from the other PC does not arrive | Is FamilyTux open on your PC, and is the other PC on? Then it takes a minute at most. It does not work for PCs added without pairing. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.20.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.21.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log |
-| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files and folders, the clipboard, waiting for somebody to log in, names of your own on the call button |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a new PC |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

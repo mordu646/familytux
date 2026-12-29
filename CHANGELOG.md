@@ -2,6 +2,11 @@
 
 What changed for users, newest version first.
 
+## 0.21.0 – 2026-12-29
+
+- New: FamilyTux backs up itself. PCs, rules, settings, the log, cloud access and the key to your PCs go into one file, always encrypted with a password. The button is in the toolbar on the left, below import and export.
+- New: on a new PC, "Bring back from a backup …" carries on without pairing the other PCs again. What was there before is kept in a folder of its own.
+
 ## 0.20.0 – 2026-12-29
 
 - New: if nobody is logged in on the other PC, or its screen is locked, the window with the screen waits and starts by itself afterwards.

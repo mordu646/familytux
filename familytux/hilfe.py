@@ -90,6 +90,14 @@ DE = [
      "4. Dienste starten\n\n"
      "Gesichert sind nur die Ordner, keine Programme und kein ganzes System.\n\n"
      "Ohne FamilyTux geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
+    ("FamilyTux auf einen neuen PC mitnehmen",
+     "Der Knopf „FamilyTux sichern und umziehen …“ links in der Leiste speichert Geräte, Regeln, Einstellungen, das Protokoll und den Schlüssel zu deinen PCs in eine Datei, "
+     "verschlüsselt mit einem Passwort. Heb sie nicht nur auf diesem PC auf.\n\n"
+     "Auf dem neuen PC installierst du FamilyTux, klickst auf „Von einer Sicherung zurückholen …“ und wählst die Datei. Danach sind alle PCs wieder da, ohne neu zu koppeln.\n\n"
+     "• Benutz FamilyTux danach nur noch auf dem neuen PC\n"
+     "• Kommt ein PC dazu, speichere die Sicherung neu\n"
+     "• Wer Datei und Passwort hat, kommt auf alle deine PCs. Ist beides in falschen Händen, entkopple die PCs und kopple sie neu\n"
+     "• Die Sicherungen der anderen PCs und ihr Passwort sind nicht darin"),
     ("Bildschirmzeit",
      "Auf der Seite eines PCs gibt es den Reiter „Regeln“. Dort legst du bei Bedarf ein Konto ohne Administratorrechte an und richtest dafür ein, wie viele Minuten am Tag "
      "und zu welchen Uhrzeiten es an den PC darf. Gemeint ist immer das Konto des Kindes, deins bleibt frei. Fünf Minuten und eine Minute vor dem Ende kommt dort ein Hinweis, danach wird das Kind abgemeldet.\n\n"
@@ -264,6 +272,14 @@ EN = [
      "4. Start the services\n\n"
      "Only the folders are backed up, not programs or a whole system.\n\n"
      "It also works without FamilyTux, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
+    ("Taking FamilyTux to a new PC",
+     "The button “Back up and move FamilyTux …” in the toolbar on the left saves PCs, rules, settings, the log and the key to your PCs in one file, "
+     "encrypted with a password. Do not keep it on this PC only.\n\n"
+     "On the new PC, install FamilyTux, click “Bring back from a backup …” and choose the file. All PCs are back then, without pairing again.\n\n"
+     "• Only use FamilyTux on the new PC afterwards\n"
+     "• When a PC is added, save the backup again\n"
+     "• Whoever has the file and the password can get into all your PCs. If both are in the wrong hands, unpair the PCs and pair them again\n"
+     "• The backups of the other PCs and their password are not in it"),
     ("Screen time",
      "The page of a PC has a “Rules” tab. There you create an account without administrator rights if needed, and decide for it how many minutes per day "
      "and at what times it may use the PC. This always means the child's account, yours stays free. Five minutes and one minute before the end a notice appears there, then the child is logged out.\n\n"

@@ -37,6 +37,8 @@ Besonders wichtig sind solche Fälle:
 - FamilyTux führt auf einem PC Befehle aus, die du nicht gestartet hast
 - jemand im Netz kommt durch das Koppeln, ohne den Code zu kennen oder ohne dass die Zahl bestätigt wurde
 - der Bildschirm eines PCs lässt sich ansehen, ohne dass dort das orange Zeichen erscheint
+- ein PC lässt sich steuern, ohne dass dort der Hinweis erscheint
+- Kamera oder Mikrofon gehen an, ohne dass jemand den Anruf annimmt oder ihn selbst startet
 - das Konto eines Kindes kann über den Dienst für die Bildschirmzeit Regeln ändern, Sperren aufheben oder Administratorrechte bekommen
 - Passwörter, Schlüssel oder Cloud-Zugänge werden ungeschützt gespeichert oder übertragen
 

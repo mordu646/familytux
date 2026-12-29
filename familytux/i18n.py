@@ -1072,6 +1072,39 @@ EN = {
     "Aus „{}“ …": "From “{}” …",
     "Hier liegt noch keine Sicherung": "There is no backup here yet",
     "FamilyTux sieht dort nur in seinen eigenen Ordner.": "FamilyTux only looks into its own folder there.",
+    "Das ist keine Sicherung von FamilyTux selbst. Sicherungen eines PCs holst du auf seiner Seite unter „Sicherung“ zurück.": "This is not a backup of FamilyTux itself. You restore backups of a PC on its page under “Backup”.",
+    "Es ist alles noch so wie vorher. {}": "Everything is still as it was. {}",
+    "Wieder da: {}.": "Back again: {}.",
+    "In der Sicherung waren keine PCs.": "There were no PCs in the backup.",
+    "Es gelten die Regeln aus der Sicherung. Hast du danach noch etwas geändert, schau im Reiter „Regeln“ nach.": "The rules from the backup apply. If you changed something after it, have a look at the “Rules” tab.",
+    "Diese hast du ohne Kopplung eingetragen, sie brauchen hier noch deinen eigenen SSH-Schlüssel: {}.": "You added these without pairing, they still need your own SSH key here: {}.",
+    "Benutz FamilyTux nur noch auf diesem PC, sonst überschreiben sich beide.": "Only use FamilyTux on this PC from now on, otherwise the two overwrite each other.",
+    "Was vorher hier war, liegt in {}.": "What was here before is in {}.",
+    "FamilyTux ist umgezogen": "FamilyTux has moved",
+    "FamilyTux sichern und umziehen": "Back up and move FamilyTux",
+    "FamilyTux sichern und umziehen …": "Back up and move FamilyTux …",
+    "Geht dieser PC kaputt oder bekommst du einen neuen, holst du damit alles zurück, ohne die anderen PCs neu zu koppeln: Geräte, Regeln, Einstellungen, das Protokoll und den Schlüssel zu deinen PCs.": "If this PC breaks or you get a new one, this brings everything back without pairing the other PCs again: PCs, rules, settings, the log and the key to your PCs.",
+    "Sicherung speichern …": "Save a backup …",
+    "Sicherung zurückholen …": "Bring back a backup …",
+    "Auf einem neuen PC oder nach einer Neuinstallation": "On a new PC or after a reinstall",
+    "Leg die Datei nicht nur auf diesen PC, sondern zum Beispiel auf einen USB-Stick.": "Do not keep the file on this PC only, put it on a USB stick, for example.",
+    "Noch nie gesichert": "Never backed up",
+    "Zuletzt am {}": "Last on {}",
+    "seitdem hat sich die Geräteliste geändert": "the PC list has changed since",
+    "In der Demo gibt es nichts zu sichern.": "There is nothing to back up in the demo.",
+    "Wer diese Datei und das Passwort hat, kommt mit Administratorrechten auf alle deine PCs. Nimm ein gutes Passwort und schreib es dir auf, denn ohne es ist die Datei wertlos. Es darf dasselbe sein wie bei deinen anderen Sicherungen.": "Whoever has this file and the password gets into all your PCs with administrator rights. Choose a good password and write it down, because the file is worthless without it. It may be the same as for your other backups.",
+    "Passwort für die Sicherung": "Password for the backup",
+    "Nicht gesichert: {}": "Not backed up: {}",
+    "FamilyTux ist gesichert und geprüft.": "FamilyTux is backed up and checked.",
+    "FamilyTux sichern": "Back up FamilyTux",
+    "Mit welchem Passwort hast du FamilyTux gesichert?": "Which password did you back up FamilyTux with?",
+    "Sicherung zurückholen": "Bring back a backup",
+    "Darin sind: {}.": "It contains: {}.",
+    "Hier eingetragen sind gerade {}. Sie werden durch die aus der Sicherung ersetzt, und das Bisherige wird in einem eigenen Ordner aufgehoben.": "Currently added here: {}. They are replaced by those from the backup, and what was here is kept in a folder of its own.",
+    "FamilyTux startet danach neu.": "FamilyTux restarts afterwards.",
+    "FamilyTux von hier aus weiterführen?": "Carry on with FamilyTux from here?",
+    "Zurückholen": "Bring back",
+    "Von einer Sicherung zurückholen …": "Bring back from a backup …",
 }
 
 FARBEN = ("auto", "hell", "dunkel")
@@ -1086,6 +1119,11 @@ def _laden():
 
 
 _werte = _laden()
+
+
+def neu_laden():
+    _werte.clear()
+    _werte.update(_laden())
 
 
 def sprache():

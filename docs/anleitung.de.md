@@ -259,6 +259,36 @@ FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beis
 
 Liegt die Sicherung woanders, klick rechts oben auf **Andere Sicherung …**. Dort wählst du eine Datei auf deinem PC oder eins deiner Ziele, zum Beispiel OneDrive, und siehst alle Sicherungen darin, auch die von anderen PCs.
 
+## 9. FamilyTux auf einen neuen PC mitnehmen
+
+Geht **dein** PC kaputt, ist auch FamilyTux weg, und du müsstest jeden PC neu koppeln. Mit einer Sicherung von FamilyTux selbst sparst du dir das.
+
+**Jetzt gleich, solange alles läuft:**
+
+1. Klick in der Übersicht links in der Leiste auf **FamilyTux sichern und umziehen …**. Das ist der Knopf direkt unter den beiden für die Geräteliste
+
+   <img src="screenshots/de/move.png" width="400" alt="Das Fenster mit Sicherung speichern und Sicherung zurückholen">
+
+2. Klick auf **Sicherung speichern …** und denk dir ein Passwort mit mindestens zehn Zeichen aus. **Schreib es auf Papier.** Es darf dasselbe sein wie bei deinen anderen Sicherungen
+3. Speichere die Datei auf einem USB-Stick und heb ihn gut auf. Die Datei ist winzig
+
+Kommt später ein PC dazu, mach das noch einmal. Ob das nötig ist, steht im selben Fenster.
+
+**Auf dem neuen PC:**
+
+1. Installiere FamilyTux wie in [Schritt 1](#1-familytux-auf-deinem-pc-installieren) und öffne es
+2. Klick auf **Von einer Sicherung zurückholen …**, wähle die Datei und gib das Passwort ein
+
+   ![Die leere Startseite mit dem Knopf Von einer Sicherung zurückholen](screenshots/de/empty.png)
+
+3. FamilyTux zeigt, welche PCs darin sind. Klick auf **Zurückholen**. Es startet neu, und alle PCs sind wieder da
+
+Benutz FamilyTux danach nur noch auf dem neuen PC. Arbeiten zwei gleichzeitig, überschreiben sie sich gegenseitig die Regeln. Willst du den alten PC weggeben, lösche ihn vorher ganz, denn der Schlüssel zu deinen PCs liegt noch darauf.
+
+Mit dabei sind Geräte, Regeln, Einstellungen, das Protokoll und der Zugang zu OneDrive oder Google Drive. Nicht dabei sind die Sicherungen der anderen PCs und das **Passwort für Sicherungen**, das gibst du auf dem neuen PC noch einmal ein.
+
+> **Wer die Datei und das Passwort hat, kommt auf alle deine PCs.** Sind beide in falsche Hände geraten, entkopple die PCs und kopple sie neu.
+
 ## Wenn etwas nicht klappt
 
 | Was du siehst | Was hilft |
@@ -273,17 +303,18 @@ Liegt die Sicherung woanders, klick rechts oben auf **Andere Sicherung …**. Do
 | Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Regeln** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
 | Bei **Persönliche Ordner** steht kein Konto oder „nicht geladen“ | Ist der andere PC an? Ist er ohne Kopplung eingetragen, fehlt FamilyTux das Recht zum Lesen. Wie du es gibst, steht in der Hilfe (F1) unter „Rechte auf den PCs“. |
 | Einfügen am anderen PC bringt etwas Altes | Die Zwischenablage geht nur auf Knopfdruck hinüber. Klick im Fenster mit dem Bildschirm auf das Klemmbrett und dann auf **Meine Zwischenablage hinüberschicken**. |
+| Nach dem Umzug ist ein PC nicht erreichbar | Beide müssen im selben Netz sein. PCs, die du ohne Koppeln eingetragen hast, brauchen auf dem neuen PC noch deinen eigenen SSH-Schlüssel. |
 | Eine Nachricht vom anderen PC kommt nicht an | Ist FamilyTux auf deinem PC offen und der andere PC an? Dann dauert es höchstens eine Minute. Bei PCs, die ohne Kopplung eingetragen sind, geht es nicht. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.20.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.21.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, eigene Namen auf dem Anrufknopf |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen neuen PC |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

@@ -58,6 +58,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
 - **Backups:** documents, pictures and other folders of every account, picked with a tick and stored encrypted in a local folder, OneDrive or Google Drive. If you like, only what is missing comes back
+- **Moving to a new PC:** FamilyTux backs up itself with one click, including PCs, rules and key. The new PC carries on without pairing again. [How it works](docs/guide.md#9-taking-familytux-to-a-new-pc)
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now. So far, only Fedora Workstation 45 with GNOME has been tried on real devices, see [Limits by target system](docs/guide.md#limits-by-target-system).
 
@@ -144,6 +145,7 @@ The archives are encrypted with AES-256. **Without the password nobody can open 
 - With a website list, the web connections of the child's account go through the Hearthguard service on that same PC. It only reads the name of the site, decrypts nothing, and reports only what was blocked. Keywords are only compared with that name.
 - For children under 18, the service also reports whether a VPN is on, whether the child uses Tor and whether the PIN was wrong several times. This only goes to your PC and can be turned off in the **Rules** tab.
 - Messages from the other PC wait there in the sender's account until your FamilyTux fetches them over SSH. Files only come when you click **Accept**.
+- The backup of FamilyTux itself also contains the key to your PCs. That is why it only exists encrypted with a password (AES-256 through `gpg`). Whoever has the file and the password gets into all PCs with administrator rights.
 - The log is only on your PC in `~/.local/state/familytux/protokoll.db`, not readable for other accounts. Entries are dropped after a year, and you can clear it at any time.
 - Every command that runs on the PCs is in [`skripte.py`](familytux/skripte.py).
 
@@ -188,7 +190,7 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) by mordu | The foundation of the app, as of 0.7.0: the overview with readings and history, the SSH connection, services, the package list, updates with apt, notifications, and the core of the backups (encrypting, checking, cloud, restoring). About a quarter of the app's lines of code come from there unchanged |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi) | The screen time service, version 0.9.0: it counts the time, enforces the daily limit and allowed times, locks, and brings the emergency off. It is in [`hearthguard/`](hearthguard/), without Hearthguard's main application |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code, but the spark for this project |
-| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, the clipboard, messages, the help button and the log, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
+| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, the clipboard, messages, the help button and the log, moving to a new PC, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
 
 What exactly was changed in the service is listed in [`HERKUNFT.md`](hearthguard/HERKUNFT.md) (in German).
 

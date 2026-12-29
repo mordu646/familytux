@@ -319,6 +319,21 @@ def _gpg(lauf, passwort, *argumente, **k):
         os.close(lesen)
 
 
+def verschluesseln(lauf, passwort, aus, fehler):
+    """gpg, das seine Eingabe verschlüsselt nach aus schreibt"""
+    return _gpg(lauf, passwort, "--symmetric", "--cipher-algo", "AES256", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712",
+                "--compress-algo", "none", stdin=subprocess.PIPE, stdout=aus, stderr=fehler)
+
+
+def entschluesseln(lauf, passwort, roh, fehler):
+    return _gpg(lauf, passwort, "--decrypt", stdin=roh, stdout=subprocess.PIPE, stderr=fehler)
+
+
+def falsches_passwort(text):
+    """text: was gpg gemeldet hat, klein geschrieben"""
+    return "bad session key" in text or "decryption failed: bad" in text or "no secret key" in text
+
+
 def _pumpen(quelle, senke, lauf, zeigen):
     n, zuletzt = 0, 0
     while True:
@@ -347,7 +362,7 @@ def lesen(datei, passwort, lauf):
     lauf.melden(tr("Prüfe das Archiv …"), None)
     aus, gesamt = Inhalt(), Path(datei).stat().st_size
     with tempfile.TemporaryFile() as fehler, open(datei, "rb") as roh:
-        p = _gpg(lauf, passwort, "--decrypt", stdin=roh, stdout=subprocess.PIPE, stderr=fehler)
+        p = entschluesseln(lauf, passwort, roh, fehler)
         kaputt = None
         with p:
             try:
@@ -379,7 +394,7 @@ def lesen(datei, passwort, lauf):
         lauf.pruefen()
         fehler.seek(0)
         text = fehler.read().decode(errors="replace").lower()
-    if "bad session key" in text or "decryption failed: bad" in text or "no secret key" in text:
+    if falsches_passwort(text):
         raise Fehler(tr("Das Passwort passt nicht zu diesem Archiv."), "passwort")
     if kaputt or p.returncode:
         raise Fehler(tr("Das Archiv ist beschädigt oder unvollständig."))
@@ -458,8 +473,7 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis="", ohne=()):
         datei = Path(ort) / "archiv"
         lauf.schritt = tr("Schritt {} von 3").format(1)
         with open(datei, "wb") as aus, tempfile.TemporaryFile() as f_ssh, tempfile.TemporaryFile() as f_gpg:
-            g = _gpg(lauf, passwort, "--symmetric", "--cipher-algo", "AES256", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712",
-                     "--compress-algo", "none", stdin=subprocess.PIPE, stdout=aus, stderr=f_gpg)
+            g = verschluesseln(lauf, passwort, aus, f_gpg)
             s = lauf.starten(ssh.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=f_ssh)
             pumpfehler = None
             try:

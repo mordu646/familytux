@@ -58,6 +58,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Dokumente, Bilder und andere Ordner jedes Kontos, ausgewählt per Haken und verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive. Zurück kommt auf Wunsch nur, was fehlt
+- **Umziehen auf einen neuen PC:** FamilyTux sichert sich mit einem Klick selbst, samt PCs, Regeln und Schlüssel. Auf dem neuen PC geht es weiter, ohne neu zu koppeln. [So geht es](docs/anleitung.de.md#9-familytux-auf-einen-neuen-pc-mitnehmen)
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt. Auf echten Geräten erprobt ist bisher nur Fedora Workstation 45 mit GNOME, mehr dazu unter [Grenzen je nach Zielsystem](docs/anleitung.de.md#grenzen-je-nach-zielsystem).
 
@@ -144,6 +145,7 @@ Die Archive sind mit AES-256 verschlüsselt. **Ohne das Passwort kommt niemand m
 - Mit einer Liste für Webseiten laufen die Verbindungen des Kinderkontos über den Dienst von Hearthguard auf demselben PC. Er liest nur den Namen der Seite, entschlüsselt nichts und meldet nur, was gesperrt war. Schlagwörter vergleicht er nur mit diesem Namen.
 - Bei Kindern unter 18 meldet der Dienst außerdem, ob ein VPN an ist, ob das Kind Tor benutzt und ob die PIN mehrmals falsch war. Das geht nur an deinen PC und lässt sich im Reiter **Regeln** abschalten.
 - Nachrichten vom anderen PC warten dort im Konto des Absenders, bis dein FamilyTux sie über SSH abholt. Dateien kommen erst, wenn du auf **Annehmen** klickst.
+- Die Sicherung von FamilyTux selbst enthält auch den Schlüssel zu deinen PCs. Darum gibt es sie nur mit Passwort verschlüsselt (AES-256 über `gpg`). Wer Datei und Passwort hat, kommt mit Administratorrechten auf alle PCs.
 - Das Protokoll liegt nur auf deinem PC in `~/.local/state/familytux/protokoll.db`, für andere Konten nicht lesbar. Nach einem Jahr fallen Einträge weg, leeren kannst du es jederzeit.
 - Alle Befehle, die auf den PCs laufen, stehen in [`skripte.py`](familytux/skripte.py).
 
@@ -188,7 +190,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) von mordu | Die Grundlage der App, Stand 0.7.0: Übersicht mit Messwerten und Verlauf, Verbindung über SSH, Dienste, Paketliste, Updates mit apt, Benachrichtigungen und der Kern der Sicherungen (Verschlüsseln, Prüfen, Cloud, Wiederherstellen). Rund ein Viertel der Programmzeilen der App stammt unverändert von dort |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi) | Der Dienst für die Bildschirmzeit, Version 0.9.0: Er zählt die Zeit, setzt Tageslimit und Uhrzeiten durch, sperrt und bringt den Not-Aus mit. Er liegt in [`hearthguard/`](hearthguard/), die Hauptanwendung von Hearthguard ist nicht dabei |
 | [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Kein Code, sondern der Anstoß zu diesem Projekt |
-| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Zwischenablage, Nachrichten, Hilfe-Knopf und Protokoll, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln, die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
+| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Zwischenablage, Nachrichten, Hilfe-Knopf und Protokoll, der Umzug auf einen neuen PC, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln, die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
 
 Was am Dienst genau geändert ist, steht in [`HERKUNFT.md`](hearthguard/HERKUNFT.md).
 
