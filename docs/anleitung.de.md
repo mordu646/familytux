@@ -22,17 +22,24 @@ Das machst du nur auf **deinem** PC. Den anderen versorgt FamilyTux selbst, auch
 
 Wenn nach dem Passwort gefragt wird, siehst du beim Tippen nichts, auch keine Punkte. Das ist normal.
 
-Gib diese beiden Zeilen nacheinander ein. Die erste trägt den Ort ein, von dem FamilyTux kommt. Fedora weist dabei darauf hin, dass es kein Paket von Fedora selbst ist, und fragt, ob du das willst. Antworte mit **j** oder **y**, je nachdem, was dort steht:
+Gib diese beiden Zeilen nacheinander ein. Die erste trägt den Ort ein, von dem FamilyTux kommt:
 
 ```bash
 sudo dnf copr enable mordu/familytux
 ```
+
+Fedora stellt dabei bis zu zwei Fragen, zum Teil auf Englisch:
+
+- **Is this ok** oder **Ist dies in Ordnung?** Fedora weist darauf hin, dass das Paket nicht von Fedora selbst kommt. Tipp **j** (oder **y**, wenn dort `y` steht) und drück die Eingabetaste
+- **Enter your choice [1-4, default 4]:** Es geht darum, ob Pakete von dort andere ersetzen dürfen. Drück einfach die Eingabetaste
 
 Die zweite installiert es:
 
 ```bash
 sudo dnf install familytux
 ```
+
+Hier fragt Fedora, ob es installieren und beim ersten Mal auch den Schlüssel (**OpenPGP**) übernehmen soll, mit dem es die Pakete prüft. Antworte beide Male mit **j**.
 
 Das war es. Neue Versionen kommen ab jetzt zusammen mit den normalen Updates deines PCs. Hattest du FamilyTux vorher aus einer Datei installiert, reicht die erste Zeile.
 

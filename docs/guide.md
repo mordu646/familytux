@@ -22,17 +22,24 @@ Open the app **Terminal**. You type commands there and send them with the Enter 
 
 When it asks for the password, you see nothing while typing, not even dots. That is normal.
 
-Enter these two lines one after the other. The first adds the place FamilyTux comes from. Fedora points out that it is not a package from Fedora itself and asks whether you want that. Answer with **y**:
+Enter these two lines one after the other. The first adds the place FamilyTux comes from:
 
 ```bash
 sudo dnf copr enable mordu/familytux
 ```
+
+Fedora asks up to two questions:
+
+- **Is this ok?** Fedora points out that the package does not come from Fedora itself. Type **y** and press Enter
+- **Enter your choice [1-4, default 4]:** this is about whether packages from there may replace others. Just press Enter
 
 The second installs it:
 
 ```bash
 sudo dnf install familytux
 ```
+
+Here Fedora asks whether to install it and, the first time, whether to accept the key (**OpenPGP**) it checks the packages with. Answer **y** both times.
 
 That is it. From now on, new versions arrive with your PC's normal updates. If you had installed FamilyTux from a file before, the first line is enough.
 
