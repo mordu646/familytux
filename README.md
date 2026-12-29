@@ -148,7 +148,7 @@ The archives are encrypted with AES-256. **Without the password nobody can open 
 
 - FamilyTux runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal. For paired PCs it creates its own key, `~/.ssh/familytux`.
 - Pairing creates an administrator account named `familytux` on the other PC. It has no password, so it only works with your key. Whoever has that key controls the PC, so encrypt your device and lock your screen.
-- **Protect the key …** in the toolbar on the left gives the key a passphrase. On the disk it is then only stored encrypted. While FamilyTux is running, an `ssh-agent` of its own keeps it ready in memory and ends together with it. Without a passphrase, a copy of the file is enough to get into all paired PCs.
+- **Protect the key …** in the toolbar on the left gives the key a passphrase. On the disk it is then only stored encrypted. While FamilyTux is running, an `ssh-agent` of its own keeps it ready in memory and ends together with it. Without a passphrase, a copy of the file is enough to get into all paired PCs. Six characters are the minimum, three or four random words are recommended: a short one is quickly found by trying if somebody has the file.
 - The switch **SSH with a key only** creates `/etc/ssh/sshd_config.d/00-familytux.conf` on the other PC. Before and after, FamilyTux checks that it can still get in itself, otherwise it takes the change back. Turning it off or unpairing removes the file again.
 - Your password for other PCs stays in memory until you close the app. Cloud access is stored in `~/.config/familytux/rclone.conf`.
 - Pairing turns on SSH on the other PC and opens it in the firewall. Unpairing turns it off again if it was off before.
