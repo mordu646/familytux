@@ -184,7 +184,7 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 
 **The other PC cannot be unpaired any more.** The commands to clean up by hand are in the [guide](docs/guide.md#getting-rid-of-it).
 
-**Rendering glitches.** Start the app with `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan warnings in the terminal are harmless.
+**Rendering glitches.** Start the app with `GSK_RENDERER=cairo familytux`. Vulkan warnings in the terminal are harmless.
 
 **Something else?** Please open an [issue](https://github.com/mordu646/familytux/issues), ideally with the terminal output. Remove addresses and names first.
 

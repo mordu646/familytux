@@ -43,7 +43,7 @@ body:
     id: demo
     attributes:
       label: "Does it also happen in the demo? / Passiert es auch in der Demo?"
-      description: "Terminal: ~/.local/bin/familytux --demo"
+      description: "Terminal: familytux --demo"
       options:
         - "Not tried / Nicht probiert"
         - "Yes / Ja"

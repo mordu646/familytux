@@ -184,7 +184,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 
 **Der andere PC lässt sich nicht mehr entkoppeln.** Die Befehle zum Aufräumen von Hand stehen in der [Anleitung](docs/anleitung.de.md#wieder-loswerden).
 
-**Grafikfehler.** Starte die App mit `GSK_RENDERER=cairo ~/.local/bin/familytux`. Vulkan-Warnungen im Terminal sind harmlos.
+**Grafikfehler.** Starte die App mit `GSK_RENDERER=cairo familytux`. Vulkan-Warnungen im Terminal sind harmlos.
 
 **Etwas anderes?** Melde es gern als [Issue](https://github.com/mordu646/familytux/issues), am besten mit der Ausgabe aus dem Terminal. Entferne vorher Adressen und Namen.
 
