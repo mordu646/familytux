@@ -77,8 +77,8 @@ class Post(unittest.TestCase):
         """Wer seine eigene Nachricht fälscht, darf damit nicht mehr herausgeben als sein eigenes Konto."""
         o = Path(post.ordner(), "7")
         o.mkdir(parents=True)
-        (o / "brief.json").write_text(json.dumps({"art": "datei", "name": "../../../../../../etc/hostname"}))
-        (o / "hostname").symlink_to("/etc/hostname")
+        (o / "brief.json").write_text(json.dumps({"art": "datei", "name": "../../../../../../etc/passwd"}))
+        (o / "passwd").symlink_to("/etc/passwd")
         b = self.weg().briefe()
         with self.assertRaises(Fehler):
             self.weg().holen(b[0]["pfad"], str(self.heim), None, lambda *_: None)
