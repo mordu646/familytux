@@ -3,10 +3,10 @@ from gi.repository import Adw
 
 from .i18n import tr
 from .nebenbei import im_hintergrund
-from .sicherung import MINDESTLAENGE
 from .sicherungsseite import _dialog, _warnen, passwort_laden, passwort_merken, passwort_vergessen
 
 ZWECK = "schluessel"
+MINDESTENS = 6      # ssh-keygen selbst verlangt fünf
 
 
 def _merken(fenster, wort, an):
@@ -76,8 +76,8 @@ def schuetzen(fenster):
         w = neu.get_text()
         if schon and not alt.get_text():
             _warnen(d, tr("Bitte zuerst die bisherige Passphrase eingeben."))
-        elif len(w) < MINDESTLAENGE:
-            _warnen(d, tr("Bitte mindestens {} Zeichen verwenden.").format(MINDESTLAENGE))
+        elif len(w) < MINDESTENS:
+            _warnen(d, tr("Bitte mindestens {} Zeichen verwenden.").format(MINDESTENS))
         elif w != noch.get_text():
             _warnen(d, tr("Die beiden Eingaben sind verschieden."))
         elif frei():

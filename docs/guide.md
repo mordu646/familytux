@@ -306,7 +306,7 @@ A passphrase is an extra password. If somebody copies the file, it is of no use 
 
    <img src="screenshots/key.png" width="400" alt="The window Protect the key with passphrase, repeat and the switch for the keyring">
 
-2. Make one up with at least ten characters, for example four words in a row. **Write it down on paper.**
+2. Make one up with at least six characters. The longer, the safer, for example four words in a row. **Write it down on paper.**
 3. Leave **Remember in the keyring** on, then FamilyTux does not ask every time it starts. The keyring is where your Fedora keeps passwords, and it opens when you log in
 
 The same button lets you change it later or take it away again. If you have a backup of FamilyTux from [step 9](#9-taking-familytux-to-a-new-pc), save it again afterwards.
@@ -349,7 +349,7 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.22.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.22.1:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|

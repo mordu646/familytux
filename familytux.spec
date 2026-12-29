@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.22.0
+Version:        0.22.1
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -115,6 +115,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.22.1-1
+- The passphrase for the key needs six characters instead of ten
+
 * Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.22.0-1
 - Protect the key to the paired PCs with a passphrase
 - A switch per PC: SSH with a key only

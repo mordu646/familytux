@@ -306,7 +306,7 @@ Eine Passphrase ist ein zusätzliches Passwort. Kopiert jemand die Datei, kann e
 
    <img src="screenshots/de/key.png" width="400" alt="Das Fenster Schlüssel schützen mit Passphrase, Wiederholen und dem Schalter für den Schlüsselbund">
 
-2. Denk dir eine mit mindestens zehn Zeichen aus, zum Beispiel vier Wörter hintereinander. **Schreib sie auf Papier.**
+2. Denk dir eine mit mindestens sechs Zeichen aus. Je länger, desto sicherer, zum Beispiel vier Wörter hintereinander. **Schreib sie auf Papier.**
 3. Lass **Im Schlüsselbund merken** an, dann fragt FamilyTux nicht bei jedem Start. Der Schlüsselbund ist der Ort, an dem dein Fedora Passwörter aufhebt, und geht auf, wenn du dich anmeldest
 
 Mit demselben Knopf änderst du sie später oder nimmst sie wieder weg. Hast du eine Sicherung von FamilyTux aus [Schritt 9](#9-familytux-auf-einen-neuen-pc-mitnehmen), speichere sie danach neu.
@@ -349,7 +349,7 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.22.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.22.1:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|

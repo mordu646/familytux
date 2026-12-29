@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.22.1" date="2026-12-29">
+      <description>
+        <p>The passphrase for the key needs six characters instead of ten.</p>
+        <p xml:lang="de">Die Passphrase für den Schlüssel braucht sechs statt zehn Zeichen.</p>
+      </description>
+    </release>
     <release version="0.22.0" date="2026-12-29">
       <description>
         <p>Protect the key to your PCs with a passphrase, and turn off logging in over the network with a password on each PC.</p>
