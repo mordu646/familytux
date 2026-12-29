@@ -12,10 +12,12 @@
   </developer>
 
   <description>
-    <p>FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place. It works over plain SSH, without agents on the PCs.</p>
-    <p xml:lang="de">FamilyTux pflegt mehrere PCs mit Fedora, Debian oder Ubuntu von einem Platz aus. Es arbeitet über normales SSH, ohne Agenten auf den PCs.</p>
+    <p>FamilyTux looks after several Fedora, Debian and Ubuntu PCs from one place. It works over plain SSH. Only screen time for children puts a small service on their PC.</p>
+    <p xml:lang="de">FamilyTux pflegt mehrere PCs mit Fedora, Debian oder Ubuntu von einem Platz aus. Es arbeitet über normales SSH. Nur die Bildschirmzeit für Kinder bringt einen kleinen Dienst auf deren PC.</p>
     <p>See the health of every PC at a glance, install updates and software with a preview, clean up, restart and back up folders, on one PC or on many at once.</p>
     <p xml:lang="de">Du siehst den Zustand aller PCs auf einen Blick, installierst Updates und Software mit Vorschau, räumst auf, startest neu und sicherst Ordner, einzeln oder auf vielen PCs zugleich.</p>
+    <p>For children you set a daily limit, allowed times, and which websites and programs are blocked. You can also view the screen of another PC, help there with mouse and keyboard, send files and make video calls.</p>
+    <p xml:lang="de">Für Kinder legst du Tageslimit, erlaubte Uhrzeiten und gesperrte Webseiten und Programme fest. Außerdem kannst du auf den Bildschirm eines anderen PCs schauen, dort mit Maus und Tastatur helfen, Dateien schicken und Videoanrufe machen.</p>
     <p>This is a prototype. Whoever has your SSH key and password controls the PCs.</p>
     <p xml:lang="de">Dies ist ein Prototyp. Wer deinen SSH-Schlüssel und dein Passwort hat, hat die PCs in der Hand.</p>
   </description>

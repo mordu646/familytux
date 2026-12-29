@@ -111,7 +111,7 @@ On these PCs, FamilyTux asks for that user's password once for updates, software
 
 On the page of a PC, open the **Rules** tab, click **Set up screen time …** and choose the child's account, not yours, or create a new one. FamilyTux then asks which programs and games the child should get from another account. Sign-ins only come along if you turn that on. Only this puts a service on the PC: the Hearthguard agent, slightly extended and built from [`hearthguard/`](hearthguard/HERKUNFT.md). It counts and locks even when your device is off. It never locks administrators, and it refuses to set itself up without a second account that has administrator rights. The emergency off also works on the PC itself.
 
-After logging in, the child sees the time left (on Fedora) and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Rules** tab. Have a look: `python3 -m familytux --demo --kind`.
+After logging in, the child sees the time left (on Fedora) and can ask for 15 more minutes with a button. You answer yes or no, right from the notification. When you are away, a parent can add 15 minutes there with a PIN, even if your device is off. You choose it beforehand in the **Rules** tab. Have a look: `familytux --demo --kind`.
 
 <img src="docs/screenshots/child.png" width="300" alt="The window on the child's PC with the time left">
 

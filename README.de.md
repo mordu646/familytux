@@ -111,7 +111,7 @@ Auf diesen PCs fragt FamilyTux für Updates, Software und Neustart einmal nach d
 
 Auf der Seite eines PCs im Reiter **Regeln** auf **Bildschirmzeit einrichten …** klicken und das Konto des Kindes wählen, nicht deins, oder ein neues anlegen. Danach fragt FamilyTux, welche Programme und Spiele das Kind von einem anderen Konto bekommen soll. Anmeldungen kommen nur mit, wenn du das einschaltest. Nur dafür kommt ein Dienst auf den PC: der Agent von Hearthguard, leicht erweitert und aus [`hearthguard/`](hearthguard/HERKUNFT.md) gebaut. Er zählt und sperrt auch, wenn dein Gerät aus ist. Administratoren sperrt er nie, und ohne ein zweites Konto mit Administratorrechten richtet er sich nicht ein. Der Not-Aus geht auch am PC selbst.
 
-Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Regeln** fest. Anschauen: `python3 -m familytux --demo --kind`.
+Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knopf um 15 Minuten mehr bitten. Du antwortest mit Ja oder Nein, direkt aus der Benachrichtigung. Bist du unterwegs, kann ein Elternteil dort per PIN um 15 Minuten verlängern, auch wenn dein Gerät aus ist. Die PIN legst du vorher im Reiter **Regeln** fest. Anschauen: `familytux --demo --kind`.
 
 <img src="docs/screenshots/de/child.png" width="300" alt="Das Fenster auf dem PC des Kindes mit der Restzeit">
 
