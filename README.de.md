@@ -190,7 +190,11 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 
 ## Geplant
 
-- Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
+Das ist noch nicht gebaut, steht aber auf der Liste:
+
+- **Von unterwegs:** Zugriff über WireGuard, eine verschlüsselte Verbindung nach Hause. Schlüssel und Adressen richtet FamilyTux ein
+- **SSH nur noch mit Schlüssel:** ein Schalter, der auf betreuten PCs die Anmeldung über das Netz per Passwort abstellt. Bisher lässt FamilyTux diese Einstellung, wie sie ist
+- **Passphrase für den Schlüssel:** ein zusätzliches Passwort für `~/.ssh/familytux`. Wer nur die Datei kopiert, kann dann nichts damit anfangen. Bisher liegt der Schlüssel ohne Passphrase auf deinem PC
 
 ## Was stammt von wem?
 

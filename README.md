@@ -190,7 +190,11 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 
 ## Planned
 
-- Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
+None of this is built yet, but it is on the list:
+
+- **On the go:** access through WireGuard, an encrypted connection to your home. FamilyTux sets up keys and addresses
+- **SSH with a key only:** a switch that turns off logging in over the network with a password on the PCs you look after. So far, FamilyTux leaves this setting as it is
+- **A passphrase for the key:** an extra password for `~/.ssh/familytux`, so that copying the file alone is of no use to anybody. So far, the key is on your PC without a passphrase
 
 ## What comes from where?
 
