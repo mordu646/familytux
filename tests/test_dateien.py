@@ -1,9 +1,11 @@
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from familytux import datei_helfer, dateien, skripte
@@ -65,6 +67,47 @@ class Uebertragen(unittest.TestCase):
             with self.assertRaises(Fehler, msg=pfad):
                 self.u.holen(pfad, str(self.hier), None, lambda *_: None)
         self.assertEqual(list(self.hier.iterdir()), [])
+
+    def test_ordner_hin_und_her(self):
+        o = self.hier / "Spiel"
+        (o / "sub" / "leer").mkdir(parents=True)
+        (o / "a.bin").write_bytes(os.urandom(600_000))
+        (o / "sub" / ".ü.txt").write_text("x")
+        (o / "null").touch()
+        (o / "raus").symlink_to("/etc/passwd")
+        stand = []
+        self.assertEqual(self.u.ordner_schicken(str(o), None, lambda *x: stand.append(x)), ("Spiel", 1))
+        self.assertEqual(self.u.ordner_schicken(str(o), None, lambda *_: None), ("Spiel (1)", 1))
+        self.assertEqual(stand[-1], (600_001, 600_001))
+        self.assertEqual(self.u.ordner_holen("Downloads/Spiel", str(self.hier), None, lambda *_: None), ("Spiel (1)", 0))
+        neu = self.hier / "Spiel (1)"
+        self.assertEqual({str(p.relative_to(neu)) for p in neu.rglob("*")}, {"a.bin", "null", "sub", "sub/leer", "sub/.ü.txt"})
+        self.assertEqual((neu / "a.bin").read_bytes(), (o / "a.bin").read_bytes())
+        for pfad in ("", "..", "/etc"):
+            with self.assertRaises(Fehler):
+                self.u.ordner_holen(pfad, str(self.hier), None, lambda *_: None)
+
+    def test_ordner_bleibt_im_ordner(self):
+        def eintrag(pfad, groesse=1, art="datei"):
+            return json.dumps({art: pfad.encode().hex(), "groesse": groesse}).encode() + b"\n" + b"x" * min(groesse, 9)
+        ende = b'{"ende": 1}\n'
+        for roh in (eintrag("../boese") + ende, eintrag("/tmp/boese") + ende, eintrag("a/../../b") + ende, eintrag("..", 0, "ordner") + ende, eintrag("a"), eintrag("a", 1 << 40) + ende,
+                    eintrag("a") + eintrag("a") + ende, b"Unsinn\n"):
+            try:
+                e = datei_helfer.ordner_ablegen(str(self.hier), "Neu", 5, io.BufferedReader(io.BytesIO(roh)))
+            except FileExistsError:
+                e = None
+            self.assertIsNone(e, roh[:60])
+        self.assertEqual(list(self.hier.iterdir()), [])
+        self.assertEqual(datei_helfer.ordner_ablegen(str(self.hier), "Neu", 5, io.BufferedReader(io.BytesIO(eintrag("a/b") + ende))), ("Neu", 0))
+
+    def test_kopierte_dateien(self):
+        (self.dort / "Bilder" / "Zoo ü.jpg").touch()
+        with unittest.mock.patch.object(datei_helfer, "heim", lambda: str(self.dort)):
+            f = datei_helfer.kopierte_dateien
+            self.assertEqual(f(f"file://{self.dort}/Bilder/Zoo%20%C3%BC.jpg\r\nfile://{self.dort}/Bilder\r\nfile:///etc/passwd\r\nfile://{self.dort}\r\n".encode()),
+                             [["Bilder/Zoo ü.jpg", False], ["Bilder", True]])
+            self.assertIsNone(f(b"https://example.org/\r\n"))
 
     def test_ohne_ja_keine_liste(self):
         with self.assertRaises(Fehler):         # Hier gibt es niemanden, der antworten könnte.

@@ -54,7 +54,7 @@ An RPM for COPR is prepared (`familytux.spec`), but not published yet.
 - **"I need help":** a button on the other PC lets you know, even without words and always without a picture of the screen
 - **Log:** who asked for help, a file or more time and when, what was sent and what stood out, for all PCs or one, also as a table. Only the entries are kept, not the files
 - **View the screen:** at the press of a button, with mouse and keyboard if you like, over SSH and without an extra service. The other PC always shows it. Whether control can be refused there follows an age tier you choose
-- **Files:** drag them into the window with the screen and they land in the Downloads there, or fetch one from there. It works from there, too: "Dad, can you print this?" or "Can you send me the photos?"
+- **Files and folders:** drag them into the window with the screen and they land in the Downloads there, or fetch some from there. The clipboard goes back and forth at the press of a button, too. It works from there, too: "Dad, can you print this?" or "Can you send me the photos?"
 - **Names that fit:** you choose who uses the PC and what you are called there, and its button says "Call Dad" or "Call Grandson"
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
 - **Backups:** documents, pictures and other folders of every account, picked with a tick and stored encrypted in a local folder, OneDrive or Google Drive. If you like, only what is missing comes back
@@ -110,11 +110,11 @@ After logging in, the child sees the time left (on Fedora) and can ask for 15 mo
 
 ![The screen of the child's PC in the demo](docs/screenshots/view.png)
 
-On the page of a PC, click the eye on the left. You see the screen as long as the window is open. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
+On the page of a PC, click the eye on the left. You see the screen as long as the window is open. FamilyTux uses GNOME's screen sharing for this: the orange sign lights up at the top right of the other PC, and a click on it stops the viewing. If nobody is logged in, the window waits and starts by itself as soon as somebody logs in there. What runs there is in [`blick_helfer.py`](familytux/blick_helfer.py). The other PC needs GNOME, Fedora Workstation comes with everything required.
 
 **Control** at the top of the window takes over mouse and keyboard. At setup you choose who uses the other PC, and that decides whether it can be refused there: under 12 cannot refuse, 12 to 17 can say no twice a day and the third time it goes ahead, from 18 a no is a no. The other PC shows in plain words which rule applies, and you can change the tier later in the **Rules** tab or with the button in this window. Note: GNOME's orange sign always lets the other side end it, but you can simply start again.
 
-**Files:** drag a file into this window, or click the button for it. It lands in the Downloads of whoever is logged in there and belongs to them. The button next to it gets a file from there, from that account's home folder. The other PC shows a notice each time, and adults have to agree before you see their files. What runs there is in [`datei_helfer.py`](familytux/datei_helfer.py).
+**Files and clipboard:** drag files or whole folders into this window, or click the button for it. They land in the Downloads of whoever is logged in there and belong to them. The button next to it gets some from there, from that account's home folder. The third button sends over what you copied, or gets what was copied there: text, links, pictures or files. The other PC shows a notice each time, and adults have to agree before you see their files or get their clipboard. FamilyTux does not copy what a password manager marks as secret. What runs there is in [`datei_helfer.py`](familytux/datei_helfer.py).
 
 ![Messages from the other PC: help, a file and a request](docs/screenshots/mail.png)
 
@@ -180,7 +180,6 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 ## Planned
 
 - Access from anywhere through WireGuard, with keys and addresses set up by FamilyTux
-- Mouse, keyboard and files across PCs through [Tuxync](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics)
 
 ## What comes from where?
 
@@ -188,8 +187,8 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 |---|---|
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) by mordu | The foundation of the app, as of 0.7.0: the overview with readings and history, the SSH connection, services, the package list, updates with apt, notifications, and the core of the backups (encrypting, checking, cloud, restoring). About a quarter of the app's lines of code come from there unchanged |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) by [Woitzi](https://github.com/Woitzi) | The screen time service, version 0.9.0: it counts the time, enforces the daily limit and allowed times, locks, and brings the emergency off. It is in [`hearthguard/`](hearthguard/), without Hearthguard's main application |
-| [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code so far, but the spark for this project. Mouse and keyboard across several PCs are listed under [Planned](#planned) |
-| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, messages, the help button and the log, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
+| [**Tuxync**](https://github.com/pacmanics/tuxync) by [pacmanics](https://github.com/pacmanics) | No code, but the spark for this project |
+| **New in FamilyTux** | Pairing and inviting, the program on the other PC, dnf and Flatpak, the store, several PCs at once, viewing and control, video calls, files, the clipboard, messages, the help button and the log, age tiers and names, the interface for screen time, and picking personal folders. In the Hearthguard service: asking for more time, the PIN, ringing, the blocking of websites and programs, and noticing a VPN or Tor |
 
 What exactly was changed in the service is listed in [`HERKUNFT.md`](hearthguard/HERKUNFT.md) (in German).
 

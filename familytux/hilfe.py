@@ -120,7 +120,7 @@ DE = [
      "• Es muss jemand angemeldet sein, und der PC braucht GNOME\n"
      "• Hat er mehrere Bildschirme, wechselst du mit dem Knopf oben rechts\n"
      "• Vollbild mit F11, zurück und schließen mit Esc\n\n"
-     "Dateien: Zieh sie in dieses Fenster, oder klick auf den Knopf mit dem Pfeil. Sie landen dort in den Downloads des angemeldeten Kontos. Der Knopf daneben holt eine Datei von dort. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden gefragt, bevor du ihre Dateien siehst.\n\n"
+     "Dateien: Zieh sie in dieses Fenster, oder klick auf den Knopf mit dem Pfeil. Sie landen dort in den Downloads des angemeldeten Kontos, auch ganze Ordner. Der Knopf daneben holt etwas von dort. Der Knopf mit dem Klemmbrett schickt deine Zwischenablage hinüber oder holt die von dort. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden gefragt, bevor du ihre Dateien siehst.\n\n"
      "Die Bilder kommen über die SSH-Verbindung, gespeichert wird nichts."),
     ("Videoanruf",
      "Der Hörer links auf der Seite eines PCs ruft dort an, im Fenster mit dem Bildschirm gibt es ihn auch. Am anderen PC füllt der Anruf den ganzen Bildschirm. "
@@ -294,7 +294,7 @@ EN = [
      "• Somebody has to be logged in, and the PC needs GNOME\n"
      "• If it has several screens, switch with the button at the top right\n"
      "• Full screen with F11, back and close with Esc\n\n"
-     "Files: drag them into this window, or click the button with the arrow. They land in the Downloads of the account logged in there. The button next to it gets a file from there. The other PC shows a notice each time, and adults are asked before you see their files.\n\n"
+     "Files: drag them into this window, or click the button with the arrow. They land in the Downloads of the account logged in there, whole folders, too. The button next to it gets something from there. The button with the clipboard sends yours over or gets the one from there. The other PC shows a notice each time, and adults are asked before you see their files.\n\n"
      "The pictures come over the SSH connection, nothing is stored."),
     ("Video call",
      "The receiver on the left of a PC's page calls that PC, and it is also in the window with the screen. On the other PC, the call fills the whole screen. "

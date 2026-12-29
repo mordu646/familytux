@@ -178,7 +178,7 @@ If your FamilyTux is closed, the message waits until you open it. **The button i
 
 Click the PC in the overview. On the left there are three buttons for this:
 
-- **Eye:** you see the screen of the other PC. If you click **Control** at the top of the window, you also move the mouse and type there. The other PC then always says that it is being controlled. **View only** gives mouse and keyboard back.
+- **Eye:** you see the screen of the other PC. If nobody is logged in there, just leave the window open: it starts by itself as soon as somebody logs in. If you click **Control** at the top of the window, you also move the mouse and type there. The other PC then always says that it is being controlled. **View only** gives mouse and keyboard back.
 - **Telephone receiver:** the call fills the whole screen of the other PC. The camera and microphone there only ever turn on when somebody clicks **Accept**. The red receiver hangs up, and then both are off again.
 - **Terminal:** the window looks like the terminal of your own PC, but everything in it happens on the **other** one. The first line says so, too. `exit` takes you back. You do not need it for everyday use.
 
@@ -194,9 +194,18 @@ Click the PC in the overview. On the left there are three buttons for this:
 
 If nobody reacts at 12 to 17, it starts after 30 seconds. A no only counts for that day, and once you were able to control or call, counting starts over. Other accounts on the child's PC are always asked like adults. You can change the tier in the **Rules** tab or in the window with the screen (the button with the people).
 
-**Sending and getting files:** drag a file from your PC into the window with the screen and drop it. Or click the button with the arrow at the top. It is then in the **Downloads** there. A whole folder cannot be sent as it is: right-click it first and choose **Compress**. The button next to it gets a file from there into your Downloads. The other PC shows a notice each time, and adults are asked first whether you may see their files.
+**Sending and getting files and folders:** drag a file or a whole folder from your PC into the window with the screen and drop it. Or click the button with the sheet at the top, and the small arrow next to it for folders. Everything is then in the **Downloads** there. The next button gets things from there into your Downloads: a click on a file gets it, the sign on the right of a folder gets the whole folder. The other PC shows a notice each time, and adults are asked first whether you may see their files.
 
-<img src="screenshots/files.png" width="420" alt="Getting a file: the folder on the other PC">
+<img src="screenshots/files.png" width="420" alt="Getting something: the folders on the other PC">
+
+**Clipboard:** copy with Ctrl+C on one PC, paste with Ctrl+V on the other. In between, click the button with the clipboard once:
+
+![The clipboard menu: send over or get from there](screenshots/clipboard.png)
+
+- **Send my clipboard over:** copy something on your PC and click this. Over there you paste it with Ctrl+V
+- **Get the clipboard from there:** the other way round, you paste what was copied there last
+
+It works with text, links and pictures. If you copied files, they go along and are in the Downloads afterwards. Nothing moves by itself. The other PC shows a notice each time, adults are asked before you get theirs, and FamilyTux does not copy passwords from a password manager.
 
 **Files from the other PC:** it can also start there. **Send a file …** brings you the homework to print, for example, and **Ask for a file …** asks for the photos from the zoo. A bar appears at the bottom of your window. Click **Show**, then **Accept** or **Choose a file …**. The file is then in the Downloads. Only open what you expect. Adults find the buttons when they open FamilyTux there.
 
@@ -248,6 +257,8 @@ FamilyTux only backs up when you click. Best do it regularly, for example every 
 - **Into a new folder:** for a look, only an administrator can open it
 - **To the original location:** careful, this replaces newer versions with the old ones from the backup
 
+If the backup is somewhere else, click **Another backup …** at the top right. There you choose a file on your PC or one of your places, such as OneDrive, and see all backups in it, including those of other PCs.
+
 ## If something goes wrong
 
 | What you see | What helps |
@@ -255,24 +266,24 @@ FamilyTux only backs up when you click. Best do it regularly, for example every 
 | The other PC is not found | Are both on the same network, with FamilyTux open on both? A guest Wi-Fi keeps devices apart. |
 | The child has no time limit | Is it logged in with **its own** account? No rule applies to an account with administrator rights. |
 | Something new is missing on the other PC after updating FamilyTux | Leave FamilyTux open on your PC for a few minutes while the other one is on. It updates it by itself, there is nothing to do there. |
-| No picture when viewing the screen | Somebody has to be logged in on the other PC. GNOME does not share the login screen or the lock screen. Updates, restart and screen time work anyway. If the window shows a message, send it as an [issue](https://github.com/mordu646/familytux/issues). |
+| No picture when viewing the screen | Somebody has to be logged in on the other PC. GNOME does not share the login screen or the lock screen. Leave the window open, then it starts by itself afterwards. Updates, restart and screen time work anyway. If the window shows a message, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | No picture or sound in a call | Does the PC have a camera and a microphone that work in other programs, too? For some MacBooks, Linux lacks the driver. The call works anyway, just without the missing part. |
 | Letters such as ü are missing while controlling | The other PC is set to a keyboard that does not have them. Choose yours there under Settings, Keyboard. |
 | A site does not open for the child although it should | **Rules** tab, **Websites**: if it is listed under **Recently blocked**, click **Allow**. Then reload the page there. |
 | A site still opens although it is blocked | Was it already open? Close the browser there completely once. If the **Rules** tab shows a problem at the top, send it as an [issue](https://github.com/mordu646/familytux/issues). |
 | **Personal folders** shows no account or "not loaded" | Is the other PC on? If it was added without pairing, FamilyTux lacks the right to read there. How to give it is in the help (F1) under “Permissions on the PCs”. |
+| Pasting on the other PC brings something old | The clipboard only goes over at the press of a button. In the window with the screen, click the clipboard and then **Send my clipboard over**. |
 | A message from the other PC does not arrive | Is FamilyTux open on your PC, and is the other PC on? Then it takes a minute at most. It does not work for PCs added without pairing. |
 | You cannot get at anything any more | The app menu on the child's PC has the emergency off of **Hearthguard**. With an administrator's password it lifts all locks. |
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.19.0:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.20.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder and restoring, telling you when something stands out, keywords, the help button, messages and files from the other PC |
-| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files, names of your own on the call button, the log |
-| OneDrive and Google Drive as a place for backups | **untested** | The way is there, but we have not backed up personal folders with it yet |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, sending and getting files and folders, the clipboard, waiting for somebody to log in, names of your own on the call button |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |
@@ -282,7 +293,7 @@ The invitation file, the small program on the other PC and video calls need Fedo
 
 These limits are known:
 
-- **Login screen and lock screen:** the eye does not work there. GNOME does not share these on purpose.
+- **Login screen and lock screen:** neither the eye nor the clipboard works there. GNOME does not share these on purpose.
 - **Orange sign:** a click on it always ends viewing and control, even under 12. GNOME wants it that way, but you can start again right away.
 - **Different keyboard:** while controlling, characters are missing that the other PC's keyboard does not have, such as ü on an English one.
 - **Block lists:** they can be bypassed, see [step 4](#blocking-websites-and-programs). For websites the other PC needs `nftables`, which Fedora Workstation includes.

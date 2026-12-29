@@ -50,6 +50,13 @@ class Ablauf(unittest.TestCase):
         self.assertIn("nicht erreichbar", self.los(b"", b"ssh: connect to host x: No route to host")[0])
         self.assertIn("nicht geklappt", self.los(b"Unsinn\n")[0])
 
+    def test_warten_auf_die_anmeldung(self):
+        def los(sitzung):
+            falsch = f"loginctl() {{ [ $1 = list-sessions ] && echo '2 1000 x' || printf '{sitzung}'; }}\nsleep() {{ mal=99; }}\n"
+            return subprocess.run(["sh"], input=falsch + skripte.anmeldung_warten(), capture_output=True, text=True).stdout
+        an = r"Name=x\nUser=1000\nClass=user\nType=wayland\nActive=yes\n"
+        self.assertEqual([los(s) for s in (an, an + r"LockedHint=yes\n", an.replace("=user", "=greeter"))], ["@@da\n", "", ""])
+
     def test_skript_enthaelt_den_helfer(self):
         s = skripte.blick(1)
         self.assertIn("org.gnome.Mutter.ScreenCast", s)

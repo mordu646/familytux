@@ -2,9 +2,10 @@
 from gi.repository import Adw, Gdk, GLib, Gtk
 
 from .bausteine import text
-from . import dateifenster, steuern
+from . import dateifenster, skripte, steuern
 from .blick import Blick, anteil, taste
 from .i18n import merken, tr, wert
+from .nebenbei import im_hintergrund
 
 
 def oeffnen(fenster, b):
@@ -26,6 +27,7 @@ def oeffnen(fenster, b):
             tr("Ansehen"), ja)
 
 
+VERSUCHE = 8        # nach dem Anmelden braucht GNOME ein paar Sekunden, bis es den Bildschirm hergibt
 KNOEPFE = {1: 0x110, 2: 0x112, 3: 0x111, 8: 0x113, 9: 0x114}      # wie der Kernel sie nennt
 
 
@@ -69,6 +71,7 @@ class Blickfenster(Adw.Window):
         self.dateien = dateifenster.Dateileiste(self)
         kopf.pack_start(self.dateien.schicken)
         kopf.pack_start(self.dateien.holen)
+        kopf.pack_start(self.dateien.ablageknopf)
         self.ansicht = Adw.ToolbarView(content=self.dateien.ablage(self.stapel))
         self.ansicht.add_top_bar(kopf)
         self.hinweis = text(tr("Am anderen PC leuchtet gerade das orange Zeichen."), "dim-label", "caption", xalign=.5, margin_top=6, margin_bottom=6)
@@ -179,9 +182,10 @@ class Blickfenster(Adw.Window):
             self.blick.beenden()
             self.blick = None
 
-    def starten(self, weiter=False):
-        """weiter: Das Steuern läuft schon, nur der Bildschirm wechselt."""
+    def starten(self, weiter=False, versuche=0):
+        """weiter: Das Steuern läuft schon, nur der Bildschirm wechselt. versuche: so oft darf es noch von selbst schiefgehen"""
         self._stoppen()
+        self.versuche = versuche
         self.warten.set_title(tr("Verbinde …"))
         self.warten.set_description(None)
         self._anzeigen()
@@ -223,13 +227,37 @@ class Blickfenster(Adw.Window):
     def _zeigen(self, _x):
         t, self.neu = self.neu, None
         if t:
+            self.versuche = 0
             self.bild.set_paintable(t)
             self.stapel.set_visible_child_name("bild")
             self.hinweis.set_visible(True)
             self.steuerknopf.set_visible(True)
             self.suche.set_visible(self.steuern)
 
+    def _auf_anmeldung(self, grund):
+        """Fragt beim anderen PC nach, bis dort jemand angemeldet ist. Hört auf, sobald das Fenster zu ist oder etwas anderes beginnt."""
+        self._stoppen()
+        n = self.lauf
+        self.warten.set_title(tr("Der Bildschirm ist gerade gesperrt") if grund == "gesperrt" else tr("Gerade ist niemand angemeldet"))
+        self.warten.set_description(tr("Lass das Fenster offen. Sobald dort jemand den Bildschirm entsperrt, geht es von selbst los.") if grund == "gesperrt" else
+                                    tr("Lass das Fenster offen. Sobald sich dort jemand anmeldet, geht es von selbst los."))
+        self.stapel.set_visible_child_name("warten")
+
+        def fertig(aus, fehler):
+            if n != self.lauf:
+                return
+            if aus and "@@da" in aus:
+                self.starten(versuche=VERSUCHE)
+            else:           # Auch wenn der PC gerade neu startet, lohnt sich das Warten.
+                GLib.timeout_add_seconds(8 if fehler else 1, lambda: n == self.lauf and self._auf_anmeldung(grund) and False)
+        im_hintergrund(lambda: self.fenster.ssh.ausfuehren(self.b.server, skripte.anmeldung_warten(), 80), fertig)
+
     def _ende(self, t):
+        grund = self.blick.grund if self.blick else ""
+        if not self.steuern and grund == "gnome" and self.versuche:
+            n, noch = self.lauf, self.versuche - 1
+            GLib.timeout_add_seconds(2, lambda: n == self.lauf and self.starten(versuche=noch) and False)
+            return
         if self.steuern and self.blick and self.blick.nein:
             r = self.fenster.steuerregeln
             r.abgelehnt(self.b.server, "steuern")
@@ -245,6 +273,8 @@ class Blickfenster(Adw.Window):
         self.hinweis.set_visible(False)
         if self.is_fullscreen():
             self._vollbild()
+        if grund in ("niemand", "gesperrt"):
+            self._auf_anmeldung(grund)
 
     def _naechster(self):
         self.nummer = (self.nummer + 1) % self.monitore

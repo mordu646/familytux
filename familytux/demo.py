@@ -123,6 +123,17 @@ while sys.stdin.buffer.read(1):
 """
 
 
+ABLAGE = """import json, sys, time
+time.sleep(.5)
+b = sys.argv[2].encode()
+print(json.dumps({"bereit": 1} if sys.argv[1] == "ablage_nehmen" else {"art": "text", "groesse": len(b)}), flush=True)
+if sys.argv[1] == "ablage_nehmen":
+    print('{"gut": 1}', flush=True)
+else:
+    sys.stdout.buffer.write(b)
+"""
+
+
 class DemoMedien:
     """Zwei gemalte Gesichter. In der Demo bleiben die echte Kamera und das echte Mikrofon aus."""
     fehlt = False
@@ -376,6 +387,9 @@ class Demo:
     def datei(self, server, art, angaben):
         """Derselbe Helfer wie auf einem echten PC, nur in einem Ordner mit ein paar erfundenen Dateien und ohne Meldung"""
         self._da(server)
+        if art.startswith("ablage"):        # die echte Zwischenablage bleibt in der Demo unberührt
+            t = tr("Treffen am Samstag um 15 Uhr am Zoo")
+            return subprocess.Popen([sys.executable, "-c", ABLAGE, art, t], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         if not self.ordner:
             self.ordner = tempfile.TemporaryDirectory(prefix="familytux-demo-")
             for name, kb in (("Downloads/Bastelbogen.pdf", 840), ("Downloads/Minispiel.zip", 5200), ("Bilder/Pinguin.png", 310), ("Dokumente/Referat Wale.odt", 92)):

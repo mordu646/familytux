@@ -54,7 +54,7 @@ Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffent
 - **„Ich brauche Hilfe“:** Am anderen PC sagt ein Knopf Bescheid, auch ohne Worte und immer ohne Bild vom Bildschirm
 - **Protokoll:** wer wann um Hilfe, eine Datei oder mehr Zeit gebeten hat, was geschickt wurde und was auffiel, für alle PCs oder einen, auch als Tabelle. Aufgehoben werden nur die Einträge, nicht die Dateien
 - **Blick auf den Bildschirm:** auf Knopfdruck, auf Wunsch mit Maus und Tastatur, über SSH und ohne Zusatzdienst. Am anderen PC ist das immer zu sehen. Ob man das Steuern dort ablehnen kann, richtet sich nach einer Altersstufe
-- **Dateien:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder eine von dort holen. Von dort aus geht es auch: „Papa, kannst du das ausdrucken?“ oder „Kannst du mir die Fotos schicken?“
+- **Dateien und Ordner:** ins Fenster mit dem Bildschirm ziehen, und sie landen dort in den Downloads, oder welche von dort holen. Auch die Zwischenablage geht auf Knopfdruck hin und her. Von dort aus geht es auch: „Papa, kannst du das ausdrucken?“ oder „Kannst du mir die Fotos schicken?“
 - **Namen, die passen:** Du wählst, wer den PC benutzt und wie du dort heißt, und auf dem Knopf steht „Papa anrufen“ oder „Enkel anrufen“
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Dokumente, Bilder und andere Ordner jedes Kontos, ausgewählt per Haken und verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive. Zurück kommt auf Wunsch nur, was fehlt
@@ -110,11 +110,11 @@ Das Kind sieht nach dem Anmelden seine Restzeit (unter Fedora) und kann per Knop
 
 ![Der Bildschirm des Kinder-PCs in der Demo](docs/screenshots/de/view.png)
 
-Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, solange das Fenster offen ist. FamilyTux benutzt dafür die Bildschirmfreigabe von GNOME: Oben rechts leuchtet am anderen PC das orange Zeichen, und ein Klick darauf beendet den Blick. Was dort läuft, steht in [`blick_helfer.py`](familytux/blick_helfer.py). Der andere PC braucht GNOME, Fedora Workstation bringt alles Nötige mit.
+Auf der Seite eines PCs links auf das Auge klicken. Du siehst den Bildschirm, solange das Fenster offen ist. FamilyTux benutzt dafür die Bildschirmfreigabe von GNOME: Oben rechts leuchtet am anderen PC das orange Zeichen, und ein Klick darauf beendet den Blick. Ist gerade niemand angemeldet, wartet das Fenster und beginnt von selbst, sobald sich dort jemand anmeldet. Was dort läuft, steht in [`blick_helfer.py`](familytux/blick_helfer.py). Der andere PC braucht GNOME, Fedora Workstation bringt alles Nötige mit.
 
 Mit **Steuern** oben im Fenster übernimmst du Maus und Tastatur. Beim Einrichten wählst du, wer den anderen PC benutzt, und das entscheidet, ob man dort ablehnen kann: unter 12 nicht, von 12 bis 17 zweimal am Tag und beim dritten Mal geht es trotzdem, ab 18 gilt ein Nein. Am anderen PC steht in einfachen Worten, welche Regel gilt, und die Stufe änderst du später im Reiter **Regeln** oder mit dem Knopf in diesem Fenster. Hinweis: Das orange Zeichen von GNOME lässt die andere Seite immer beenden, du kannst aber einfach neu starten.
 
-**Dateien:** Zieh eine Datei in dieses Fenster oder klick auf den Knopf dafür. Sie landet in den Downloads des Kontos, das dort angemeldet ist, und gehört ihm. Der Knopf daneben holt eine Datei von dort, aus dem persönlichen Ordner dieses Kontos. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene müssen zustimmen, bevor du ihre Dateien siehst. Was dort läuft, steht in [`datei_helfer.py`](familytux/datei_helfer.py).
+**Dateien und Zwischenablage:** Zieh Dateien oder ganze Ordner in dieses Fenster oder klick auf den Knopf dafür. Sie landen in den Downloads des Kontos, das dort angemeldet ist, und gehören ihm. Der Knopf daneben holt welche von dort, aus dem persönlichen Ordner dieses Kontos. Mit dem dritten Knopf schickst du hinüber, was du kopiert hast, oder holst, was dort kopiert wurde: Text, Links, Bilder oder Dateien. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene müssen zustimmen, bevor du ihre Dateien siehst oder ihre Zwischenablage holst. Was ein Passwortmanager als geheim kennzeichnet, holt FamilyTux nicht. Was dort läuft, steht in [`datei_helfer.py`](familytux/datei_helfer.py).
 
 ![Nachrichten vom anderen PC: Hilfe, eine Datei und eine Bitte](docs/screenshots/de/mail.png)
 
@@ -180,7 +180,6 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 ## Geplant
 
 - Zugriff von unterwegs über WireGuard, Schlüssel und Adressen richtet FamilyTux ein
-- Maus, Tastatur und Dateien über mehrere PCs mit [Tuxync](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics)
 
 ## Was stammt von wem?
 
@@ -188,8 +187,8 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 |---|---|
 | [**Kleeblatt**](https://github.com/mordu646/kleeblatt) von mordu | Die Grundlage der App, Stand 0.7.0: Übersicht mit Messwerten und Verlauf, Verbindung über SSH, Dienste, Paketliste, Updates mit apt, Benachrichtigungen und der Kern der Sicherungen (Verschlüsseln, Prüfen, Cloud, Wiederherstellen). Rund ein Viertel der Programmzeilen der App stammt unverändert von dort |
 | [**Hearthguard**](https://github.com/Woitzi/hearthguard) von [Woitzi](https://github.com/Woitzi) | Der Dienst für die Bildschirmzeit, Version 0.9.0: Er zählt die Zeit, setzt Tageslimit und Uhrzeiten durch, sperrt und bringt den Not-Aus mit. Er liegt in [`hearthguard/`](hearthguard/), die Hauptanwendung von Hearthguard ist nicht dabei |
-| [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Bisher kein Code, sondern der Anstoß zu diesem Projekt. Maus und Tastatur über mehrere PCs stehen unter [Geplant](#geplant) |
-| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Nachrichten, Hilfe-Knopf und Protokoll, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
+| [**Tuxync**](https://github.com/pacmanics/tuxync) von [pacmanics](https://github.com/pacmanics) | Kein Code, sondern der Anstoß zu diesem Projekt |
+| **Neu in FamilyTux** | Koppeln und Einladen, das Programm am anderen PC, dnf und Flatpak, der Store, mehrere PCs auf einmal, Blick und Steuern, Videoanruf, Dateien, Zwischenablage, Nachrichten, Hilfe-Knopf und Protokoll, Altersstufen und Namen, die Oberfläche für die Bildschirmzeit und die Auswahl der persönlichen Ordner. Im Dienst von Hearthguard: Bitte um mehr Zeit, PIN, Klingeln, die Sperren für Webseiten und Programme und das Erkennen von VPN und Tor |
 
 Was am Dienst genau geändert ist, steht in [`HERKUNFT.md`](hearthguard/HERKUNFT.md).
 

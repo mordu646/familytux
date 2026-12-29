@@ -405,18 +405,25 @@ def blick(nummer, regel=""):
     aufruf = f'/usr/bin/python3 -I -c "$helfer" {int(nummer)} {shlex.quote(regel) if regel else ""}'
     wie = "mit_eingabe" if regel else "als_root"
     # In Klammern, damit die Shell alles gelesen hat, bevor über dieselbe Leitung Maus und Tasten kommen.
-    return _ROOT + (_MIT_EINGABE if regel else "") + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(wie, aufruf) + """echo '{"fehler": "niemand"}'
+    return _ROOT + (_MIT_EINGABE if regel else "") + f"{{\nhelfer={shlex.quote(helfer)}\n" + _am_bildschirm(wie, aufruf, """echo '{"fehler": "gesperrt"}'; exit""") + """echo '{"fehler": "niemand"}'
 exit
 }
 """
 
 
-def _am_bildschirm(wie, aufruf):
-    """Führt aufruf als der Benutzer aus, dessen Sitzung gerade zu sehen ist, und endet dann. Ist da keiner, geht es danach weiter."""
+def anmeldung_warten():
+    """Endet, sobald dort jemand angemeldet und der Bildschirm nicht gesperrt ist, spätestens nach einer knappen Minute."""
+    return "mal=0\nwhile [ $mal -lt 25 ]; do\n" + _am_bildschirm("echo @@da; exit;", "", "continue") + "sleep 2; mal=$((mal + 1))\ndone\n"
+
+
+def _am_bildschirm(wie, aufruf, gesperrt=":"):
+    """Führt aufruf als der Benutzer aus, dessen Sitzung gerade zu sehen ist, und endet dann. Ist da keiner, geht es danach weiter.
+    gesperrt: was stattdessen passiert, wenn dort gerade die Bildschirmsperre zu sehen ist"""
     return f"""for i in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{{ print $1 }}'); do
-    s=$(loginctl show-session "$i" -p Name -p User -p Class -p Type -p Active 2>/dev/null)
+    s=$(loginctl show-session "$i" -p Name -p User -p Class -p Type -p Active -p LockedHint 2>/dev/null)
     echo "$s" | grep -qx Class=user && echo "$s" | grep -qx Active=yes && echo "$s" | grep -qxE 'Type=(wayland|x11)' || continue
     wer=$(echo "$s" | sed -n 's/^Name=//p'); nr=$(echo "$s" | sed -n 's/^User=//p')
+    ! echo "$s" | grep -qx LockedHint=yes || {{ {gesperrt}; }}
     {wie} runuser -u "$wer" -- env XDG_RUNTIME_DIR=/run/user/$nr DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$nr/bus {aufruf}
     exit $?
 done

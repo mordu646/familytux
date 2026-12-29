@@ -178,7 +178,7 @@ Ist dein FamilyTux gerade zu, wartet die Nachricht, bis du es öffnest. **Für e
 
 Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafür brauchst:
 
-- **Auge:** Du siehst den Bildschirm des anderen PCs. Klickst du oben im Fenster auf **Steuern**, bewegst du dort auch die Maus und tippst. Am anderen PC steht dann immer, dass er ferngesteuert wird. Mit **Nur ansehen** gibst du Maus und Tastatur wieder frei.
+- **Auge:** Du siehst den Bildschirm des anderen PCs. Ist dort gerade niemand angemeldet, lass das Fenster einfach offen: Es beginnt von selbst, sobald sich jemand anmeldet. Klickst du oben im Fenster auf **Steuern**, bewegst du dort auch die Maus und tippst. Am anderen PC steht dann immer, dass er ferngesteuert wird. Mit **Nur ansehen** gibst du Maus und Tastatur wieder frei.
 - **Telefonhörer:** Am anderen PC füllt der Anruf den ganzen Bildschirm. Die Kamera und das Mikrofon dort gehen immer erst an, wenn jemand auf **Annehmen** klickt. Mit dem roten Hörer legst du auf, danach ist beides wieder aus.
 - **Terminal:** Das Fenster sieht aus wie das Terminal deines eigenen PCs, aber alles darin passiert auf dem **anderen**. Das steht auch in der ersten Zeile. Mit `exit` gehst du wieder. Für den Alltag brauchst du es nicht.
 
@@ -194,9 +194,18 @@ Klick in der Übersicht auf den PC. Links stehen dann drei Knöpfe, die du dafü
 
 Reagiert bei 12 bis 17 niemand, geht es nach 30 Sekunden los. Ein Nein zählt nur für den Tag, und sobald du einmal steuern oder anrufen konntest, wird wieder von vorn gezählt. Andere Konten auf dem PC des Kindes werden immer wie Erwachsene gefragt. Ändern kannst du die Stufe im Reiter **Regeln** oder im Fenster mit dem Bildschirm (Knopf mit den Personen).
 
-**Dateien schicken und holen:** Zieh eine Datei von deinem PC in das Fenster mit dem Bildschirm und lass sie los. Oder klick oben auf den Knopf mit dem Pfeil. Sie liegt dann dort in den **Downloads**. Ein ganzer Ordner geht nicht am Stück: Klick ihn vorher mit rechts an und wähl **Komprimieren**. Mit dem Knopf daneben holst du eine Datei von dort in deine Downloads. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden vorher gefragt, ob du ihre Dateien sehen darfst.
+**Dateien und Ordner schicken und holen:** Zieh eine Datei oder einen ganzen Ordner von deinem PC in das Fenster mit dem Bildschirm und lass los. Oder klick oben auf den Knopf mit dem Blatt, für Ordner auf den kleinen Pfeil daneben. Alles liegt dann dort in den **Downloads**. Mit dem nächsten Knopf holst du etwas von dort in deine Downloads: Ein Klick auf eine Datei holt sie, das Zeichen rechts an einem Ordner holt ihn ganz. Am anderen PC steht jedes Mal ein Hinweis, und Erwachsene werden vorher gefragt, ob du ihre Dateien sehen darfst.
 
-<img src="screenshots/de/files.png" width="420" alt="Eine Datei holen: der Ordner am anderen PC">
+<img src="screenshots/de/files.png" width="420" alt="Etwas holen: die Ordner am anderen PC">
+
+**Zwischenablage:** Kopieren mit Strg+C auf dem einen PC, einfügen mit Strg+V auf dem anderen. Dazwischen klickst du einmal auf den Knopf mit dem Klemmbrett:
+
+![Das Menü mit dem Klemmbrett: hinüberschicken oder von dort holen](screenshots/de/clipboard.png)
+
+- **Meine Zwischenablage hinüberschicken:** Kopier etwas bei dir und klick darauf. Drüben fügst du es mit Strg+V ein
+- **Zwischenablage von dort holen:** Umgekehrt, was dort zuletzt kopiert wurde, fügst du bei dir ein
+
+Es geht mit Text, Links und Bildern. Hast du Dateien kopiert, gehen sie mit und liegen danach in den Downloads. Von selbst wandert nichts hin und her. Am anderen PC steht jedes Mal ein Hinweis, Erwachsene werden vor dem Holen gefragt, und Passwörter aus einem Passwortmanager holt FamilyTux nicht.
 
 **Dateien vom anderen PC aus:** Dort geht es auch ohne dich los. Mit **Datei schicken …** kommt zum Beispiel die Hausaufgabe zum Ausdrucken zu dir, mit **Um eine Datei bitten …** fragt jemand nach den Fotos vom Zoo. Bei dir erscheint unten im Fenster eine Leiste. Klick auf **Ansehen**, dann auf **Annehmen** oder **Datei wählen …**. Die Datei liegt danach in den Downloads. Öffne nur, was du erwartest. Erwachsene finden die Knöpfe, wenn sie dort FamilyTux öffnen.
 
@@ -248,6 +257,8 @@ FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beis
 - **In einen neuen Ordner:** zum Nachsehen, dort kommt nur ein Administrator heran
 - **An den ursprünglichen Ort:** Vorsicht, das ersetzt neuere Fassungen durch die alten aus der Sicherung
 
+Liegt die Sicherung woanders, klick rechts oben auf **Andere Sicherung …**. Dort wählst du eine Datei auf deinem PC oder eins deiner Ziele, zum Beispiel OneDrive, und siehst alle Sicherungen darin, auch die von anderen PCs.
+
 ## Wenn etwas nicht klappt
 
 | Was du siehst | Was hilft |
@@ -255,24 +266,24 @@ FamilyTux sichert nur, wenn du klickst. Mach es am besten regelmäßig, zum Beis
 | Der andere PC wird nicht gefunden | Sind beide im selben Netz, und ist FamilyTux auf beiden offen? Ein Gäste-WLAN trennt Geräte voneinander. |
 | Das Kind hat keine Zeitgrenze | Ist es mit **seinem** Konto angemeldet? Hat das Konto Administratorrechte, gilt keine Regel. |
 | Nach einem Update von FamilyTux fehlt am anderen PC etwas Neues | Lass FamilyTux auf deinem PC ein paar Minuten offen, während der andere an ist. Es bringt ihn von selbst auf Stand, dort musst du nichts tun. |
-| Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter. Updates, Neustart und Bildschirmzeit gehen trotzdem. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
+| Beim Blick kommt kein Bild | Am anderen PC muss jemand angemeldet sein. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter. Lass das Fenster offen, dann geht es danach von selbst los. Updates, Neustart und Bildschirmzeit gehen trotzdem. Steht eine Meldung im Fenster, schick sie als [Issue](https://github.com/mordu646/familytux/issues). |
 | Beim Anruf fehlt Bild oder Ton | Hat der PC eine Kamera und ein Mikrofon, die auch in anderen Programmen gehen? Bei manchen MacBooks fehlt Linux dafür der Treiber. Der Anruf geht dann trotzdem, nur ohne das fehlende Stück. |
 | Beim Steuern fehlen Buchstaben wie ü | Der andere PC ist auf eine Tastatur eingestellt, die sie nicht hat. Stell dort unter Einstellungen, Tastatur, „Deutsch“ ein. |
 | Eine Seite geht beim Kind nicht auf, obwohl sie soll | Reiter **Regeln**, **Webseiten**: Steht sie unter **Zuletzt gesperrt**, klick auf **Freigeben**. Danach dort die Seite neu laden. |
 | Eine Seite geht trotz Sperre noch auf | War sie schon offen? Schließ dort den Browser einmal ganz. Meldet der Reiter **Regeln** oben ein Problem, schick es als [Issue](https://github.com/mordu646/familytux/issues). |
 | Bei **Persönliche Ordner** steht kein Konto oder „nicht geladen“ | Ist der andere PC an? Ist er ohne Kopplung eingetragen, fehlt FamilyTux das Recht zum Lesen. Wie du es gibst, steht in der Hilfe (F1) unter „Rechte auf den PCs“. |
+| Einfügen am anderen PC bringt etwas Altes | Die Zwischenablage geht nur auf Knopfdruck hinüber. Klick im Fenster mit dem Bildschirm auf das Klemmbrett und dann auf **Meine Zwischenablage hinüberschicken**. |
 | Eine Nachricht vom anderen PC kommt nicht an | Ist FamilyTux auf deinem PC offen und der andere PC an? Dann dauert es höchstens eine Minute. Bei PCs, die ohne Kopplung eingetragen sind, geht es nicht. |
 | Du kommst an nichts mehr heran | Am PC des Kindes gibt es im App-Menü den Not-Aus von **Hearthguard**. Er hebt mit dem Passwort eines Administrators alle Sperren auf. |
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.19.0:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.20.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner und Zurückholen, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien schicken und holen, eigene Namen auf dem Anrufknopf, das Protokoll |
-| OneDrive und Google Drive als Ziel für Sicherungen | **ungetestet** | Der Weg dafür ist da, persönliche Ordner haben wir damit noch nicht gesichert |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, eigene Namen auf dem Anrufknopf |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |
@@ -282,7 +293,7 @@ Einladungsdatei, das kleine Programm am anderen PC und der Videoanruf brauchen d
 
 Diese Grenzen kennen wir:
 
-- **Anmeldebildschirm und Bildschirmsperre:** Dort geht das Auge nicht. GNOME gibt diese Bilder absichtlich nicht weiter.
+- **Anmeldebildschirm und Bildschirmsperre:** Dort geht das Auge nicht, und die Zwischenablage auch nicht. GNOME gibt das absichtlich nicht weiter.
 - **Oranges Zeichen:** Ein Klick darauf beendet Blick und Steuern immer, auch unter 12. Das ist von GNOME so gewollt, du kannst aber gleich wieder beginnen.
 - **Andere Tastatur:** Beim Steuern fehlen Zeichen, die es auf der Tastatur des anderen PCs nicht gibt, zum Beispiel ü bei einer englischen.
 - **Sperrlisten:** Sie lassen sich umgehen, siehe [Schritt 4](#webseiten-und-programme-sperren). Für Webseiten braucht der andere PC `nftables`, bei Fedora Workstation ist es dabei.

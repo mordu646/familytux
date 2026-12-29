@@ -2,6 +2,13 @@
 
 What changed for users, newest version first.
 
+## 0.20.0 – 2026-12-29
+
+- New: if nobody is logged in on the other PC, or its screen is locked, the window with the screen waits and starts by itself afterwards.
+- New: send your clipboard to the other PC or get the one from there, at the press of a button: text, links, pictures and copied files. Adults are asked first, and what a password manager marks as secret is left alone.
+- New: send and get whole folders.
+- New: "Another backup …" restores from a file or from any of your places, such as OneDrive, not just from the one this PC uses.
+
 ## 0.19.0 – 2026-12-29
 
 - New: a log of calls for help, requests, files, more time, calls and anything noticed, for all PCs or a single one. It can be saved as a table. The files themselves are not kept, and entries are dropped after a year.

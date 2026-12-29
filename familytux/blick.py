@@ -14,7 +14,8 @@ ZU_GROSS = 20 << 20
 def warum(kennung, grund=""):
     if kennung == "strom" and grund:
         return tr("Der Bildschirm ließ sich nicht übertragen. Diese Meldung hilft beim Suchen: {}").format(grund)
-    return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet. Den Anmeldebildschirm und die Bildschirmsperre gibt GNOME nicht weiter."),
+    return {"niemand": tr("Gerade ist an diesem PC niemand angemeldet."),
+            "gesperrt": tr("Der Bildschirm ist gerade gesperrt."),
             "gnome": tr("Auf diesem PC geht der Blick nicht. Er braucht GNOME, wie in Fedora Workstation."),
             "beendet": tr("Der Blick wurde am PC beendet."),
             "abgelehnt": tr("Am anderen PC wurde das Steuern abgelehnt."),
@@ -72,10 +73,12 @@ class Zerleger:
 
 class Blick:
     """Ein laufender Blick. kopf(dict), bild(bytes), ende(Text) und frage(Sekunden) kommen aus einem eigenen Thread.
-    regel: siehe steuern.regel, damit wird aus dem Blick das Steuern. nein: dort wollte es jemand nicht, für den die Stufe gilt"""
+    regel: siehe steuern.regel, damit wird aus dem Blick das Steuern. nein: dort wollte es jemand nicht, für den die Stufe gilt.
+    grund: die Kennung, wenn es gar nicht erst losging, siehe warum()"""
     def __init__(self, ssh, server, nummer, kopf, bild, ende, regel="", frage=lambda _s: None):
         self.melden, self.frage = (kopf, bild, ende), frage
         self.zu = self.nein = False
+        self.grund = ""
         self.p = ssh.blick(server, nummer, regel)
         self.post = queue.SimpleQueue() if regel else None
         threading.Thread(target=self._lesen, daemon=True).start()
@@ -128,6 +131,7 @@ class Blick:
                 if neu and z.kopf:
                     if "fehler" in z.kopf:
                         self.nein = z.kopf["fehler"] in ("abgelehnt", "beendet") and bool(z.frage) and not z.frage["anderes"]
+                        self.grund = z.kopf["fehler"]
                         text = warum(z.kopf["fehler"], z.kopf.get("grund", ""))
                         break
                     kopf(z.kopf)

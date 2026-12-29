@@ -9,7 +9,7 @@ from .bausteine import leeren, text
 from .i18n import tr
 
 SEITE = 100
-SYMBOLE = {p.HILFE: "dialog-warning-symbolic", p.BITTE: "folder-download-symbolic", p.ANGEBOT: "document-send-symbolic", p.GESCHICKT: "document-send-symbolic",
+SYMBOLE = {p.HILFE: "dialog-warning-symbolic", p.BITTE: "folder-download-symbolic", p.ANGEBOT: "document-send-symbolic", p.GESCHICKT: "document-send-symbolic", p.ABLAGE_HIN: "edit-paste-symbolic", p.ABLAGE_HER: "edit-paste-symbolic",
            p.GEHOLT: "folder-download-symbolic", p.ZEIT: "alarm-symbolic", p.ANRUF: "call-start-symbolic", p.ALARM: "security-medium-symbolic"}
 
 

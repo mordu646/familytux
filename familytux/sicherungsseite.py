@@ -2,7 +2,7 @@
 import queue
 import time
 
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from . import APP_ID, ordnerwahl, sicherung, ziele
 from .auswertung import groesse
@@ -551,9 +551,14 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         box.append(g)
 
         self.archiv_gruppe = Adw.PreferencesGroup(title=tr("Vorhandene Sicherungen"))
-        aus = Gtk.Button(label=tr("Aus Datei …"), css_classes=["flat"], valign=Gtk.Align.CENTER,
-                         tooltip_text=tr("Ein heruntergeladenes Archiv auf diesem PC wiederherstellen"))
-        aus.connect("clicked", lambda _k: self.aus_datei())
+        aus = Gtk.MenuButton(label=tr("Andere Sicherung …"), css_classes=["flat"], valign=Gtk.Align.CENTER,
+                             tooltip_text=tr("Aus einer Datei oder einem anderen Ziel auf diesem PC wiederherstellen"))
+        gruppe = Gio.SimpleActionGroup()
+        for name, typ, tun in (("datei", None, lambda _w: self.aus_datei()), ("ziel", GLib.VariantType("i"), lambda w: self.aus_ziel(self._ziele[w.get_int32()]))):
+            a = Gio.SimpleAction.new(name, typ)
+            a.connect("activate", lambda _a, w, tun=tun: tun(w))
+            gruppe.add_action(a)
+        self.insert_action_group("holen", gruppe)
         self.aus_knopf = aus
         self.archiv_gruppe.set_header_suffix(aus)
         self.archive = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
@@ -575,6 +580,11 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         self.ziel_wahl.set_model(Gtk.StringList.new([*([tr("Bitte wählen")] if self._leer else []), *namen, tr("Ziel hinzufügen …")]))
         self.ziel_wahl.set_selected(0 if self._leer else self._ziele.index(jetzt))
         self._baut = False
+        m = Gio.Menu()
+        m.append(tr("Aus einer Datei …"), "holen.datei")
+        for i, n in enumerate(namen):
+            m.append(tr("Aus „{}“ …").format(n).replace("_", "__"), f"holen.ziel({i})")
+        self.aus_knopf.set_menu_model(m)
         if laden:
             self.archive_laden()
 
@@ -826,14 +836,41 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         else:
             Gtk.FileDialog().open(self.fenster, None, gewaehlt)
 
-    def wiederherstellen(self, a):
+    def aus_ziel(self, z):
+        """Alle Sicherungen eines Ziels, auch von anderen PCs. Das Ziel dieses PCs bleibt dabei, wie es ist."""
+        ziel = self.fenster.ziel_oeffnen(z)
+        ansicht = Adw.ToolbarView(content=Adw.StatusPage(title=tr("Lade …"), child=Adw.Spinner(height_request=32)))
+        ansicht.add_top_bar(Adw.HeaderBar())
+        d = Adw.Dialog(title=tr(ziel.titel), content_width=520, content_height=560, child=ansicht)
+
+        def fertig(liste, fehler):
+            if fehler or not liste:
+                ansicht.set_content(Adw.StatusPage(icon_name="dialog-warning-symbolic" if fehler else "folder-symbolic", title=tr("Nicht geladen") if fehler else tr("Hier liegt noch keine Sicherung"),
+                                                   description=GLib.markup_escape_text(str(fehler)) if fehler else tr("FamilyTux sieht dort nur in seinen eigenen Ordner.")))
+                return
+            eigen = sicherung.archivname(self.b.server).split("/")[0]
+            seite = Adw.PreferencesPage()
+            for wer in sorted({a.server for a in liste}, key=lambda s: (s != eigen, s.lower())):
+                g = Adw.PreferencesGroup(title=GLib.markup_escape_text(wer))
+                for a in (a for a in liste if a.server == wer):
+                    r = Adw.ActionRow(title=_wann(a.zeit), subtitle=groesse(a.groesse), use_markup=False)
+                    k = Gtk.Button(label=tr("Wiederherstellen …"), valign=Gtk.Align.CENTER)
+                    k.connect("clicked", lambda _k, a=a: (d.close(), self.wiederherstellen(a, ziel)))
+                    r.add_suffix(k)
+                    g.add(r)
+                seite.add(g)
+            ansicht.set_content(seite)
+        d.present(self.fenster)
+        im_hintergrund(ziel.liste, fertig)
+
+    def wiederherstellen(self, a, ziel=None):
         if self.b.ssh.demo:
             self.fenster.melden(tr("In der Demo gibt es nichts wiederherzustellen."))
             return
         if self.b.status != "online":
             self.fenster.melden(tr("Der PC ist nicht erreichbar."))
             return
-        ziel = self.fenster.ziel(self.b.server)
+        ziel = ziel or self.fenster.ziel(self.b.server)
         self._wiederherstellen(f"{a.server}, {_wann(a.zeit)}", lambda lauf, tun: sicherung.holen(ziel, a.name, lauf, tun),
                                lambda: ziel.hinweis_lesen(a.name) if a.hinweis else "", a.name)
 

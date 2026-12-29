@@ -15,8 +15,8 @@ from .i18n import tr
 from .pfade import PROTOKOLL
 
 AUFHEBEN = 365 * 86400
-HILFE, BITTE, ANGEBOT, GESCHICKT, GEHOLT, ZEIT, ANRUF, ALARM = "hilfe", "bitte", "angebot", "geschickt", "geholt", "zeit", "anruf", "alarm"
-GRUPPEN = {"nachrichten": (HILFE, BITTE, ANGEBOT, ZEIT, ANRUF), "dateien": (ANGEBOT, GESCHICKT, GEHOLT, BITTE), "alarme": (ALARM,)}
+HILFE, BITTE, ANGEBOT, GESCHICKT, GEHOLT, ABLAGE_HIN, ABLAGE_HER, ZEIT, ANRUF, ALARM = "hilfe", "bitte", "angebot", "geschickt", "geholt", "ablage_hin", "ablage_her", "zeit", "anruf", "alarm"
+GRUPPEN = {"nachrichten": (HILFE, BITTE, ANGEBOT, ZEIT, ANRUF), "dateien": (ANGEBOT, GESCHICKT, GEHOLT, ABLAGE_HIN, ABLAGE_HER, BITTE), "alarme": (ALARM,)}
 SPALTEN = "id", "zeit", "wo", "pc", "konto", "art", "text", "datei", "lage", "lage_zeit"
 
 
@@ -111,7 +111,8 @@ def titel(e):
     if e.art == ALARM:
         return alarme.satz({"art": e.text, "name": e.datei})[0]
     return {HILFE: tr("{} braucht Hilfe"), BITTE: tr("{} bittet um eine Datei"), ANGEBOT: tr("{} schickt eine Datei"), ZEIT: tr("{} möchte mehr Zeit"),
-            ANRUF: tr("Anruf von {}"), GESCHICKT: tr("Datei an {} geschickt"), GEHOLT: tr("Datei von {} geholt")}[e.art].format(wer)
+            ANRUF: tr("Anruf von {}"), GESCHICKT: tr("Datei an {} geschickt"), GEHOLT: tr("Datei von {} geholt"),
+            ABLAGE_HIN: tr("Zwischenablage an {} geschickt"), ABLAGE_HER: tr("Zwischenablage von {} geholt")}[e.art].format(wer)
 
 
 def inhalt(e):
