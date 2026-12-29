@@ -19,6 +19,7 @@ BuildRequires:  python3-gobject
 BuildRequires:  desktop-file-utils
 BuildRequires:  appstream
 BuildRequires:  gnupg2
+BuildRequires:  openssh-clients
 BuildRequires:  tar
 BuildRequires:  rpm-build
 

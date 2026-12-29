@@ -21,7 +21,16 @@ FamilyTux selbst braucht auf den anderen PCs keinen Dienst. Nur wer Bildschirmze
 
 > **Zum ersten Mal dabei?** Die [Anleitung für den Einstieg](docs/anleitung.de.md) führt dich mit Bildern Schritt für Schritt durch alles, ganz ohne Vorkenntnisse.
 
-Für Linux mit GTK 4 und Libadwaita ab 1.8. Unter Fedora:
+Für Fedora 45, nur auf **deinem** PC:
+
+```bash
+sudo dnf copr enable mordu/familytux
+sudo dnf install familytux
+```
+
+Öffne danach **FamilyTux** im App-Menü. Neue Versionen kommen mit den normalen Updates, und die anderen PCs bringt FamilyTux selbst auf Stand. Das Paket liegt auf [COPR](https://copr.fedorainfracloud.org/coprs/mordu/familytux/), dem Ort für Zusatzpakete bei Fedora.
+
+**Aus dem Quelltext**, für andere Systeme mit GTK 4 und Libadwaita ab 1.8. Unter Fedora:
 
 ```bash
 sudo dnf install git golang python3-gobject python3-cairo gobject-introspection gtk4 libadwaita openssh-clients
@@ -30,14 +39,13 @@ cd familytux
 ./install.sh
 ```
 
-Das Skript legt die App in `~/.local` ab, ohne `sudo`. Öffne danach **FamilyTux** im App-Menü.
+Das Skript legt die App in `~/.local` ab, ohne `sudo`.
 
 - **Go** (`golang`) brauchst du nur, um Bildschirmzeit einzurichten. Alles andere geht auch ohne.
-- **Für Sicherungen** brauchst du zusätzlich `gnupg2`, für die Cloud auch `rclone`.
-- **Nur anschauen?** `python3 -m familytux --demo` startet im geklonten Ordner eine Demo mit vier erfundenen PCs, ohne Installation und ohne Verbindung.
+- **Für Sicherungen** brauchst du zusätzlich `gnupg2`.
 - **Zum Aktualisieren** im geklonten Ordner `git pull` und danach wieder `./install.sh` ausführen.
 
-Ein RPM für COPR ist vorbereitet (`familytux.spec`), aber noch nicht veröffentlicht.
+Für Sicherungen in die Cloud kommt in beiden Fällen `rclone` dazu. **Nur anschauen?** `familytux --demo` startet eine Demo mit vier erfundenen PCs, ohne Verbindung.
 
 ## Was es kann
 
@@ -155,10 +163,11 @@ Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](S
 
 1. Auf der Seite jedes gekoppelten PCs links auf den Papierkorb und dann auf **Entkoppeln** klicken. Das räumt dort alles weg: Bildschirmzeit mit allen Sperren, Programm, Konto und Schlüssel. Danach steht da, was entfernt wurde und was blieb. Das Konto des Kindes löscht es nur, wenn du das eigens anhakst. Mach das zuerst, dafür brauchst du FamilyTux noch
 2. PCs ohne Kopplung: im Reiter **Regeln** auf **Bildschirmzeit von diesem PC entfernen …** klicken, falls du sie eingerichtet hast. Auf PCs, die vor 0.9.0 gekoppelt wurden, löschst du außerdem in `~/.ssh/authorized_keys` die Zeile, die auf `familytux` endet
-3. Im geklonten Ordner:
+3. FamilyTux selbst entfernen. Hast du es aus dem Quelltext installiert, nimm stattdessen `./uninstall.sh` im geklonten Ordner:
 
 ```bash
-./uninstall.sh
+sudo dnf remove familytux
+sudo dnf copr remove mordu/familytux
 ```
 
 Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll in `~/.local/state/familytux` und der Schlüssel `~/.ssh/familytux` bleiben erhalten.

@@ -22,21 +22,19 @@ Das machst du nur auf **deinem** PC. Den anderen versorgt FamilyTux selbst, auch
 
 Wenn nach dem Passwort gefragt wird, siehst du beim Tippen nichts, auch keine Punkte. Das ist normal.
 
-**Du hast eine Datei bekommen, die mit `.rpm` endet?** Speichere sie im Ordner Downloads. Dann:
+Gib diese beiden Zeilen nacheinander ein. Die erste trägt den Ort ein, von dem FamilyTux kommt. Fedora weist dabei darauf hin, dass es kein Paket von Fedora selbst ist, und fragt, ob du das willst. Antworte mit **j** oder **y**, je nachdem, was dort steht:
 
 ```bash
-sudo dnf install ~/Downloads/familytux-*.rpm
+sudo dnf copr enable mordu/familytux
 ```
 
-Kommt „Datei oder Verzeichnis nicht gefunden“, liegt sie woanders. Dieser Befehl sucht sie und zeigt dir den Ort:
+Die zweite installiert es:
 
 ```bash
-find ~ -name "familytux-*.rpm"
+sudo dnf install familytux
 ```
 
-Setze den angezeigten Ort hinter `sudo dnf install` ein.
-
-**Du hast keine Datei?** Dann nimm die vier Zeilen unter [Installieren](../README.de.md#installation).
+Das war es. Neue Versionen kommen ab jetzt zusammen mit den normalen Updates deines PCs. Hattest du FamilyTux vorher aus einer Datei installiert, reicht die erste Zeile.
 
 Danach öffnest du **FamilyTux** über das App-Menü (Taste mit dem Logo drücken und „FamilyTux“ tippen).
 
@@ -313,8 +311,8 @@ FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.21.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen neuen PC |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

@@ -22,21 +22,19 @@ Open the app **Terminal**. You type commands there and send them with the Enter 
 
 When it asks for the password, you see nothing while typing, not even dots. That is normal.
 
-**Somebody gave you a file ending in `.rpm`?** Save it in your Downloads folder. Then:
+Enter these two lines one after the other. The first adds the place FamilyTux comes from. Fedora points out that it is not a package from Fedora itself and asks whether you want that. Answer with **y**:
 
 ```bash
-sudo dnf install ~/Downloads/familytux-*.rpm
+sudo dnf copr enable mordu/familytux
 ```
 
-If it says "No such file or directory", the file is somewhere else. This command looks for it and shows you the place:
+The second installs it:
 
 ```bash
-find ~ -name "familytux-*.rpm"
+sudo dnf install familytux
 ```
 
-Put that place after `sudo dnf install`.
-
-**You have no file?** Then use the four lines under [Install](../README.md#install).
+That is it. From now on, new versions arrive with your PC's normal updates. If you had installed FamilyTux from a file before, the first line is enough.
 
 After that, open **FamilyTux** from the app menu (press the key with the logo and type "FamilyTux").
 
@@ -313,8 +311,8 @@ FamilyTux is young. This is an honest list of what has been tried where, as of 0
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in |
-| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a new PC |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back |
+| Fedora Workstation 45 with GNOME | only in a test environment | lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

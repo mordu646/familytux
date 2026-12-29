@@ -21,7 +21,16 @@ FamilyTux itself needs no service on the other PCs. Only if you set up screen ti
 
 > **First time here?** The [getting started guide](docs/guide.md) takes you through everything step by step, with pictures and without any previous knowledge.
 
-For Linux with GTK 4 and Libadwaita 1.8 or newer. On Fedora:
+For Fedora 45, only on **your** PC:
+
+```bash
+sudo dnf copr enable mordu/familytux
+sudo dnf install familytux
+```
+
+Then open **FamilyTux** from your app menu. New versions arrive with your normal updates, and FamilyTux keeps the other PCs up to date itself. The package is on [COPR](https://copr.fedorainfracloud.org/coprs/mordu/familytux/), Fedora's place for extra packages.
+
+**From source**, for other systems with GTK 4 and Libadwaita 1.8 or newer. On Fedora:
 
 ```bash
 sudo dnf install git golang python3-gobject python3-cairo gobject-introspection gtk4 libadwaita openssh-clients
@@ -30,14 +39,13 @@ cd familytux
 ./install.sh
 ```
 
-The script puts the app into `~/.local`, no `sudo` needed. Then open **FamilyTux** from your app menu.
+The script puts the app into `~/.local`, no `sudo` needed.
 
 - **Go** (`golang`) is only needed to set up screen time. Everything else works without it.
-- **For backups** you also need `gnupg2`, plus `rclone` for the cloud.
-- **Just looking?** `python3 -m familytux --demo` starts a demo in the cloned folder with four made-up PCs, without installing and without connecting to anything.
+- **For backups** you also need `gnupg2`.
 - **To update,** run `git pull` in the cloned folder, then `./install.sh` again.
 
-An RPM for COPR is prepared (`familytux.spec`), but not published yet.
+For backups to the cloud, add `rclone` in both cases. **Just looking?** `familytux --demo` starts a demo with four made-up PCs, without connecting to anything.
 
 ## What it does
 
@@ -155,10 +163,11 @@ Found a security problem? Please report it privately, see [SECURITY.md](SECURITY
 
 1. On the page of every PC you paired, click the trash can on the left and **Unpair**. This cleans up everything there: screen time with all its locks, the program, the account and the key. Afterwards you see what was removed and what stayed. The child's account is only deleted if you tick that. Do this first, you still need FamilyTux for it
 2. PCs without pairing: click **Remove screen time from this PC …** in the **Rules** tab if you set it up. On PCs paired before 0.9.0, also delete the line ending in `familytux` from `~/.ssh/authorized_keys` there
-3. In the cloned folder:
+3. Remove FamilyTux itself. If you installed it from source, run `./uninstall.sh` in the cloned folder instead:
 
 ```bash
-./uninstall.sh
+sudo dnf remove familytux
+sudo dnf copr remove mordu/familytux
 ```
 
 Your PC list and settings in `~/.config/familytux`, history and log in `~/.local/state/familytux` and the key `~/.ssh/familytux` are kept.
