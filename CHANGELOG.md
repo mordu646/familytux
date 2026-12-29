@@ -4,7 +4,7 @@ What changed for users, newest version first.
 
 ## 0.22.1 – 2026-12-29
 
-- Changed: the passphrase for the key needs at least six characters instead of ten. The passwords for backups stay at ten.
+- Changed: the passphrase for the key needs at least six characters instead of ten, and the window recommends three or four random words. The passwords for backups stay at ten.
 
 ## 0.22.0 – 2026-12-29
 

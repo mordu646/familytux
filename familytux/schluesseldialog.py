@@ -48,7 +48,8 @@ def schuetzen(fenster):
     seite = Adw.PreferencesPage()
     g = Adw.PreferencesGroup(description=tr("Mit diesem Schlüssel öffnet FamilyTux alle gekoppelten PCs. Eine Passphrase schützt ihn, falls jemand die Datei kopiert.") + "\n\n" + (
         tr("Dein Schlüssel ist geschützt. Hier änderst du die Passphrase.") if schon else
-        tr("Schreib sie dir auf. Vergisst du sie, musst du alle PCs neu koppeln.")))
+        tr("Schreib sie dir auf. Vergisst du sie, musst du alle PCs neu koppeln.")) + "\n\n" +
+        tr("Mindestens {} Zeichen. Empfehlung: drei oder vier zufällige Wörter. Das ist leicht zu merken und schwer zu erraten.").format(MINDESTENS))
     alt = _feld(tr("Bisherige Passphrase"))
     neu, noch = _feld(tr("Neue Passphrase") if schon else tr("Passphrase")), _feld(tr("Wiederholen"))
     merken = _merkzeile(True)
@@ -99,7 +100,7 @@ def schuetzen(fenster):
         weg.connect("activated", ohne)
         g.add(weg)
         seite.add(g)
-    d.set_content_height(560 if schon else 430)
+    d.set_content_height(620 if schon else 500)
     d.present(fenster)
 
 

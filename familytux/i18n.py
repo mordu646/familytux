@@ -1117,6 +1117,7 @@ EN = {
     "Dann fragt FamilyTux nicht jedes Mal nach": "FamilyTux then does not ask every time",
     "Mit diesem Schlüssel öffnet FamilyTux alle gekoppelten PCs. Eine Passphrase schützt ihn, falls jemand die Datei kopiert.": "With this key, FamilyTux opens all paired PCs. A passphrase protects it in case somebody copies the file.",
     "Dein Schlüssel ist geschützt. Hier änderst du die Passphrase.": "Your key is protected. Here you change the passphrase.",
+    "Mindestens {} Zeichen. Empfehlung: drei oder vier zufällige Wörter. Das ist leicht zu merken und schwer zu erraten.": "At least {} characters. Recommended: three or four random words. That is easy to remember and hard to guess.",
     "Schreib sie dir auf. Vergisst du sie, musst du alle PCs neu koppeln.": "Write it down. If you forget it, you have to pair all PCs again.",
     "Bisherige Passphrase": "Current passphrase",
     "Neue Passphrase": "New passphrase",
