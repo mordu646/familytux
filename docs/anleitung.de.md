@@ -400,8 +400,8 @@ FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.5:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | der direkte Weg von unterwegs mit DDNSS.de und einem Handy-Hotspot, Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server und mit anderen DNS-Anbietern, Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |
