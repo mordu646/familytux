@@ -1,4 +1,6 @@
 """Das Fenster „Von unterwegs“: welcher Weg gilt, wer dazugehört und ob er gerade geht. Was dabei passiert, steht in unterwegs.py."""
+import time
+
 from gi.repository import Adw, GLib, Gtk
 
 from . import namen
@@ -27,11 +29,13 @@ class Unterwegsdialog(Adw.Dialog):
         for w in (Adw.HeaderBar(), self.meldung, self.stand):
             ansicht.add_top_bar(w)
         self.set_child(ansicht)
-        self.lage, self.prueft, self.laeuft, self.packt_aus = None, False, False, False
+        self.lage, self.prueft, self.laeuft, self.packt_aus, self.geprueft, self.gezeigt = None, False, False, False, 0, None
         self.wahl, self.aendern = self.u.weg(), False
         self._bauen()
         if self.u.weg() != AUS:
             self.pruefen()
+        takt = GLib.timeout_add_seconds(2, self._auffrischen)
+        self.connect("closed", lambda _d: GLib.source_remove(takt))
 
     # --- Aufbau ---
     def _bauen(self):
@@ -126,11 +130,35 @@ class Unterwegsdialog(Adw.Dialog):
 
     def _ueberblick(self):
         """Alles auf einen Blick: jedes Gerät, das am Tunnel hängt, und wie es ihm geht"""
-        direkt = self.u.weg() == DIREKT
-        g, l = Adw.PreferencesGroup(title=tr("Überblick")), self.lage
-        knopf = Gtk.Button(label=tr("Jetzt prüfen"), valign=Gtk.Align.CENTER, css_classes=["flat"], sensitive=not self.prueft)
-        knopf.connect("clicked", lambda _k: self.pruefen())
-        g.set_header_suffix(knopf)
+        self.gruppe, self.zeilen = Adw.PreferencesGroup(title=tr("Überblick")), []
+        self.pruefknopf = Gtk.Button(label=tr("Jetzt prüfen"), valign=Gtk.Align.CENTER, css_classes=["flat"])
+        self.pruefknopf.connect("clicked", lambda _k: self.pruefen(True))
+        self.gruppe.set_header_suffix(self.pruefknopf)
+        self._fuellen()
+        return self.gruppe
+
+    def _stand(self):
+        """Alles, wovon die Zeilen abhängen. Ändert es sich, sind sie neu zu schreiben."""
+        f = self.fenster
+        return [self.prueft, self.lage, self.u.weg(), self.u.hier_an(), *((b.server.name, b.status, b.weg and b.weg[1], b.meldung, b.vorgang, self.u.fehlt(b.server), self.u.nicht_hier(b.server),
+                                                                          f.tunnelfehler.get(b), b in f.tunnel_laeuft) for b in f.beobachter)]
+
+    def _auffrischen(self):
+        """Alle zwei Sekunden: Was sich geändert hat, steht gleich da. Der Rest des Fensters bleibt, wie er ist, auch angefangene Eingaben."""
+        if self.u.weg() != AUS and not self.laeuft:
+            if self.gezeigt != self._stand():
+                self._fuellen()
+            if not self.prueft and time.monotonic() > self.geprueft + 30:
+                self.pruefen(leise=True)
+        return True
+
+    def _fuellen(self):
+        direkt, g, l = self.u.weg() == DIREKT, self.gruppe, self.lage
+        self.gezeigt = self._stand()
+        self.pruefknopf.set_sensitive(not self.prueft)
+        for z in self.zeilen:
+            g.remove(z)
+        self.zeilen = []
         offen = tr("Wird geprüft …") if self.prueft else ""
         gut, schlecht = "object-select-symbolic", "dialog-warning-symbolic"
 
@@ -138,6 +166,7 @@ class Unterwegsdialog(Adw.Dialog):
             z = _zeile(titel, unter)
             z.add_prefix(Gtk.Image(icon_name="content-loading-symbolic" if ok is None else gut if ok else schlecht))
             g.add(z)
+            self.zeilen.append(z)
             return z
         hier = self.u.hier_an()
         neue = [b.server.name for b in self.fenster.beobachter if self.u.nicht_hier(b.server)]
@@ -162,8 +191,7 @@ class Unterwegsdialog(Adw.Dialog):
             if not self.u.geht(s):
                 continue
             if self.u.fehlt(s):
-                fehler = self.fenster.tunnelfehler.get(b)
-                dazu(s.name, fehler or tr("Kommt dazu, sobald der PC online ist."), False if fehler else None)
+                dazu(s.name, *self._noch_nicht(b, direkt))
                 continue
             jetzt = tr("Gerade durch den Tunnel verbunden.") if b.status == "online" and b.weg and b.weg[1] == tr("Unterwegs") else \
                 tr("Gerade im Heimnetz verbunden.") if b.status == "online" else tr("Gerade nicht erreichbar.")
@@ -174,7 +202,22 @@ class Unterwegsdialog(Adw.Dialog):
                 continue
             zuletzt = "" if t is None else " " + tr("Am Server zuletzt gemeldet: {}.").format(_vor(t))
             dazu(s.name, jetzt + zuletzt, None if self.prueft or not l else t is not None and t < 300)
-        return g
+
+    def _noch_nicht(self, b, direkt):
+        """(Text, Zeichen) für einen PC, der noch keinen Tunnel hat: worauf er wartet"""
+        if b in self.fenster.tunnel_laeuft:
+            return tr("Wird gerade eingerichtet …"), None
+        if direkt and self.u.d["dns"]["art"] != namen.DESEC and not self.u.name(b.server):
+            return tr("Für diesen PC fehlt noch ein Name beim DNS-Anbieter. Trag ihn oben über „Ändern …“ ein."), False
+        if b.vorgang:
+            return tr("Kommt dran, sobald das hier fertig ist: {}").format(b.vorgang), None
+        if b in self.fenster.tunnelfehler:
+            return self.fenster.tunnelfehler[b], False
+        if b.status == "online":
+            return tr("Ist online und kommt gleich dran."), None
+        if b.status == "verbinde":
+            return tr("Wird im Heimnetz gesucht …"), None
+        return (b.meldung + " " if b.meldung else "") + tr("Ist er an und im selben Netz wie dieses Gerät? Dann kommt er von selbst dazu."), False
 
     def _aus(self):
         g = Adw.PreferencesGroup()
@@ -407,8 +450,8 @@ class Unterwegsdialog(Adw.Dialog):
                 self.rahmen.get_child().set_sensitive(True)     # die Eingaben bleiben stehen
             else:
                 self.wahl, self.aendern = self.u.weg(), False
-                fertig(r)
                 self._bauen()
+                fertig(r)
         im_hintergrund(arbeit, ende)
 
     def einrichten(self, server, port):
@@ -425,6 +468,7 @@ class Unterwegsdialog(Adw.Dialog):
             def fertig(r):
                 if r == "passwort":
                     self.wahl = SERVER
+                    self._bauen()
                     passwort_fragen(self, [server.adresse], los, lambda: None)
                     return
                 self.fenster.tunnel_ueberall()
@@ -468,17 +512,23 @@ class Unterwegsdialog(Adw.Dialog):
                 self._warnen(tr("Nicht erreichbar und darum noch nicht aufgeräumt: {}. PCs räumt FamilyTux auf, sobald sie wieder zuhause sind.").format(", ".join(offen)))
         self._arbeiten(lambda: self.u.ausschalten(self.fenster.ssh, pcs, self._sagen), fertig)
 
-    def pruefen(self):
+    def pruefen(self, von_hand=False, leise=False):
+        """von_hand: Auch PCs, bei denen es vorhin nicht ging, sind sofort wieder dran."""
         if self.prueft:
             return
-        self.prueft = True
+        self.prueft, self.geprueft = not leise, time.monotonic()
+        if von_hand:
+            for b in self.fenster.beobachter:
+                b.auffrischen()
+            self.fenster.tunnel_ueberall()
         pcs = [b.server for b in self.fenster.beobachter]
 
         def fertig(lage, fehler):
-            self.prueft, self.lage = False, lage
-            if fehler:
+            self.prueft, self.lage = False, self.lage if leise and fehler else lage
+            if fehler and not leise:
                 self._warnen(str(fehler))
-            if not self.laeuft:
-                self._bauen()
-        self._bauen()
+            if not self.laeuft and self.u.weg() != AUS:
+                self._fuellen()
+        if not leise and not self.laeuft:
+            self._fuellen()
         im_hintergrund(lambda: self.u.pruefen(self.fenster.ssh, pcs), fertig)

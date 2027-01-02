@@ -63,6 +63,7 @@ class Fenster(Adw.ApplicationWindow):
         self.ssh = Demo() if demo else verbindung.SSH()
         self.unterwegs = DemoUnterwegs() if demo else Unterwegs()
         self.ssh.tunnel = self.unterwegs.adresse
+        self.tunnel_laeuft = set()
         self.tunnelfehler, self._tunnel_wann = {}, {}   # Beobachter: warum sein Tunnel noch fehlt, nächster Versuch
         self.kinderapps = DemoKinderapps(self.ssh) if demo else Kinderapps(self.ssh)
         self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=eigener_schluessel)
@@ -236,11 +237,13 @@ class Fenster(Adw.ApplicationWindow):
         """Jeder gekoppelte PC bekommt den Tunnel von selbst, auch ein ganz neuer. Ist er abgeschaltet, räumt FamilyTux ihn genauso weg."""
         u = self.unterwegs
         fehlt = u.fehlt(b.server)
-        if self.ssh.demo or b.status != "online" or b.vorgang or not (fehlt or u.uebrig(b.server)) or time.monotonic() < self._tunnel_wann.get(b, 0):
+        if self.ssh.demo or b in self.tunnel_laeuft or b.status != "online" or b.vorgang or not (fehlt or u.uebrig(b.server)) or time.monotonic() < self._tunnel_wann.get(b, 0):
             return
         self._tunnel_wann[b] = time.monotonic() + NOCHMAL
+        self.tunnel_laeuft.add(b)
 
         def fertig(_r, fehler):
+            self.tunnel_laeuft.discard(b)
             if fehler:
                 self.tunnelfehler[b] = str(fehler)
             else:

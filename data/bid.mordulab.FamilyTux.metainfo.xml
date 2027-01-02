@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.23.5" date="2027-01-02">
+      <description>
+        <p>The window "On the go" updates by itself and says what each PC is waiting for.</p>
+        <p xml:lang="de">Das Fenster „Von unterwegs“ aktualisiert sich selbst und sagt, worauf jeder PC wartet.</p>
+      </description>
+    </release>
     <release version="0.23.4" date="2027-01-02">
       <description>
         <p>More DNS providers to choose from, and FamilyTux reads the update URL they give you to copy.</p>

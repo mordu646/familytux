@@ -2,6 +2,10 @@
 
 What changed for users, newest version first.
 
+## 0.23.5 – 2027-01-02
+
+- The window "On the go" updates by itself and says what each PC is waiting for: out of reach, being set up, or a name that is missing. "Check now" also tries again right away.
+
 ## 0.23.4 – 2027-01-02
 
 - Direct way: IPv64.net and STRATO are new among the DNS providers. spDYN takes an update token for each name.

@@ -396,7 +396,7 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.4:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.5:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
