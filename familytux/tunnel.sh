@@ -501,7 +501,8 @@ suchen() {
         nachschlagen "$host"
         [ -n "$v4" ] && [ "$v4" != "$(gemerkt ip4)" ] || continue   # dieselbe Adresse: Beide sind im selben Netz
         [ -z "$hat6" ] || [ -z "$(gemerkt ip6)" ] || continue       # Über IPv6 geht es einfacher
-        er=${art:-bleibt}; du=${ich%-*}
+        er=${art:-bleibt}; [ "$er$gport" != "fest$port" ] || er=bleibt
+        du=${ich%-*}
         [ "$du$er" != wechseltwechselt ] || continue
         seit=$(awk -v s="$s" -v m="$v4-$marke-$ich" '$1 == s && $2 == m { print $3 }' "$suche" 2>/dev/null)
         [ -n "$seit" ] && [ -z "$wach" ] && [ "$(awk -v s="$s" '$1 == s { print $3 }' "$horch")" -lt "$seit" ] || seit=$jetzt
@@ -622,15 +623,17 @@ absenden() {  # was als IPv6-Adresse eingetragen wird
     stand=$(urteil "$(printf %s "$antwort" | tail -n 1)" "$(printf %s "$antwort" | sed '$d')")
 }
 
+# Ein leeres Feld hieße bei manchen Anbietern: Lass stehen, was da ist. Dann stünde dort weiter der Port vom letzten Netz. Ohne IPv6 kommt darum
+# immer ein Hinweis hinein, auch wenn der Port einfach der eigene ist.
 eintragen() {  # die echte IPv6-Adresse oder der Hinweis auf den Port
-    case ${nat%-*} in fest|wechselt) ;; *) echo "$ip6"; return ;; esac
+    case ${nat%-*} in fest|wechselt) ;; *) [ -z "$ip6" ] || { echo "$ip6"; return; } ;; esac
     [ -n "$ip4" ] && [ $(($(date +%s) - ${ohnemarke:-0})) -gt 86400 ] || { echo "$ip6"; return; }
     if [ -n "$ip6" ]; then      # Haben alle IPv6, geht es darüber. Wer sich noch nie gemeldet hat, zählt nicht.
         fehlt6=$(gegen | while read -r _s _w host _p _ssh; do nachschlagen "$host"; [ -z "$v4" ] || [ -n "$hat6" ] || echo ja; done)
         [ -n "$fehlt6" ] || { echo "$ip6"; return; }
     fi
     f=$((0xf000 + ${zaehler:-0} % 256 * 4)); [ -z "$ip6" ] || f=$((f + 1))
-    case $nat in wechselt) f=$((f + 2)); q=1 ;; *) q=${nat#fest-} ;; esac
+    case $nat in wechselt) f=$((f + 2)); q=1 ;; fest-*) q=${nat#fest-} ;; *) q=$(wert port) ;; esac
     printf '100::%x:%x\n' "$f" "$q"
 }
 

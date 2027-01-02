@@ -324,11 +324,11 @@ class Port(unittest.TestCase):
         """Der Port kommt nur dann zum DNS-Anbieter, wenn es ohne ihn nicht geht."""
         teil = stueck("eintragen() {", "# Wann hat sich wer zuletzt gemeldet")
         for nat, ip6, hat6, ohne, soll in (
-                ("bleibt", "", "", 0, ""), ("bleibt", "2001:db8::1", "", 0, "2001:db8::1"), ("unklar", "", "", 0, ""),
+                ("bleibt", "", "", 0, "100::f00c:ca6c"), ("bleibt", "2001:db8::1", "", 0, "2001:db8::1"), ("unklar", "", "", 0, "100::f00c:ca6c"),
                 ("fest-47123", "", "", 0, "100::f00c:b813"), ("wechselt", "", "", 0, "100::f00e:1"),
                 ("wechselt", "2001:db8::1", "", 0, "100::f00f:1"), ("fest-47123", "2001:db8::1", "ja", 0, "2001:db8::1"),
                 ("fest-47123", "", "", 999000, "")):
-            s = (f'nat={nat}; ip4=203.0.113.1; ip6={ip6}; zaehler=3; ohnemarke={ohne}; date() {{ echo 1000000; }}; gegen() {{ echo "S w host 1 2"; }}; '
+            s = (f'nat={nat}; ip4=203.0.113.1; ip6={ip6}; zaehler=3; ohnemarke={ohne}; date() {{ echo 1000000; }}; wert() {{ echo 51820; }}; gegen() {{ echo "S w host 1 2"; }}; '
                  f'nachschlagen() {{ v4=1; hat6={hat6}; }}\n{teil}\neintragen')
             self.assertEqual(sh(s), soll)
             if soll.startswith("100::"):        # die App liest dasselbe
