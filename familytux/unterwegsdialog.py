@@ -39,9 +39,9 @@ class Unterwegsdialog(Adw.Dialog):
         if self.wahl == SERVER and self.u.weg() != SERVER:
             seite.add(self._eingabe())
         if self.u.weg() != AUS:
-            seite.add(self._ueberblick())
             if self.wahl == AUS:
                 seite.add(self._aus())
+            seite.add(self._ueberblick())
         seite.add(self._erklaerung())
         seite.set_sensitive(not self.laeuft)
         self.rahmen.set_child(seite)

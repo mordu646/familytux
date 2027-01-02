@@ -305,7 +305,7 @@ This is how you reach your PCs when you or they are not at home, for example whe
 You need a small Linux server that can be reached from the internet and that you log in to over SSH with a key. A way without any server is in the works.
 
 1. At the provider of the server, allow **UDP 51820** for incoming connections. At Oracle, you do that in the web console, in the network under **Security Lists**
-2. In the overview, click **On the go …** in the toolbar on the left and choose **Through my server**
+2. In the overview, click **On the go …** in the toolbar on the left, the button with the shield, and choose **Through my server**
 3. Enter address and user and click **Set up**. Fedora asks for your password once, FamilyTux does the rest
 4. Every paired PC joins by itself as soon as it is online, including one you pair later. Your device has to reach it in the home network once for that
 

@@ -305,7 +305,7 @@ So erreichst du deine PCs, wenn du oder sie nicht zuhause sind, zum Beispiel wen
 Du brauchst einen kleinen Linux-Server, der aus dem Internet erreichbar ist und auf den du per SSH mit einem Schlüssel kommst. Ein Weg ganz ohne Server ist in Arbeit.
 
 1. Gib beim Anbieter des Servers **UDP 51820** für eingehende Verbindungen frei. Bei Oracle geht das in der Web-Oberfläche beim Netzwerk unter **Security Lists**
-2. Klick in der Übersicht links in der Leiste auf **Von unterwegs …** und wähl **Über meinen Server**
+2. Klick in der Übersicht links in der Leiste auf **Von unterwegs …**, den Knopf mit dem Schild, und wähl **Über meinen Server**
 3. Trag Adresse und Benutzer ein und klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort, den Rest macht FamilyTux
 4. Jeder gekoppelte PC kommt von selbst dazu, sobald er online ist, auch einer, den du erst später koppelst. Dafür muss dein Gerät ihn einmal im Heimnetz erreichen
 
