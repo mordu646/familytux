@@ -2,6 +2,13 @@
 
 What changed for users, newest version first.
 
+## 0.23.6 – 2027-01-02
+
+- Direct way: the check mark next to a PC only shows when it really answers. Before, it stayed for up to five minutes after the connection was gone.
+- Direct way: after a change of network the devices notice sooner and find each other faster.
+- Direct way: when a mobile network changes the port number and IPv6 is missing on one side, FamilyTux says that the direct way does not work from there. Where both sides have IPv6, it is now tried first.
+- An update of FamilyTux also brings the tunnel up to date, on this device and on every paired PC, without a password and without setting it up again.
+
 ## 0.23.5 – 2027-01-02
 
 - The window "On the go" updates by itself and says what each PC is waiting for: out of reach, being set up, or a name that is missing. "Check now" also tries again right away.

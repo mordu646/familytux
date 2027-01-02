@@ -1,7 +1,10 @@
 import base64
 import json
+import socket
+import struct
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -32,7 +35,7 @@ class FalschesSSH:
         if server.adresse in self.aus:
             raise Fehler("weg", "offline")
         letzte = skript[skript.rindex("case ${1:-}"):]
-        self.rief.append((server.adresse, next(w for w in ("einrichten", "vorbereiten", "abschied", "lage", "weg") if f"' {w} " in letzte), skript))
+        self.rief.append((server.adresse, next(w for w in ("einrichten", "vorbereiten", "abschied", "erneuern", "lage", "weg") if f"' {w} " in letzte), skript))
         return f"@@schluessel {S if server.adresse == 'vps' else K}\n@@fertig\n"
 
 
@@ -152,6 +155,17 @@ class Direkt(Basis):
         self.u.nachziehen()
         self.assertEqual((self.u.nicht_hier(LEO), self.u.adresse(LEO)), (False, self.u.d["netz"] + ".3"))
 
+    def test_neues_skript(self):
+        """Nach einem Update bekommt der PC das neue Skript, und der Tunnel dorthin gilt dabei weiter."""
+        self.u.direkt(self.ssh, dns(), [LEO])
+        self.assertFalse(self.u.veraltet(LEO))
+        del self.u.d["pcs"][self.u._wer(LEO)]["skript"]     # so steht es von 0.23.5 da
+        self.assertTrue(self.u.veraltet(LEO))
+        self.assertTrue(self.u.adresse(LEO))
+        self.u.erneuern(self.ssh, LEO)
+        self.assertEqual(self.ssh.rief[-1][:2], ("leo.local", "erneuern"))
+        self.assertFalse(self.neu().veraltet(LEO))
+
     def test_hin_und_her(self):
         self.u.ueber_server(self.ssh, TREFF)
         self.u.pc_dazu(self.ssh, LEO)
@@ -256,6 +270,60 @@ class Namen(unittest.TestCase):
         d = dns(url=namen.ANBIETER["spdyn"][2], geheim="", je={"leo.spdns.de": "t1", "papa.spdns.de": "t2"})
         self.assertEqual([namen.angaben(d, n)[2] for n in d["je"]], ["zugang " + base64.b64encode(t).decode() for t in (b"leo.spdns.de:t1", b"papa.spdns.de:t2")])
         self.assertIn("domains=leo&", namen.angaben(dns(url=namen.ANBIETER["duckdns"][2]), "leo.duckdns.org")[1])
+
+
+class Stille(unittest.TestCase):
+    def test_lebenszeichen(self):
+        """Was ankommt, zählt. Ein frischer Handschlag ohne Verkehr danach ist keine Verbindung."""
+        t = unterwegs.SKRIPT.read_text()
+        teil = t[t.index("horchen() {"):t.index("# Beim direkten Weg klopfen beide")]
+        with tempfile.TemporaryDirectory() as d:
+            def stille(hand, rein, uhr):
+                zeile = "\t".join((K, "(none)", "x:1", "10.1.1.3/32", str(hand), str(rein), "5", "25"))
+                skript = f'k=familytux; horch="{d}/horch"; date() {{ echo {uhr}; }}; wg() {{ printf "kopf\\n%s\\n" "{zeile}"; }}\n{teil}\nhorchen; stille {K}'
+                return int(subprocess.run(["sh", "-c", skript], capture_output=True, text=True, check=True).stdout)
+            self.assertEqual(stille(0, 0, 1000), 1000)      # noch nie
+            self.assertEqual(stille(1010, 148, 1030), 0)
+            self.assertEqual(stille(1010, 212, 1060), 0)
+            self.assertEqual(stille(1010, 212, 1090), 30)
+            self.assertEqual(stille(1010, 212, 1120), 60)
+            self.assertEqual(stille(1130, 92, 1150), 0)     # wieder da, der Zähler fing neu an
+        with tempfile.TemporaryDirectory() as d:            # beim ersten Mal zählt der Handschlag
+            self.assertEqual(stille(900, 5000, 1000), 100)
+
+
+class Port(unittest.TestCase):
+    def antwort(self, versatz):
+        """Spielt den STUN-Server. versatz: um so viel ändert das Netz die Portnummer"""
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.bind(("127.0.0.1", 0))
+        self.addCleanup(s.close)
+
+        def los():
+            d, a = s.recvfrom(999)
+            s.sendto(struct.pack("!HHI", 0x101, 20, 0x2112A442) + d[8:20] + struct.pack("!HH3sx", 0x8022, 3, b"abc")
+                     + struct.pack("!HHBBHI", 0x20, 8, 0, 1, a[1] + versatz ^ 0x2112, 1), a)
+        threading.Thread(target=los, daemon=True).start()
+        with mock.patch.object(unterwegs, "STUN", (s.getsockname(),)):
+            return unterwegs._stun()
+
+    def test_portnummer(self):
+        self.assertIs(self.antwort(0), True)
+        self.assertIs(self.antwort(1), False)
+
+    def test_gebaute_adresse(self):
+        """64:ff9b::… hat das Mobilfunknetz aus der IPv4-Adresse gebaut. Der PC hat dann kein IPv6."""
+        def namen_(*a):
+            return mock.patch("socket.getaddrinfo", return_value=[(0, 0, 0, "", (x, 0)) for x in a])
+        with namen_("203.0.113.2", "64:ff9b::cb00:7102"):
+            self.assertEqual([len(x) for x in unterwegs._adressen("x")], [1, 0])
+        with namen_("203.0.113.2", "2001:db8::5"):
+            self.assertEqual([len(x) for x in unterwegs._adressen("x")], [1, 1])
+        t = unterwegs.SKRIPT.read_text()
+        teil = t[t.index("treffpunkt() {"):t.index("gemerkt() {")]
+        for v6, sekunde, soll in (("64:ff9b::cb00:7102", 0, "203.0.113.2"), ("2001:db8::5", 0, "2001:db8::5"), ("2001:db8::5", 30, "203.0.113.2")):
+            s = f'ip() {{ echo default; }}; date() {{ echo {sekunde}; }}; getent() {{ [ $1 = ahostsv4 ] && echo 203.0.113.2 || echo {v6}; }}\n{teil}\ntreffpunkt x'
+            self.assertEqual(subprocess.run(["sh", "-c", s], capture_output=True, text=True).stdout.strip(), soll)
 
 
 class Weg(unittest.TestCase):

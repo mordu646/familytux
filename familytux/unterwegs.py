@@ -3,12 +3,14 @@
 Ein WireGuard-Tunnel, durch den nur FamilyTux läuft. Was auf den einzelnen Seiten geschieht, steht in tunnel.sh. Hier steht, wer dazugehört und
 in welcher Reihenfolge eingerichtet wird. Die geheimen Schlüssel bleiben auf den PCs, hier liegen nur die öffentlichen.
 """
+import hashlib
 import ipaddress
 import json
 import re
 import secrets
 import shlex
 import socket
+import struct
 import subprocess
 import threading
 import time
@@ -26,7 +28,9 @@ AUS, SERVER, DIREKT = "aus", "server", "direkt"
 PORT = 51820
 KONTO = "familytux"         # nur gekoppelte PCs, siehe einrichten.sh
 GERAET = Path("/sys/class/net/familytux")
-LAGE = Path("/run/familytux-tunnel.lage")     # schreibt tunnel.sh jede Minute
+STUN = (("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302))
+MAGISCH = 0x2112A442         # steht so in RFC 8489
+LAGE = Path("/run/familytux-tunnel.lage")     # schreibt tunnel.sh alle 30 Sekunden
 WG = r"[A-Za-z0-9+/]{43}="
 
 
@@ -61,6 +65,64 @@ def _ueber_ssh(ssh, server, befehl, eingabe="", zeit=300):
         if f.art == "sonst":
             raise Fehler(f"{server.name}: {f}") from None
         raise
+
+FRISCH = 100         # Sekunden. Beim direkten Weg melden sich beide Seiten alle 25, und nachgesehen wird alle 30.
+
+
+def _skript_stand():
+    return hashlib.sha256(SKRIPT.read_bytes()).hexdigest()[:16]
+
+
+def _hier(art, ziel):
+    """Unter welcher Adresse spricht dieses Gerät gerade mit dem Internet? Verschickt wird dabei nichts."""
+    with socket.socket(art, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect((ziel, 9))
+            return s.getsockname()[0]
+        except OSError:
+            return ""
+
+
+_ports = {}         # eigene Adresse: (Antwort, gilt bis)
+
+
+def port_bleibt():
+    """Kommt dieses Gerät mit seiner eigenen Portnummer im Internet an (IPv4)? None, wenn das gerade niemand sagen kann. Fragt per STUN."""
+    hier = _hier(socket.AF_INET, "192.0.2.1")
+    if not hier:
+        return None
+    if _ports.get(hier, (None, 0))[1] < time.monotonic():
+        _ports[hier] = _stun(), time.monotonic() + 300
+    return _ports[hier][0]
+
+
+def _stun():
+    for ziel in STUN:
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.settimeout(3)
+                s.bind(("", 0))
+                wer = secrets.token_bytes(12)
+                s.sendto(struct.pack("!HHI", 1, 0, MAGISCH) + wer, ziel)
+                d, i = s.recv(999), 20
+                while d[8:20] == wer and i + 8 <= len(d):
+                    art, lang = struct.unpack("!HH", d[i:i + 4])
+                    if art == 0x20:         # XOR-MAPPED-ADDRESS
+                        return struct.unpack("!H", d[i + 6:i + 8])[0] ^ MAGISCH >> 16 == s.getsockname()[1]
+                    i += 4 + lang + -lang % 4
+        except OSError:
+            pass
+    return None
+
+
+def _adressen(name):
+    """(IPv4, IPv6) eines Namens. Was ein Mobilfunknetz aus der IPv4-Adresse gebaut hat (DNS64), zählt nicht als IPv6."""
+    try:
+        alle = {ipaddress.ip_address(a[4][0].split("%")[0]) for a in socket.getaddrinfo(name, None, type=socket.SOCK_DGRAM)}
+    except (OSError, UnicodeError):
+        alle = set()
+    v4 = {a for a in alle if a.version == 4}
+    return v4, {a for a in alle if a.version == 6 and a.packed[-4:] not in {b.packed for b in v4}}
 
 
 def _privat(host):
@@ -282,7 +344,7 @@ class Unterwegs:
             self.d["dns"]["namen"] |= {"": self.name(), wer: pc["name"]}
         pc["schluessel"] = _schluessel(_ueber_ssh(ssh, server, "vorbereiten"))
         _schluessel(_ueber_ssh(ssh, server, "einrichten", self.fuer_pc(pc)))
-        pc["fertig"] = True
+        pc |= {"fertig": True, "skript": _skript_stand()}
 
     def nachziehen(self, sagen=lambda _t: None):
         """Direkter Weg: Dieses Gerät lernt die PCs kennen, die seit dem letzten Mal dazugekommen sind."""
@@ -324,8 +386,24 @@ class Unterwegs:
             _schluessel(_ueber_ssh(ssh, self.server(), "einrichten", self.fuer_server()))
             text = _ueber_ssh(ssh, server, "einrichten", self.fuer_pc(pcs[wer]))
             _schluessel(text)
-            pcs[wer]["fertig"] = True
+            pcs[wer] |= {"fertig": True, "skript": _skript_stand()}
             self._sichern()
+
+    def veraltet(self, server):
+        """Läuft auf dem PC noch das Skript einer früheren Version von FamilyTux?"""
+        pc = self.d.get("pcs", {}).get(self._wer(server), {})
+        return self.weg() != AUS and bool(pc.get("fertig")) and pc.get("skript") != _skript_stand()
+
+    def erneuern(self, ssh, server):
+        """Bringt das neue Skript auf den PC, auch durch den Tunnel. Schlüssel, Adressen und Verbindung bleiben."""
+        with self._schloss:
+            text = _ueber_ssh(ssh, server, "erneuern")
+            if "@@fertig" not in text:
+                _schluessel(text)
+            pc = self.d.get("pcs", {}).get(self._wer(server))
+            if pc:
+                pc["skript"] = _skript_stand()
+                self._sichern()
 
     def _darf(self, ssh):
         if ssh.braucht_passwort(self.server()):
@@ -420,21 +498,25 @@ class Unterwegs:
         return aus
 
     def _pruefen_direkt(self, pcs):
-        """Hier sieht tunnel.sh alles selbst. "namen": ob sich der PC beim DNS-Anbieter schon gemeldet hat"""
+        """Hier sieht tunnel.sh alles selbst. "namen": ob sich der PC beim DNS-Anbieter schon gemeldet hat.
+        "geht_nicht": warum er aus diesem Netz so nicht zu erreichen ist, "pc" oder "hier" ohne IPv6"""
         try:
             text, alter = LAGE.read_text(), max(0, int(time.time() - LAGE.stat().st_mtime))
         except OSError:
             text, alter = "", 0
         zeilen = [z.split() for z in text.splitlines()]
         a = {z[1]: z[2] for z in zeilen if z[0] == "@@gegen"}
-        r = {"pcs": {}, "namen": {}, "dns": next((z[1] for z in zeilen if z[0] == "@@dns" and len(z) > 1), "")}
+        r = {"pcs": {}, "namen": {}, "geht_nicht": {}, "dns": next((z[1] for z in zeilen if z[0] == "@@dns" and len(z) > 1), "")}
         for s in pcs:
             pc = self.d["pcs"].get(self._wer(s))
             if pc and pc.get("fertig"):
                 t = a.get(pc["schluessel"], "-")
                 r["pcs"][self._wer(s)] = int(t) + alter if t.isdecimal() else None
-                try:
-                    r["namen"][self._wer(s)] = bool(socket.getaddrinfo(pc["name"], None))
-                except (OSError, UnicodeError):
-                    r["namen"][self._wer(s)] = False
+                v4, v6 = _adressen(pc["name"])
+                r["namen"][self._wer(s)] = bool(v4 or v6)
+                still = r["pcs"][self._wer(s)] is None or r["pcs"][self._wer(s)] > FRISCH
+                if v4 and still and port_bleibt() is False:
+                    hier = _hier(socket.AF_INET6, "2001:db8::1")
+                    if not v6 or not hier:
+                        r["geht_nicht"][self._wer(s)] = "hier" if v6 else "pc"
         return r

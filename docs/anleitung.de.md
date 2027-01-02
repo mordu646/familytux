@@ -307,7 +307,7 @@ Klick dafür in der Übersicht links in der Leiste auf **Von unterwegs …**, de
 | | Über meinen Server | Direkt |
 |---|---|---|
 | Was du brauchst | einen kleinen Linux-Server im Internet, auf den du per SSH mit einem Schlüssel kommst | ein kostenloses Konto bei einem DNS-Anbieter |
-| Wo es geht | fast überall | meistens zwischen zwei Anschlüssen zuhause und oft am Handy-Hotspot. Oft nicht in Hotels, Schulen und manchen Mobilfunknetzen |
+| Wo es geht | fast überall | meistens zwischen zwei Anschlüssen zuhause und manchmal am Handy-Hotspot. Oft nicht in Hotels, Schulen und vielen Mobilfunknetzen |
 
 **Über meinen Server**
 
@@ -341,7 +341,9 @@ Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigs
 
 **Was durch den Tunnel läuft:** nur FamilyTux, und nur von deinem Gerät zu den PCs. Surfen, Spiele und Videos gehen überall ihren normalen Weg. Verschlüsselt ist doppelt, mit WireGuard und darin SSH. Dein Server sieht, wer wann wie viel überträgt, aber keine Inhalte. Der DNS-Anbieter erfährt nur die Internet-Adressen deiner Geräte. Wer die Namen kennt, kann sie auch nachschlagen, also gib sie nicht weiter.
 
-**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet und woran es liegen kann. Der andere PC muss an sein und Internet haben. Lässt ein Netz den Tunnel nicht zu, hilft oft der Hotspot vom Handy. Nach einem Netzwechsel dauert es beim direkten Weg bis zu zwei Minuten, nach einer neuen Adresse vom Anbieter auch einmal fünf.
+**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet und woran es liegen kann. Der andere PC muss an sein und Internet haben. Lässt ein Netz den Tunnel nicht zu, hilft ein anderes Netz oder der Weg über deinen Server. Nach einem Netzwechsel dauert es beim direkten Weg bis zu drei Minuten, nach einer neuen Adresse vom Anbieter auch einmal fünf.
+
+**Warum geht der direkte Weg am Handy-Hotspot oft nicht?** Viele Mobilfunknetze ändern bei IPv4 die Portnummer, dann finden sich die Geräte nicht. Mit IPv6 geht es trotzdem, aber nur, wenn beide Seiten es haben, also auch der Anschluss zuhause. Fehlt das, steht es im Fenster, und du nimmst den Weg über deinen Server. Um das zu erkennen, fragt FamilyTux bei Cloudflare oder Google nach, mit welchem Port dein Gerät ankommt (STUN), aber nur beim direkten Weg und nur, wenn ein PC nicht antwortet. Beide sehen dabei nur deine Internet-Adresse.
 
 **Wieder abschalten:** Wähl **Aus** und dann **Tunnel überall abbauen**. Mach das auch, bevor du FamilyTux von deinem PC löschst. Namen, die du selbst bei einem Anbieter angelegt hast, löschst du dort.
 
@@ -396,12 +398,12 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.5:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.6:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | der direkte Weg von unterwegs mit DDNSS.de und einem Handy-Hotspot, Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server und mit anderen DNS-Anbietern, Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server und direkt (an echten Geräten ging der direkte Weg über einen Handy-Hotspot bisher nicht), Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

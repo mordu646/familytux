@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.23.5
+Version:        0.23.6
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -105,6 +105,10 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/bid.mordulab.FamilyTu
 desktop-file-validate %{buildroot}%{_sysconfdir}/xdg/autostart/bid.mordulab.FamilyTux.Kind.desktop
 appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTux.metainfo.xml
 
+# The running tunnel keeps its keys and addresses and only takes the new script.
+%post
+[ ! -s /etc/familytux/tunnel/angaben ] || sh %{_datadir}/%{name}/%{name}/tunnel.sh erneuern >/dev/null 2>&1 || :
+
 %files
 %license LICENSE LICENSES/Kleeblatt-MIT.txt
 %doc README.md README.de.md CHANGELOG.md
@@ -118,6 +122,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.6-1
+- On the go: the check mark only shows when the PC really answers
+
 * Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.5-1
 - The window "On the go" updates by itself
 

@@ -6,8 +6,10 @@ from gi.repository import Adw, GLib, Gtk
 from . import namen
 from .i18n import tr
 from .nebenbei import im_hintergrund
-from .unterwegs import AUS, DIREKT, PORT, SERVER
+from .unterwegs import AUS, DIREKT, FRISCH, PORT, SERVER
 from .verbindung import Fehler, Server, config_hosts
+
+SUCHT = 400         # Sekunden. So lange kann es dauern, bis sich die Geräte nach einem Netzwechsel wiederfinden.
 
 
 def _zeile(titel, unter="", **k):
@@ -197,7 +199,7 @@ class Unterwegsdialog(Adw.Dialog):
                 tr("Gerade im Heimnetz verbunden.") if b.status == "online" else tr("Gerade nicht erreichbar.")
             t = (l or {}).get("pcs", {}).get(self.u._wer(s))
             if direkt:
-                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)))
+                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)), l.get("geht_nicht", {}).get(self.u._wer(s)))
                 dazu(s.name, unter or jetzt, ok)
                 continue
             zuletzt = "" if t is None else " " + tr("Am Server zuletzt gemeldet: {}.").format(_vor(t))
@@ -256,7 +258,7 @@ class Unterwegsdialog(Adw.Dialog):
         elif stand == "limit":
             z = dazu(name, tr("Hat für heute genug Änderungen angenommen. FamilyTux versucht es jede Stunde wieder."), False)
         else:
-            z = dazu(name, tr("Noch nicht gemeldet. FamilyTux versucht es jede Minute."), None)
+            z = dazu(name, tr("Noch nicht gemeldet. FamilyTux versucht es zweimal in der Minute."), None)
         k = Gtk.Button(label=tr("Ändern …"), valign=Gtk.Align.CENTER, css_classes=["flat"])
 
         def aendern(_k):
@@ -266,18 +268,23 @@ class Unterwegsdialog(Adw.Dialog):
         z.add_suffix(k)
 
     @staticmethod
-    def _direkt_lage(b, t, bekannt):
+    def _direkt_lage(b, t, bekannt, geht_nicht=""):
         """(Zeichen, Text) für einen PC beim direkten Weg"""
         if b.status == "online" and b.weg and b.weg[1] == tr("Unterwegs"):
             return True, tr("Gerade durch den Tunnel verbunden.")
-        if t is not None and t < 300:
-            return True, tr("Der direkte Weg steht.") + (" " + tr("Gerade im Heimnetz verbunden.") if b.status == "online" else "")
-        if b.status == "online":
+        if b.status == "online":        # Ein Tunnel im Heimnetz sagt nichts darüber, ob es auch von woanders geht
             return None, tr("Gerade im Heimnetz verbunden. Ob der direkte Weg geht, zeigt sich erst, wenn eines der Geräte woanders ist.")
+        if t is not None and t < FRISCH:
+            return None, tr("Der Tunnel steht, aber der PC antwortet noch nicht. FamilyTux versucht es gleich wieder.")
+        if geht_nicht:
+            return False, tr("Aus diesem Netz geht der direkte Weg nicht: Es ändert bei IPv4 die Portnummer, und für IPv6 {}. Nimm ein anderes Netz oder „Über meinen Server“.").format(
+                tr("fehlt diesem Gerät gerade die Adresse") if geht_nicht == "hier" else tr("hat der PC keine Adresse"))
+        if t is not None and t < SUCHT:
+            return None, tr("War eben noch verbunden. Nach einem Wechsel des Netzes suchen sich die Geräte neu, das dauert bis zu drei Minuten.")
         if not bekannt:
             return False, tr("Hat sich beim DNS-Anbieter noch nicht gemeldet. Ist der PC an und online?")
         return False, tr("Nicht erreichbar. Entweder ist der PC aus oder offline, oder eines der beiden Netze lässt den direkten Weg nicht zu. "
-                         "Nimm dann den Hotspot vom Handy oder wechsle zu „Über meinen Server“.")
+                         "Dann hilft ein anderes Netz oder „Über meinen Server“.")
 
     def _gekoppelt(self):
         return [b for b in self.fenster.beobachter if self.u.geht(b.server)]
@@ -419,7 +426,7 @@ class Unterwegsdialog(Adw.Dialog):
                 return
             self.direkt(dns or (mail.get_text().strip(), geheim.get_text()))
         g3 = Adw.PreferencesGroup()
-        g3.add(_zeile(tr("Gut zu wissen"), tr("Der direkte Weg klappt meistens zwischen zwei Anschlüssen zuhause und oft am Handy-Hotspot. Hotels, Schulen und manche Mobilfunknetze lassen ihn nicht zu. "
+        g3.add(_zeile(tr("Gut zu wissen"), tr("Der direkte Weg klappt meistens zwischen zwei Anschlüssen zuhause und manchmal am Handy-Hotspot. Hotels, Schulen und viele Mobilfunknetze lassen ihn nicht zu. "
                                               "Dann sagt FamilyTux das hier, und du kannst jederzeit wechseln.")))
         los = Adw.ButtonRow(title=tr("Einrichten"))
         los.add_css_class("suggested-action")

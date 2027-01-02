@@ -307,7 +307,7 @@ In the overview, click **On the go …** in the toolbar on the left, the button 
 | | Through my server | Direct |
 |---|---|---|
 | What you need | a small Linux server on the internet that you log in to over SSH with a key | a free account at a DNS provider |
-| Where it works | almost everywhere | mostly between two home connections and often on a phone hotspot. Often not in hotels, schools and some mobile networks |
+| Where it works | almost everywhere | mostly between two home connections and sometimes on a phone hotspot. Often not in hotels, schools and many mobile networks |
 
 **Through my server**
 
@@ -341,7 +341,9 @@ If a PC joins later, the same window says so. Then click **Finish**.
 
 **What goes through the tunnel:** only FamilyTux, and only from your device to the PCs. Browsing, games and videos take their normal way everywhere. It is encrypted twice, with WireGuard and SSH inside. Your server sees who sends how much and when, but no contents. The DNS provider only learns the internet addresses of your devices. Anybody who knows the names can look them up, so do not pass them on.
 
-**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers and what the reason may be. The other PC has to be on and online. If a network does not allow the tunnel, the hotspot of your phone often helps. After a change of network, the direct way takes up to two minutes, after a new address from the internet provider sometimes five.
+**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers and what the reason may be. The other PC has to be on and online. If a network does not allow the tunnel, another network helps, or the way through your server. After a change of network, the direct way takes up to three minutes, after a new address from the internet provider sometimes five.
+
+**Why does the direct way often fail on a phone hotspot?** Many mobile networks change the port number with IPv4, and then the devices do not find each other. With IPv6 it works anyway, but only if both sides have it, including the connection at home. If it is missing, the window says so, and you take the way through your server. To find out, FamilyTux asks Cloudflare or Google which port your device arrives with (STUN), but only with the direct way and only while a PC does not answer. They only see your internet address.
 
 **Turning it off:** choose **Off**, then **Remove the tunnel everywhere**. Do that before you remove FamilyTux from your PC, too. Names that you created at a provider yourself are deleted there.
 
@@ -396,12 +398,12 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.5:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.6:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | the direct way on the go with DDNSS.de and a phone hotspot, pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back, the passphrase for the key, SSH with a key only |
-| Fedora Workstation 45 with GNOME | only in a test environment | on the go through your own server and with other DNS providers, lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back, the passphrase for the key, SSH with a key only |
+| Fedora Workstation 45 with GNOME | only in a test environment | on the go through your own server and directly (on real devices the direct way has not worked over a phone hotspot so far), lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

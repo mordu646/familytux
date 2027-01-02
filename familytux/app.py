@@ -236,14 +236,16 @@ class Fenster(Adw.ApplicationWindow):
     def _tunnel_pruefen(self, b):
         """Jeder gekoppelte PC bekommt den Tunnel von selbst, auch ein ganz neuer. Ist er abgeschaltet, räumt FamilyTux ihn genauso weg."""
         u = self.unterwegs
-        fehlt = u.fehlt(b.server)
-        if self.ssh.demo or b in self.tunnel_laeuft or b.status != "online" or b.vorgang or not (fehlt or u.uebrig(b.server)) or time.monotonic() < self._tunnel_wann.get(b, 0):
+        fehlt, alt = u.fehlt(b.server), u.veraltet(b.server)
+        if self.ssh.demo or b in self.tunnel_laeuft or b.status != "online" or b.vorgang or not (fehlt or alt or u.uebrig(b.server)) or time.monotonic() < self._tunnel_wann.get(b, 0):
             return
         self._tunnel_wann[b] = time.monotonic() + NOCHMAL
         self.tunnel_laeuft.add(b)
 
         def fertig(_r, fehler):
             self.tunnel_laeuft.discard(b)
+            if alt and not fehlt:       # geht still nebenher, der Tunnel läuft ja
+                return
             if fehler:
                 self.tunnelfehler[b] = str(fehler)
             else:
@@ -252,7 +254,7 @@ class Fenster(Adw.ApplicationWindow):
                     self.melden(tr("„{}“ ist neu dabei. Öffne „Von unterwegs“ und klick auf „Fertigstellen“.").format(b.server.name))
                 elif fehlt:
                     self.melden(tr("„{}“ ist jetzt auch von unterwegs erreichbar.").format(b.server.name))
-        im_hintergrund(lambda: u.pc_dazu(self.ssh, b.server) if fehlt else u.aufraeumen(self.ssh, b.server), fertig)
+        im_hintergrund(lambda: u.pc_dazu(self.ssh, b.server) if fehlt else u.erneuern(self.ssh, b.server) if alt else u.aufraeumen(self.ssh, b.server), fertig)
 
     def _hoechstens(self, breite, hoehe):
         """Nicht größer als der Bildschirm, auf dem das Fenster steht. Vor dem Öffnen zählt der kleinste."""

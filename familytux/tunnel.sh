@@ -9,6 +9,7 @@ umask 077
 o=/etc/familytux/tunnel
 k=familytux
 dienste=/etc/systemd/system
+horch=/run/familytux-tunnel.horch
 nm=/etc/NetworkManager/conf.d/familytux-tunnel.conf
 
 ende() { echo "@@fehler $1"; exit 1; }
@@ -38,24 +39,7 @@ vorbereiten() {
     echo "@@schluessel $(wg pubkey < "$o/schluessel")"
 }
 
-# Liest die Angaben von der Eingabe bis zur Zeile "ende". Was nicht genau passt, kommt nicht hinein.
-einrichten() {
-    vorbereiten
-    : > "$o/angaben.neu"
-    while IFS= read -r z; do
-        [ "$z" = ende ] && break
-        printf '%s\n' "$z" | grep -qxE '(rolle (master|betreut|server)|(ip|master) 10(\.[0-9]{1,3}){3}|netz 10(\.[0-9]{1,3}){3}/24|(port|ssh) [0-9]{1,5}|gegen [A-Za-z0-9+/]{43}= 10(\.[0-9]{1,3}){3}/(24|32) (-|[A-Za-z0-9][A-Za-z0-9.:-]*) [0-9]{1,5} [0-9]{1,5}|name [A-Za-z0-9][A-Za-z0-9.-]*|url https://[]!#-[^-~]+|zugang [A-Za-z0-9+/=]+)' || ende angaben
-        printf '%s\n' "$z" >> "$o/angaben.neu"
-    done
-    # Endet die Eingabe vorher, ist die Gegenseite weg oder etwas ging schief. Dann bleibt alles, wie es war.
-    [ "${z:-}" = ende ] || { rm -f "$o/angaben.neu"; [ -e "$o/angaben" ] || rm -rf "$o"; ende abbruch; }
-    # Ein PC kann nur einen Tunnel haben. Betreut ihn noch jemand von einem anderen Adminplatz aus, bleibt dessen Tunnel.
-    alt=$(wert netz); neu=$(awk '$1 == "netz" { print $2 }' "$o/angaben.neu")
-    if [ -n "$alt" ] && [ "$alt" != "$neu" ] && [ "$(grep -c . /home/familytux/.ssh/authorized_keys 2>/dev/null)" -gt 1 ] 2>/dev/null; then rm -f "$o/angaben.neu"; ende vergeben; fi
-    [ -z "$alt" ] || tor aus
-    [ -z "$alt" ] || [ "$alt" = "$neu" ] || aus
-    mv "$o/angaben.neu" "$o/angaben"
-    rm -f "$o/gemeldet"
+dienste_anlegen() {
     cat > $dienste/familytux-tunnel.service <<E
 [Unit]
 Description=FamilyTux, Tunnel für unterwegs
@@ -86,7 +70,7 @@ Description=FamilyTux, Adresse der Gegenstelle auffrischen
 
 [Timer]
 OnActiveSec=5
-OnCalendar=minutely
+OnCalendar=*:*:0/30
 AccuracySec=1
 
 [Install]
@@ -94,6 +78,36 @@ WantedBy=timers.target
 E
     chmod 644 $dienste/familytux-tunnel*
     systemctl daemon-reload
+}
+
+# Nach einem Update von FamilyTux: das neue Skript nehmen, sonst bleibt alles, wie es ist.
+erneuern() {
+    [ -s "$o/angaben" ] || { echo "@@fertig"; return 0; }
+    [ "$0" = "$o/tunnel.sh" ] || { cp "$0" "$o/tunnel.sh.neu" && mv "$o/tunnel.sh.neu" "$o/tunnel.sh"; } || ende schreiben
+    dienste_anlegen
+    systemctl is-active -q familytux-tunnel-pflege.timer && systemctl restart familytux-tunnel-pflege.timer
+    echo "@@fertig"
+}
+
+# Liest die Angaben von der Eingabe bis zur Zeile "ende". Was nicht genau passt, kommt nicht hinein.
+einrichten() {
+    vorbereiten
+    : > "$o/angaben.neu"
+    while IFS= read -r z; do
+        [ "$z" = ende ] && break
+        printf '%s\n' "$z" | grep -qxE '(rolle (master|betreut|server)|(ip|master) 10(\.[0-9]{1,3}){3}|netz 10(\.[0-9]{1,3}){3}/24|(port|ssh) [0-9]{1,5}|gegen [A-Za-z0-9+/]{43}= 10(\.[0-9]{1,3}){3}/(24|32) (-|[A-Za-z0-9][A-Za-z0-9.:-]*) [0-9]{1,5} [0-9]{1,5}|name [A-Za-z0-9][A-Za-z0-9.-]*|url https://[]!#-[^-~]+|zugang [A-Za-z0-9+/=]+)' || ende angaben
+        printf '%s\n' "$z" >> "$o/angaben.neu"
+    done
+    # Endet die Eingabe vorher, ist die Gegenseite weg oder etwas ging schief. Dann bleibt alles, wie es war.
+    [ "${z:-}" = ende ] || { rm -f "$o/angaben.neu"; [ -e "$o/angaben" ] || rm -rf "$o"; ende abbruch; }
+    # Ein PC kann nur einen Tunnel haben. Betreut ihn noch jemand von einem anderen Adminplatz aus, bleibt dessen Tunnel.
+    alt=$(wert netz); neu=$(awk '$1 == "netz" { print $2 }' "$o/angaben.neu")
+    if [ -n "$alt" ] && [ "$alt" != "$neu" ] && [ "$(grep -c . /home/familytux/.ssh/authorized_keys 2>/dev/null)" -gt 1 ] 2>/dev/null; then rm -f "$o/angaben.neu"; ende vergeben; fi
+    [ -z "$alt" ] || tor aus
+    [ -z "$alt" ] || [ "$alt" = "$neu" ] || aus
+    mv "$o/angaben.neu" "$o/angaben"
+    rm -f "$o/gemeldet"
+    dienste_anlegen
     systemctl enable familytux-tunnel.service >/dev/null 2>&1
     # Läuft er schon, kommt nur das Neue dazu. Wer gerade darüber verbunden ist, merkt davon nichts.
     systemctl start familytux-tunnel.service >/dev/null 2>&1 || ende tunnel
@@ -186,17 +200,18 @@ aus() {
     return 0
 }
 
-# Jede Minute: Stehen Tunnel und Regeln noch, und ist eine Gegenstelle verstummt, deren Name jetzt vielleicht zu einer neuen Adresse führt?
+# Zweimal in der Minute: Stehen Tunnel und Regeln noch, und ist eine Gegenstelle verstummt, deren Name jetzt vielleicht zu einer neuen Adresse führt?
 frisch() {
     [ -s "$o/angaben" ] || exit 0
     ip link show "$k" >/dev/null 2>&1 && nft list table inet "$k" >/dev/null 2>&1 || an
     tor an
     ip route replace "$(wert netz)" dev "$k" 2>/dev/null
-    jetzt=$(date +%s)
+    horchen
+    # Beim direkten Weg melden sich beide Seiten alle 25 Sekunden. Ein Server antwortet nur etwa alle zwei Minuten.
+    geduld=150; [ -z "$(wert name)" ] || geduld=55
     gegen | while read -r s _w host port _ssh; do
         [ "$host" = - ] && continue
-        zuletzt=$(wg show "$k" latest-handshakes | awk -v s="$s" '$1 == s { print $2 }')
-        [ $((jetzt - ${zuletzt:-0})) -gt 150 ] || continue
+        [ "$(stille "$s")" -gt "$geduld" ] || continue
         [ -z "$(wert name)" ] || { host=$(treffpunkt "$host"); [ -n "$host" ] || continue; }
         case $host in *:*) host="[$host]" ;; esac
         # Aus und wieder an: Dann meldet sich dieser PC sofort und nicht erst beim nächsten Takt.
@@ -208,13 +223,31 @@ frisch() {
     lage > /run/familytux-tunnel.neu && chmod 644 /run/familytux-tunnel.neu && mv /run/familytux-tunnel.neu /run/familytux-tunnel.lage
 }
 
+# Wann kam von wem zuletzt etwas an? Der letzte Handschlag allein sagt das nicht, der kann zwei Minuten alt und die Gegenstelle längst fort sein.
+horchen() {
+    jetzt=$(date +%s)
+    wg show "$k" dump | tail -n +2 | while IFS="$(printf '\t')" read -r s _psk _wo _ips hand rein _rest; do
+        set -- $(awk -v s="$s" '$1 == s { print $2, $3 }' "$horch" 2>/dev/null)
+        if [ "${1:-}" = "$rein" ]; then wann=$2; elif [ -n "${1:-}" ] && [ "$rein" != 0 ]; then wann=$jetzt; else wann=$hand; fi
+        echo "$s $rein $wann"
+    done > "$horch.neu" && mv "$horch.neu" "$horch"
+}
+
+stille() {  # Sekunden seit dem letzten Lebenszeichen
+    w=$(awk -v s="$1" '$1 == s { print $3 }' "$horch" 2>/dev/null)
+    echo $(($(date +%s) - ${w:-0}))
+}
+
 # Beim direkten Weg klopfen beide Seiten zur selben Zeit beieinander an. Nur so lassen ihre Router die Antwort durch.
-# Damit beide dabei dieselbe Art Adresse nehmen, ist IPv4 in den geraden Minuten dran und IPv6 in den ungeraden.
+# Damit beide dabei dieselbe Art Adresse nehmen, ist in jeder Minute erst IPv6 dran und ab der Hälfte IPv4.
+# Beides muss sein: Viele Mobilfunknetze ändern bei IPv4 die Portnummer, dann geht nur IPv6. Und manche Anschlüsse haben kein IPv6.
 treffpunkt() {
     v4=$(getent ahostsv4 "$1" | awk '{ print $1; exit }')
     v6=
     [ -z "$(ip -6 route show default 2>/dev/null)" ] || v6=$(getent ahostsv6 "$1" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ { print $1; exit }')
-    if [ -n "$v4" ] && [ -n "$v6" ]; then [ $(($(date +%s) / 60 % 2)) = 0 ] && v6= || v4=; fi
+    # Manche Mobilfunknetze bauen aus der IPv4-Adresse selbst eine für IPv6 (DNS64). Die Gegenstelle hat dann gar kein IPv6.
+    [ -z "$v4" ] || case $v6 in *:$(echo "$v4" | awk -F. '{ printf "%x:%x", $1 * 256 + $2, $3 * 256 + $4 }')) v6= ;; esac
+    if [ -n "$v4" ] && [ -n "$v6" ]; then [ $(($(date +%s) / 30 % 2)) = 1 ] && v6= || v4=; fi
     echo "${v4:-$v6}"
 }
 
@@ -252,8 +285,8 @@ melden() {
     # Klappt es gerade nicht, erst jede Minute, dann immer seltener. Sonst sperrt der Anbieter irgendwann das Konto.
     [ "$(gemerkt stand)" = spaeter ] && warten=$((${m:-0} > 15 ? 890 : ${m:-0} * 60 - 10))
     # Eben noch verbunden und jetzt still: Vielleicht hat der Router nachts eine neue Adresse bekommen.
-    still=$(($(date +%s) - $(wg show "$k" latest-handshakes | awk '$2 > m { m = $2 } END { print m + 0 }')))
-    [ "$still" -gt 150 ] && [ "$still" -lt 900 ] && [ "$warten" = 600 ] && warten=50
+    still=$(($(date +%s) - $(awk '$3 > m { m = $3 } END { print m + 0 }' "$horch" 2>/dev/null || echo 0)))
+    [ "$still" -gt 55 ] && [ "$still" -lt 900 ] && [ "$warten" = 600 ] && warten=50
     [ "$netz" = "$(gemerkt netz)" ] && [ "$alter" -lt "$warten" ] && return 0
     ip4=$(curl -4 -fsS -m 8 https://checkipv4.dedyn.io 2>/dev/null | grep -xE '[0-9]{1,3}(\.[0-9]{1,3}){3}')
     ip6=$(curl -6 -fsS -m 8 https://checkipv6.dedyn.io 2>/dev/null | grep -xE '[0-9a-fA-F:]{3,39}')
@@ -275,6 +308,8 @@ lage() {
     jetzt=$(date +%s)
     wg show "$k" dump | tail -n +2 | while IFS="$(printf '\t')" read -r s _psk _wo _ips zuletzt rein raus _rest; do
         [ "$zuletzt" = 0 ] && alter=- || alter=$((jetzt - zuletzt))
+        # Beim direkten Weg zählt, wann wirklich zuletzt etwas ankam.
+        [ "$alter" = - ] || [ -z "$(wert name)" ] || [ ! -e "$horch" ] || alter=$(stille "$s")
         echo "@@gegen $s $alter $rein $raus"
     done
     [ -z "$(wert name)" ] || echo "@@dns $(gemerkt stand)"
@@ -286,7 +321,7 @@ weg() {
     rm -f $dienste/familytux-tunnel.service $dienste/familytux-tunnel-pflege.service $dienste/familytux-tunnel-pflege.timer
     systemctl daemon-reload
     [ -e "$nm" ] && { rm -f "$nm"; nmcli general reload conf >/dev/null 2>&1; }
-    rm -rf "$o" /run/familytux-tunnel.lage
+    rm -rf "$o" /run/familytux-tunnel.lage "$horch"
     rmdir /etc/familytux 2>/dev/null
     echo "@@weg"
 }
@@ -305,6 +340,6 @@ abbauen() {
 }
 
 case ${1:-} in
-    abschied|abbauen|vorbereiten|einrichten|an|aus|frisch|lage|weg) "$1" ;;
+    abschied|abbauen|vorbereiten|einrichten|erneuern|an|aus|frisch|lage|weg) "$1" ;;
     *) exit 2 ;;
 esac
