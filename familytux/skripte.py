@@ -371,6 +371,10 @@ rm -f /etc/familytux/ssh-war-aus /etc/familytux/firewall-war-zu /etc/familytux/e
 rm -rf /var/lib/familytux
 rmdir /etc/familytux 2>/dev/null
 rm -f /etc/sudoers.d/familytux-konto
+# Kommt der Adminplatz gerade durch den Tunnel für unterwegs, darf der erst verschwinden, wenn alles gesagt ist.
+if [ -e /etc/familytux/tunnel/tunnel.sh ]; then
+    if sh /etc/familytux/tunnel/tunnel.sh abschied >/dev/null 2>&1; then echo "@@weg tunnel"; else echo "@@offen tunnel"; fi
+fi
 userdel -f -r familytux 2>/dev/null     # -f, weil das Konto gerade noch angemeldet ist
 if id familytux >/dev/null 2>&1; then echo "@@offen konto"; else echo "@@weg konto"; fi
 echo @@fertig

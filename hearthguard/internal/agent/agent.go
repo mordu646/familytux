@@ -26,7 +26,7 @@ import (
 )
 
 // Version of the agent (reported to the main app).
-const Version = "0.9.0-familytux.6"
+const Version = "0.9.0-familytux.7"
 
 const (
 	saveEvery = time.Minute // write pure counter changes at most this often

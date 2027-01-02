@@ -17,6 +17,14 @@ from .pfade import SERVERLISTE
 STEUERUNG = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home() / ".cache") / "familytux"
 
 
+WEG_GILT = 90       # Sekunden. Erneuert wird vorher, bei jeder Messung der Antwortzeit
+
+
+def _host_schluessel(text):
+    """Aus Zeilen von ssh-keyscan oder known_hosts"""
+    return {tuple(z.split()[1:3]) for z in text.splitlines() if z and not z.startswith(("#", "@")) and len(z.split()) >= 3}
+
+
 class Fehler(Exception):
     """Mit einer Meldung, die man so anzeigen kann. art: offline, schluessel, hostkey, sudo oder sonst"""
     def __init__(self, text, art="sonst"):
@@ -139,10 +147,46 @@ class SSH:
         self._rechte = {}
         from .tresor import Tresor      # braucht selbst Teile von hier
         self.tresor = Tresor()
+        self.tunnel = lambda _server: ""        # Adresse des PCs im Tunnel für unterwegs, siehe unterwegs.py
+        self._wege = {}             # (Adresse im Tunnel oder leer, gilt bis)
 
     @staticmethod
     def _wer(server):
         return server.adresse, server.port, server.benutzer
+
+    # --- Heimnetz oder Tunnel ---
+    def _zuhause(self, server):
+        """Antwortet unter der Adresse im Heimnetz wirklich dieser PC? In einem fremden Netz kann dort ein ganz anderes Gerät stehen."""
+        wer = server.adresse if server.port in (0, 22) else f"[{server.adresse}]:{server.port}"
+        try:
+            da = subprocess.run(["ssh-keyscan", "-T", "3", "-p", str(server.port or 22), server.adresse], capture_output=True, text=True, timeout=8, stdin=subprocess.DEVNULL).stdout
+            kennt = subprocess.run(["ssh-keygen", "-F", wer], capture_output=True, text=True, timeout=5, stdin=subprocess.DEVNULL).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return bool(_host_schluessel(da) & _host_schluessel(kennt))
+
+    def weg(self, server, neu=False):
+        """Die Adresse im Tunnel, wenn der PC gerade nur darüber zu erreichen ist, sonst leer. Das Heimnetz hat immer Vorrang."""
+        im_tunnel = self.tunnel(server)
+        if not im_tunnel:
+            return ""
+        wer = self._wer(server)
+        alt, bis = self._wege.get(wer, ("", 0))
+        if neu or time.monotonic() > bis and threading.current_thread() is not threading.main_thread():
+            alt = "" if self._zuhause(server) else im_tunnel
+            self._wege[wer] = alt, time.monotonic() + WEG_GILT
+        return alt
+
+    def _umleitung(self, server):
+        """Im Tunnel gilt derselbe Host-Schlüssel wie im Heimnetz. Der Server dazwischen kann sich also nicht als der PC ausgeben."""
+        ip = self.weg(server)
+        wer = server.adresse if server.port in (0, 22) else f"[{server.adresse}]:{server.port}"
+        return ["-o", f"HostName={ip}", "-o", f"HostKeyAlias={wer}"] if ip else []
+
+    def hostname(self, server):
+        """Wohin ssh diesen Eintrag wirklich führt. ~/.ssh/config kann Kurznamen kennen."""
+        g = subprocess.run(["ssh", "-G", *server.ziel()], capture_output=True, text=True, timeout=5)
+        return next((z.split(" ", 1)[1] for z in g.stdout.splitlines() if z.startswith("hostname ")), server.adresse)
 
     # --- Rechte ---
     def braucht_passwort(self, server):
@@ -173,7 +217,7 @@ class SSH:
         return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
                 "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3",
                 "-o", "ControlMaster=auto", "-o", f"ControlPath={STEUERUNG}/%C", "-o", "ControlPersist=180",
-                *self.tresor.optionen(server), *server.ziel(), kommando]
+                *self._umleitung(server), *self.tresor.optionen(server), *server.ziel(), kommando]
 
     def schluessel_probe(self, server):
         """Meldet sich frisch an, an der offenen Verbindung vorbei und nur mit Schlüssel. Fehler, wenn das nicht geht"""
@@ -327,20 +371,23 @@ class SSH:
         cfg = dict(z.split(" ", 1) for z in g.stdout.splitlines() if " " in z)
         if cfg.get("proxyjump", "none") != "none" or cfg.get("proxycommand", "none") != "none":
             return None
+        tunnel = self.weg(server, neu=True)
         start = time.monotonic()
         try:
-            with socket.create_connection((cfg.get("hostname", server.adresse), int(cfg.get("port", 22))), 5) as s:
+            with socket.create_connection((tunnel or cfg.get("hostname", server.adresse), int(cfg.get("port", 22))), 5) as s:
                 ms = (time.monotonic() - start) * 1000
                 ip = ipaddress.ip_address(s.getpeername()[0].split("%")[0])
         except OSError:
             raise Fehler(tr("Der PC ist nicht erreichbar."), "offline") from None
+        if tunnel:
+            return ms, tr("Unterwegs")
         if ip.version == 4 and ip in ipaddress.ip_network("100.64.0.0/10"):
             return ms, "VPN"
         return ms, "LAN" if ip.is_private else "WAN"
 
     def terminal(self, server):
         try:
-            dazu = self.tresor.optionen(server)
+            dazu = self._umleitung(server) + self.tresor.optionen(server)
         except Fehler:          # dann fragt ssh im Terminal selbst nach der Passphrase
             dazu = []
         for t in (["ptyxis", "--new-window", "--"], ["gnome-terminal", "--"], ["xdg-terminal-exec"]):

@@ -1,0 +1,158 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from familytux import unterwegs
+from familytux.unterwegs import AUS, SERVER, Unterwegs
+from familytux.verbindung import SSH, Fehler, Server
+
+M, S, K = ("M" * 43 + "=", "S" * 43 + "=", "K" * 43 + "=")
+LEO = Server("Leo", "leo.local", "familytux", 0, "x")
+TREFF = Server("Dein Server", "vps", "ubuntu")
+# Spielt tunnel.sh an diesem Gerät: meldet den Schlüssel und nimmt die Angaben, solange sie mit "ende" aufhören
+MASTER = ("sh", "-c", 'if [ "$1" = abbauen ]; then echo @@bereit; read -r z; echo @@weg; exit; fi; echo "@@schluessel ' + M + '"; cat > "$0"; '
+          'if [ "$(tail -n 1 "$0")" = ende ]; then echo @@fertig; else echo "@@fehler abbruch"; fi')
+
+
+class FalschesSSH:
+    def __init__(self, aus=()):
+        self.aus, self.rief = set(aus), []
+
+    def hostname(self, server):
+        return {"vps": "vps.example.org", "nas": "192.168.1.5"}[server.adresse]
+
+    def braucht_passwort(self, _server):
+        return False
+
+    def ausfuehren(self, server, skript, zeit=0):
+        if server.adresse in self.aus:
+            raise Fehler("weg", "offline")
+        letzte = skript[skript.rindex("case ${1:-}"):]
+        self.rief.append((server.adresse, next(w for w in ("einrichten", "vorbereiten", "abschied", "lage", "weg") if f"' {w} " in letzte), skript))
+        return f"@@schluessel {S if server.adresse == 'vps' else K}\n@@fertig\n"
+
+
+class Basis(unittest.TestCase):
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.ordner = Path(d.name)
+        self.datei, self.angaben = self.ordner / "unterwegs.json", self.ordner / "master"
+        self.ssh = FalschesSSH()
+        self.u = self.neu()
+
+    def neu(self):
+        return Unterwegs(self.datei, (*MASTER, str(self.angaben)))
+
+
+class Einrichten(Basis):
+    def test_ueber_server(self):
+        self.assertEqual(self.u.weg(), AUS)
+        self.assertEqual(self.u.adresse(LEO), "")
+        self.u.ueber_server(self.ssh, TREFF)
+        self.assertEqual(self.u.weg(), SERVER)
+        self.assertIn(f"gegen {S} {self.u.d['netz']}.0/24 vps.example.org 51820 0", self.angaben.read_text())
+        self.assertTrue(self.u.fehlt(LEO))
+        self.u.pc_dazu(self.ssh, LEO)
+        self.assertFalse(self.u.fehlt(LEO))
+        self.assertEqual(self.u.adresse(LEO), self.u.d["netz"] + ".3")
+        # erst kennt der Server den PC, dann ruft der PC an
+        self.assertEqual([r[:2] for r in self.ssh.rief[1:]], [("leo.local", "vorbereiten"), ("vps", "einrichten"), ("leo.local", "einrichten")])
+        self.assertIn(f"gegen {K} {self.u.d['netz']}.3/32 - 0 22", self.u.fuer_server())
+        self.assertEqual(self.neu().adresse(LEO), self.u.adresse(LEO))
+
+    def test_nur_gekoppelte(self):
+        self.u.ueber_server(self.ssh, TREFF)
+        self.assertFalse(self.u.fehlt(Server("NAS", "nas", "nic")))
+
+    def test_abgelehnt_aendert_nichts(self):
+        u = Unterwegs(self.datei, ("false",))
+        with self.assertRaises(Fehler) as f:
+            u.ueber_server(self.ssh, TREFF)
+        self.assertEqual(f.exception.art, "abgelehnt")
+        self.assertEqual((u.weg(), self.ssh.rief, self.datei.exists()), (AUS, [], False))
+
+    def test_server_nicht_da(self):
+        self.ssh.aus.add("vps")
+        with self.assertRaises(Fehler):
+            self.u.ueber_server(self.ssh, TREFF)
+        self.assertEqual(self.u.d, {})
+        self.assertNotIn("ende", self.angaben.read_text())
+
+    def test_adresse_von_zuhause(self):
+        with self.assertRaises(Fehler):
+            self.u.ueber_server(self.ssh, Server("x", "nas"))
+
+    def test_anderer_server(self):
+        self.u.ueber_server(self.ssh, TREFF)
+        self.u.pc_dazu(self.ssh, LEO)
+        with mock.patch.object(self.ssh, "hostname", lambda _s: "neu.example.org"):
+            self.u.ueber_server(self.ssh, TREFF)
+        self.assertTrue(self.u.fehlt(LEO))
+
+    def test_kaputte_datei(self):
+        for t in ("", "[]", "{}", '{"netz": "1; rm"}', '{"weg": "server"}'):
+            self.datei.write_text(t)
+            self.assertEqual(self.neu().weg(), AUS, t)
+
+
+class Abbauen(Basis):
+    def test_aus(self):
+        self.u.ueber_server(self.ssh, TREFF)
+        mia = Server("Mia", "mia.local", "familytux")
+        self.u.pc_dazu(self.ssh, LEO)
+        self.u.pc_dazu(self.ssh, mia)
+        self.ssh.aus.add("mia.local")
+        with mock.patch.object(self.u, "hier_an", lambda: True):
+            self.assertEqual(self.u.ausschalten(self.ssh, [LEO, mia]), ["Mia"])
+        self.assertEqual((self.u.weg(), self.u.adresse(LEO)), (AUS, ""))
+        self.assertTrue(self.u.uebrig(mia))
+        self.ssh.aus.clear()
+        self.u.aufraeumen(self.ssh, mia)
+        self.assertFalse(self.u.uebrig(mia))
+
+    def test_entkoppelt_und_umgezogen(self):
+        self.u.ueber_server(self.ssh, TREFF)
+        self.u.pc_dazu(self.ssh, LEO)
+        ip, neu = self.u.adresse(LEO), Server("Leo", "192.168.1.9", "familytux")
+        self.u.umziehen(LEO, neu)
+        self.assertEqual((self.u.adresse(neu), self.u.adresse(LEO)), (ip, ""))
+        self.u.pc_weg(self.ssh, neu)
+        self.assertEqual(json.loads(self.datei.read_text())["pcs"], {})
+        self.assertNotIn(K, self.u.fuer_server())
+
+
+class Weg(unittest.TestCase):
+    def setUp(self):
+        self.ssh = SSH()
+        self.ssh.tunnel = lambda s: "10.77.5.3" if s is LEO else ""
+
+    def test_zuhause_hat_vorrang(self):
+        with mock.patch.object(self.ssh, "_zuhause", lambda _s: True):
+            self.assertEqual(self.ssh.weg(LEO, True), "")
+            self.assertNotIn("HostName", " ".join(self.ssh.befehl(LEO)))
+
+    def test_durch_den_tunnel(self):
+        with mock.patch.object(self.ssh, "_zuhause", lambda _s: False):
+            self.assertEqual(self.ssh.weg(LEO, True), "10.77.5.3")
+        b = self.ssh.befehl(LEO)
+        self.assertIn("HostName=10.77.5.3", b)
+        self.assertIn("HostKeyAlias=leo.local", b)
+        self.assertEqual(b[-2:], ["leo.local", "sh -s"])
+
+    def test_ohne_tunnel_wird_nicht_gesucht(self):
+        with mock.patch.object(self.ssh, "_zuhause", side_effect=AssertionError):
+            self.assertEqual(self.ssh.weg(TREFF, True), "")
+
+    def test_fremdes_geraet_unter_derselben_adresse(self):
+        mein, fremd = "AAAAC3NzaC1lZDI1NTE5AAAAImein", "AAAAC3NzaC1lZDI1NTE5AAAAIfremd"
+        for da, erwartet in ((mein, True), (fremd, False)):
+            antworten = [mock.Mock(stdout=f"# leo SSH-2.0\nleo.local ssh-ed25519 {da}\n"), mock.Mock(stdout=f"# Host leo.local found: line 1\nleo.local ssh-ed25519 {mein}\n")]
+            with mock.patch("familytux.verbindung.subprocess.run", side_effect=antworten):
+                self.assertEqual(self.ssh._zuhause(LEO), erwartet)
+
+
+if __name__ == "__main__":
+    unittest.main()

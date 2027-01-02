@@ -26,7 +26,7 @@ from .verbindung import Fehler
 
 DATEI = ORDNER / "zeiten.json"
 BEHALTEN = 31           # Tage, so lange merkt sich auch der Dienst seine Werte
-DIENST = "0.9.0-familytux.6"      # die Version in hearthguard/, erst sie kennt Schlagwörter und erkennt VPN und Tor
+DIENST = "0.9.0-familytux.7"      # die Version in hearthguard/, erst sie kennt Schlagwörter und erkennt VPN und Tor
 PIN_RUNDEN = 300_000
 WARTEN = 50             # Sekunden, so lange hält der Dienst eine Antwort zurück, wenn sich nichts ändert
 MINDESTENS = (0, 7)     # 0.5 und 0.6 konnten den ganzen PC einfrieren

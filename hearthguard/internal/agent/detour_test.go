@@ -19,6 +19,7 @@ func TestFindDetours(t *testing.T) {
 	}
 	put("wlp2s0/uevent", "DEVTYPE=wlan\nINTERFACE=wlp2s0\n")
 	put("wg0/uevent", "DEVTYPE=wireguard\nINTERFACE=wg0\n")
+	put("familytux/uevent", "DEVTYPE=wireguard\nINTERFACE=familytux\n") // how the parents reach this PC
 	put("tun0/tun_flags", "0x1001\n")
 	put("vnet3/tun_flags", "0x5002\n") // a virtual machine
 	os.MkdirAll(filepath.Join(proc, "77"), 0o755)

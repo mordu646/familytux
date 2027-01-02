@@ -23,7 +23,7 @@ from .pfade import ORDNER, PROTOKOLL
 from .verbindung import Fehler
 
 SERVER, ANGABEN, KEY, BEKANNT, LOG = "server.json", "angaben.json", "schluessel", "bekannt.txt", "protokoll.db"
-EINSTELLUNGEN = (SERVER, "steuern.json", "zeiten.json", "sicherung.json", "einstellungen.json", "einladungen.json", "rclone.conf")
+EINSTELLUNGEN = (SERVER, "steuern.json", "zeiten.json", "sicherung.json", "einstellungen.json", "einladungen.json", "unterwegs.json", "rclone.conf")
 HOECHSTENS = 200 << 20
 UMGEBUNG = "FAMILYTUX_UMZUG"
 MELDUNG = []            # was nach dem Neustart zu sagen ist: (Titel, Text)

@@ -17,6 +17,10 @@ import (
 
 const keepDetours = 20
 
+// ownTunnel is how the parents' own PC reaches this one from elsewhere. Only its traffic goes
+// through it, nothing the child opens, and only root can create or rename such a device.
+const ownTunnel = "familytux"
+
 // lookForDetours notes what has appeared since the last look. Call it with a.mu held.
 func (a *Agent) lookForDetours(now time.Time) {
 	if a.Detours == nil || !a.st.Watch || !a.restricted() {
@@ -45,6 +49,9 @@ func FindDetours(uid uint32) []protocol.Detour { return findDetours("/sys", "/pr
 func findDetours(sys, proc string, uid uint32) (found []protocol.Detour) {
 	nets, _ := os.ReadDir(filepath.Join(sys, "class/net"))
 	for _, n := range nets {
+		if n.Name() == ownTunnel {
+			continue
+		}
 		dir := filepath.Join(sys, "class/net", n.Name())
 		uevent, _ := os.ReadFile(filepath.Join(dir, "uevent"))
 		flags, _ := os.ReadFile(filepath.Join(dir, "tun_flags"))

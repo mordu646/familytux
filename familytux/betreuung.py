@@ -62,6 +62,7 @@ def entkoppeln(ssh, server, schluessel, zeit=False, kinderkonto=""):
            "zeit": tr("Die Bildschirmzeit mit allen Sperren (Hearthguard)"),
            "kind": tr("Das Konto „{}“ mit allen seinen Dateien").format(kinderkonto),
            "nurschluessel": tr("Die Einstellung „SSH nur mit Schlüssel“"),
+           "tunnel": tr("Der Zugang für unterwegs (WireGuard)"),
            "ssh": tr("Der Fernzugang (SSH) ist wieder aus, wie vor dem Koppeln"),
            "konto": tr("Das Konto „familytux“ mit Schlüssel und Administratorrechten")}
     bleibt = {"andere": tr("Alles andere, denn noch jemand betreut diesen PC. Entfernt ist nur dein Schlüssel."),
@@ -70,6 +71,7 @@ def entkoppeln(ssh, server, schluessel, zeit=False, kinderkonto=""):
     offen = {"programm": tr("Das Programm FamilyTux. Dort im Terminal: {}").format("sudo dnf remove familytux familytux-client"),
              "zeit": tr("Die Bildschirmzeit. Dort im Terminal: {}").format("sudo hearthguard-agent uninstall"),
              "kind": tr("Das Konto „{}“. Dort in den Einstellungen unter „Benutzer“ löschen").format(kinderkonto),
+             "tunnel": tr("Der Zugang für unterwegs. Dort im Terminal: {}").format("sudo sh /etc/familytux/tunnel/tunnel.sh weg"),
              "ssh": tr("Der Fernzugang. Dort im Terminal: {}").format("sudo systemctl disable --now sshd"),
              "konto": tr("Das Konto „familytux“. Dort im Terminal: {}").format("sudo userdel -f -r familytux")}
     return tuple([texte[k] for k in texte if f"{was} {k}" in a] for was, texte in (("weg", weg), ("bleibt", bleibt), ("offen", offen)))
