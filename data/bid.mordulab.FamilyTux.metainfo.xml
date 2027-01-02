@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.23.2" date="2027-01-02">
+      <description>
+        <p>Short names are enough for reaching your PCs directly.</p>
+        <p xml:lang="de">Beim direkten Weg reicht für jedes Gerät der kurze Name.</p>
+      </description>
+    </release>
     <release version="0.23.1" date="2027-01-02">
       <description>
         <p>DDNSS.de is a DNS provider to choose for reaching your PCs directly.</p>

@@ -320,7 +320,7 @@ Die Internet-Adressen deiner Geräte ändern sich. Darum meldet jedes Gerät sei
 
 1. Wähl **Direkt** und deinen Anbieter
    - **deSEC** ist am einfachsten: Leg dort einmal ein Konto an und gib E-Mail und Passwort ein. Die Namen legt FamilyTux selbst an. Das Passwort wird nicht gespeichert, die Geräte bekommen ein Token, das nur die Adressen dieser einen Domain ändern darf
-   - **spDYN, dynv6, DuckDNS, DDNSS.de** oder **Anderer Anbieter**: Leg dort für jedes Gerät einen eigenen Namen an und trag die Namen ein. Bei DDNSS.de nimmst du den Update-Key, nicht das Passwort der Webseite. Bei einem anderen Anbieter brauchst du noch dessen Update-Adresse. Die Zeile, die für eine FritzBox gedacht ist, passt auch
+   - **spDYN, dynv6, DuckDNS, DDNSS.de** oder **Anderer Anbieter**: Leg dort für jedes Gerät einen eigenen Namen an und trag die Namen ein. Der kurze Name reicht, zum Beispiel `papa`. Die Endung deines Anbieters steht darüber und lässt sich ändern, wenn du dort eine andere gewählt hast. Bei DDNSS.de nimmst du den Update-Key, nicht das Passwort der Webseite. Bei einem anderen Anbieter brauchst du noch dessen Update-Adresse. Die Zeile, die für eine FritzBox gedacht ist, passt auch
 2. Klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort
 
 Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigstellen**.
@@ -384,7 +384,7 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.1:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.2:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|

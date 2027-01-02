@@ -320,7 +320,7 @@ The internet addresses of your devices change. So each device reports its addres
 
 1. Choose **Direct** and your provider
    - **deSEC** is the easiest: create an account there once and enter email and password. FamilyTux creates the names by itself. The password is not stored, the devices get a token that can only change the addresses of this one domain
-   - **spDYN, dynv6, DuckDNS, DDNSS.de** or **Another provider**: create a name of its own for each device there and enter the names. At DDNSS.de, take the update key, not the password of the website. For another provider you also need its update address. The line meant for a FritzBox works, too
+   - **spDYN, dynv6, DuckDNS, DDNSS.de** or **Another provider**: create a name of its own for each device there and enter the names. The short name is enough, for example `dad`. The ending of your provider is shown above and can be changed if you picked another one there. At DDNSS.de, take the update key, not the password of the website. For another provider you also need its update address. The line meant for a FritzBox works, too
 2. Click **Set up**. Fedora asks for your password once
 
 If a PC joins later, the same window says so. Then click **Finish**.
@@ -384,7 +384,7 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.1:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.2:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|

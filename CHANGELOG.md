@@ -2,6 +2,10 @@
 
 What changed for users, newest version first.
 
+## 0.23.2 – 2027-01-02
+
+- Direct way: the short name of a device is enough, FamilyTux adds the ending of the DNS provider and shows the full name.
+
 ## 0.23.1 – 2027-01-02
 
 - DDNSS.de is a DNS provider to choose for the direct way.

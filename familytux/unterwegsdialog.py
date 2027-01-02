@@ -209,7 +209,7 @@ class Unterwegsdialog(Adw.Dialog):
         elif stand == "gut":
             z = dazu(name, tr("Kennt die Adresse dieses Geräts ({}).").format(self.u.name()), True)
         elif stand == "abgelehnt":
-            z = dazu(name, tr("Nimmt die Anmeldung für {} nicht an. Stimmen Name und Passwort oder Token?").format(self.u.name()), False)
+            z = dazu(name, tr("Nimmt die Anmeldung für {} nicht an. Stimmen Name, Endung und Passwort oder Token?").format(self.u.name()), False)
         elif stand == "limit":
             z = dazu(name, tr("Hat für heute genug Änderungen angenommen. FamilyTux versucht es jede Stunde wieder."), False)
         else:
@@ -254,11 +254,21 @@ class Unterwegsdialog(Adw.Dialog):
         geheim = Adw.PasswordEntryRow(title="", text="" if alt.get("art") == namen.DESEC else alt.get("geheim", ""))
         for z in (wahl, seite, mail, url, nutzer, geheim):
             g.add(z)
-        g2 = Adw.PreferencesGroup(title=tr("Namen"), description=tr("Leg beim Anbieter für jedes Gerät einen eigenen Namen an und trag ihn hier ein."))
+        g2 = Adw.PreferencesGroup(title=tr("Namen"), description=tr("Leg beim Anbieter für jedes Gerät einen eigenen Namen an und trag ihn hier ein. Der kurze Name reicht."))
+        endung = Adw.EntryRow(title=tr("Endung für kurze Namen"))
+        g2.add(endung)
         bisher, felder = alt.get("namen", {}) if alt.get("art") != namen.DESEC else {}, {}
         for wer, titel in [("", tr("Dieses Gerät")), *((self.u._wer(b.server), b.server.name) for b in self._gekoppelt())]:
-            felder[wer] = Adw.EntryRow(title=titel, text=bisher.get(wer, ""))
-            g2.add(felder[wer])
+            f = felder[wer] = Adw.EntryRow(title=titel, text=bisher.get(wer, ""))
+            dahinter = Gtk.Label(css_classes=["dim-label"])
+            f.add_suffix(dahinter)
+
+            def zeigen_endung(*_, f=f, dahinter=dahinter):      # so steht der ganze Name da
+                n, e = f.get_text().strip(), endung.get_text().strip().strip(".")
+                dahinter.set_label(f".{e}" if n and e and "." not in n.rstrip(".") else "")
+            f.connect("changed", zeigen_endung)
+            endung.connect("changed", zeigen_endung)
+            g2.add(f)
         art = lambda: arten[wahl.get_selected()]
 
         def zeigen(*_):
@@ -274,6 +284,8 @@ class Unterwegsdialog(Adw.Dialog):
             wahl.set_subtitle(tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an.") if not selbst else
                               tr("Die Adresse zum Auffrischen nennt dir dein Anbieter, oft unter „Router“ oder „FritzBox“.") if a == namen.ANDERER else
                               tr("Kostenlos für fünf Namen. Den Update-Key findest du dort unter „Update-Zugangsdaten“.") if a == "ddnss" else "")
+            bekannt = bisher.get("", "") if a == alt.get("art") else ""
+            endung.set_text(bekannt.partition(".")[2] or namen.ENDUNG.get(a, ""))
         wahl.connect("notify::selected", zeigen)
         zeigen()
         seite.connect("activated", lambda _z: Gtk.UriLauncher(uri=namen.ANBIETER[art()][1]).launch(self.fenster, None, None))
@@ -287,13 +299,10 @@ class Unterwegsdialog(Adw.Dialog):
                     if "@" not in mail.get_text():
                         raise ValueError(tr("Die E-Mail-Adresse fehlt noch."))
                 else:
-                    ein = {wer: f.get_text().strip().rstrip(".").lower() for wer, f in felder.items()}
+                    ein = {wer: namen.voll(f.get_text(), endung.get_text()) for wer, f in felder.items()}
                     ein = {wer: n for wer, n in ein.items() if n}
                     if "" not in ein:
                         raise ValueError(tr("Der Name für dieses Gerät fehlt noch."))
-                    for n in ein.values():
-                        if not namen.NAME.fullmatch(n):
-                            raise ValueError(tr("„{}“ ist kein vollständiger Name. Er sieht zum Beispiel so aus: papa.example.org").format(n))
                     if len(set(ein.values())) < len(ein):
                         raise ValueError(tr("Jedes Gerät braucht seinen eigenen Namen."))
                     dns = {"art": a, "url": namen.vorlage(url.get_text()) if a == namen.ANDERER else namen.ANBIETER[a][2], "nutzer": nutzer.get_text().strip() if nutzer.get_visible() else "",

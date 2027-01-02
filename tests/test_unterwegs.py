@@ -206,6 +206,13 @@ class Namen(unittest.TestCase):
             p = subprocess.run(["sh", "-c", fkt + 'urteil "$1" "$2"', "sh", str(code), text], capture_output=True, text=True)
             self.assertEqual(p.stdout.strip(), stand, (code, text))
 
+    def test_voll(self):
+        for n, e, soll in (("a2251", "ddnss.de", "a2251.ddnss.de"), (" A2251. ", ".ddnss.de", "a2251.ddnss.de"), ("leo.ddnss.eu", "ddnss.de", "leo.ddnss.eu"), ("", "ddnss.de", "")):
+            self.assertEqual(namen.voll(n, e), soll)
+        for n, e in (("a2251", ""), ("le o", "ddnss.de"), ("größe", "ddnss.de")):
+            with self.assertRaises(ValueError):
+                namen.voll(n, e)
+
     def test_ddnss(self):
         d = dns(url=namen.ANBIETER["ddnss"][2], geheim="abc")
         self.assertEqual(namen.angaben(d, "leo.ddnss.de"), ["name leo.ddnss.de", "url https://ddnss.de/upd.php?key=abc&host=leo.ddnss.de&ip={ip4}&ip6={ip6}"])

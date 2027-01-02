@@ -25,6 +25,8 @@ ANBIETER = {
     "ddnss": ("DDNSS.de", "https://ddnss.de/register", "https://ddnss.de/upd.php?key={geheim}&host={name}&ip={ip4}&ip6={ip6}"),
     ANDERER: ("", "", ""),
 }
+# Was hinter einem kurzen Namen steht, solange niemand etwas anderes einträgt
+ENDUNG = {"spdyn": "spdns.de", "dynv6": "dynv6.net", "duckdns": "duckdns.org", "ddnss": "ddnss.de"}
 NAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]+")
 API = "https://desec.io/api/v1/"
 
@@ -41,6 +43,20 @@ def vorlage(text):
     if not re.fullmatch(r"https://[A-Za-z0-9.-]+[!#-\[\]-~]*", t) or "{name}" not in t or not re.search(r"\{ip[46]?\}", t):
         raise ValueError(tr("Diese Update-Adresse versteht FamilyTux nicht. Es fehlt der Platz für den Namen {name} oder die Adresse {ip}."))
     return t
+
+
+def voll(name, endung):
+    """„papa“ reicht, die Endung kommt von hier. Mit einem Punkt darin gilt der Name so, wie er dasteht. Leer bleibt leer."""
+    n, e = name.strip().strip(".").lower(), endung.strip().strip(".").lower()
+    if not n:
+        return ""
+    if "." not in n:
+        if not e:
+            raise ValueError(tr("Für „{}“ fehlt noch die Endung, zum Beispiel example.org.").format(n))
+        n += "." + e
+    if not NAME.fullmatch(n):
+        raise ValueError(tr("„{}“ geht als Name im Internet nicht. Erlaubt sind Buchstaben ohne Umlaute, Ziffern und Bindestriche.").format(n))
+    return n
 
 
 def angaben(dns, name):
