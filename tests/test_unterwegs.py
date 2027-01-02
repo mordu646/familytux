@@ -206,6 +206,18 @@ class Namen(unittest.TestCase):
             p = subprocess.run(["sh", "-c", fkt + 'urteil "$1" "$2"', "sh", str(code), text], capture_output=True, text=True)
             self.assertEqual(p.stdout.strip(), stand, (code, text))
 
+    def test_aus_url(self):
+        for art, t, soll in (
+                ("ddnss", "https://ddnss.de/upd.php?key=abc123&host=a2251.ddnss.eu", ("abc123", "ddnss.eu")),
+                ("ddnss", "https://www.ddnss.de/upd.php?key=abc123&host=all", ("abc123", "")),
+                ("ddnss", "abc123&host=a2251.ddnss.de", ("abc123", "ddnss.de")), ("ddnss", "key=abc123", ("abc123", "")), ("ddnss", " abc123 ", ("abc123", "")),
+                ("dynv6", "https://dynv6.com/api/update?zone=leo.dynv6.net&token=T&ipv4=auto", ("T", "dynv6.net")), ("dynv6", "a&b", ("a&b", "")),
+                ("spdyn", "https://ge&heim", ("https://ge&heim", ""))):
+            self.assertEqual(namen.aus_url(t, art), soll, t)
+        for t in ("https://ddnss.de/upd.php?user=<username>&pwd=<pass>&host=<domain>", "https://ddnss.de/upd.php?key=<key>", "user=x&pwd=y"):
+            with self.assertRaises(ValueError, msg=t):
+                namen.aus_url(t, "ddnss")
+
     def test_voll(self):
         for n, e, soll in (("a2251", "ddnss.de", "a2251.ddnss.de"), (" A2251. ", ".ddnss.de", "a2251.ddnss.de"), ("leo.ddnss.eu", "ddnss.de", "leo.ddnss.eu"), ("", "ddnss.de", "")):
             self.assertEqual(namen.voll(n, e), soll)

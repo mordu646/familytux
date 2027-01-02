@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.23.3" date="2027-01-02">
+      <description>
+        <p>Paste the whole update URL of your DNS provider, FamilyTux picks out the key.</p>
+        <p xml:lang="de">Füg die ganze Update-URL deines DNS-Anbieters ein, FamilyTux holt sich den Key heraus.</p>
+      </description>
+    </release>
     <release version="0.23.2" date="2027-01-02">
       <description>
         <p>Short names are enough for reaching your PCs directly.</p>

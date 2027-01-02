@@ -2,6 +2,10 @@
 
 What changed for users, newest version first.
 
+## 0.23.3 – 2027-01-02
+
+- Direct way: at DDNSS.de, dynv6 and DuckDNS you can paste the whole update URL. FamilyTux picks out the key and the ending of the name.
+
 ## 0.23.2 – 2027-01-02
 
 - Direct way: the short name of a device is enough, FamilyTux adds the ending of the DNS provider and shows the full name.

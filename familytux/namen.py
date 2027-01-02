@@ -9,7 +9,7 @@ import secrets
 import urllib.error
 import urllib.request
 from base64 import b64encode
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 
 from .i18n import tr
 from .verbindung import Fehler
@@ -43,6 +43,20 @@ def vorlage(text):
     if not re.fullmatch(r"https://[A-Za-z0-9.-]+[!#-\[\]-~]*", t) or "{name}" not in t or not re.search(r"\{ip[46]?\}", t):
         raise ValueError(tr("Diese Update-Adresse versteht FamilyTux nicht. Es fehlt der Platz für den Namen {name} oder die Adresse {ip}."))
     return t
+
+
+def aus_url(text, art):
+    """Statt nur den Schlüssel darf man die ganze Update-URL einfügen, so wie es sie beim Anbieter zum Kopieren gibt.
+    Liefert (Schlüssel, Endung des Namens darin). Ist es gar keine URL, kommt der Text unverändert zurück."""
+    t = text.strip()
+    if "{geheim}" not in ANBIETER[art][2] or not (re.match(r"https?://|[a-z0-9.-]+/|\??(key|token)=", t, re.I) or art == "ddnss" and "&" in t):
+        return t, ""
+    teile = {n.lower(): unquote(w) for n, w in re.findall(r"([A-Za-z]+)=([^&\s]*)", t)}
+    geheim = teile.get("key") or teile.get("token") or ("" if re.search(r"[/?]|(^|&)(user|pwd)=", t) else t.partition("&")[0])
+    if not geheim or "<" in geheim:
+        raise ValueError(tr("In dieser Adresse steht kein Schlüssel. Kopier sie dort, wo „key=“ oder „token=“ darin vorkommt."))
+    name = (teile.get("host") or teile.get("hostname") or teile.get("zone") or "").split(",")[0].strip(".").lower()
+    return geheim, name.partition(".")[2] if NAME.fullmatch(name) else ""
 
 
 def voll(name, endung):

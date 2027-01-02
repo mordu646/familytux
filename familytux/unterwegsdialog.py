@@ -280,7 +280,7 @@ class Unterwegsdialog(Adw.Dialog):
             nutzer.set_visible(selbst and "{geheim}" not in namen.ANBIETER[a][2])
             seite.set_visible(bool(link))
             seite.set_subtitle(link.removeprefix("https://").rstrip("/"))
-            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Update-Key") if a == "ddnss" else tr("Passwort oder Token"))
+            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Update-Key oder ganze Update-URL") if a == "ddnss" else tr("Passwort oder Token"))
             wahl.set_subtitle(tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an.") if not selbst else
                               tr("Die Adresse zum Auffrischen nennt dir dein Anbieter, oft unter „Router“ oder „FritzBox“.") if a == namen.ANDERER else
                               tr("Kostenlos für fünf Namen. Den Update-Key findest du dort unter „Update-Zugangsdaten“.") if a == "ddnss" else "")
@@ -288,11 +288,34 @@ class Unterwegsdialog(Adw.Dialog):
             endung.set_text(bekannt.partition(".")[2] or namen.ENDUNG.get(a, ""))
         wahl.connect("notify::selected", zeigen)
         zeigen()
+
+        def auspacken():
+            """Aus einer eingefügten Update-URL wird der Schlüssel, und die Endung gleich mit."""
+            schluessel, e = namen.aus_url(geheim.get_text(), art())
+            if schluessel != geheim.get_text():
+                geheim.set_text(schluessel)
+                if e:
+                    endung.set_text(e)
+        laenge = [len(geheim.get_text())]
+
+        def eingefuegt(_f):
+            n = len(geheim.get_text())
+            if n - laenge[0] > 5:       # so viel auf einmal tippt niemand
+                def dann():
+                    try:
+                        auspacken()
+                        self._warnen("")
+                    except ValueError as f:
+                        self._warnen(str(f))
+                GLib.idle_add(dann)
+            laenge[0] = n
+        geheim.connect("changed", eingefuegt)
         seite.connect("activated", lambda _z: Gtk.UriLauncher(uri=namen.ANBIETER[art()][1]).launch(self.fenster, None, None))
 
         def klick(_z):
             a, dns = art(), None
             try:
+                auspacken()
                 if not geheim.get_text():
                     raise ValueError(tr("Das Passwort fehlt noch."))
                 if a == namen.DESEC:
