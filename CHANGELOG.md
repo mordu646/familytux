@@ -4,7 +4,7 @@ What changed for users, newest version first.
 
 ## 0.23.9 – 2027-01-02
 
-- Direct way: devices find each other faster from phone hotspots where the port number that a device learned is of no use. They now try many ports after a good minute instead of four.
+- Direct way: devices find each other faster from phone hotspots where the port number that a device learned is of no use. They now try many ports after about a minute and a half instead of four minutes, and right away the next time in the same mobile network.
 - Direct way: the overview and the window “On the go” show which attempt is running and for how long the devices have been looking for each other.
 - Direct way: as soon as the tunnel is up, the PC shows as online.
 - Direct way: one click copies the log of all attempts, from this device and from every PC that can be reached. It contains no addresses and no keys.

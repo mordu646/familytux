@@ -498,6 +498,8 @@ reicht_nicht() {
     [ -e "$suche" ] && awk -v t="$(date +%s)" '$5 == "festbleibt" && $4 >= 3 && t - $3 >= 80 { ja = 1 } $5 ~ /^fest(fest|wechselt)$/ { nein = 1 } END { exit !(ja && !nein) }' "$suche"
 }
 
+anfang() { echo "${ip4:-$(gemerkt ip4)}" | cut -d. -f1,2; }     # Mobilfunknetze geben oft Adressen mit demselben Anfang
+
 suchen() {
     ich=$(gemerkt nat); [ -n "$(wert name)" ] && [ -n "$ich" ] && [ "$ich" != unklar ] || return 0
     # Kann der Anbieter den Port nicht mitteilen, weiß die andere Seite nichts davon.
@@ -542,6 +544,8 @@ suchen() {
         wg set "$k" peer "$s" persistent-keepalive 0 endpoint "$ip:$port"
         wg set "$k" peer "$s" persistent-keepalive 25
     done
+    # Wo der mitgeteilte Port einmal nicht reichte und viele zum Ziel führten, geht es beim nächsten Mal gleich so.
+    [ ! -e "$hart" ] || { { cat "$o/wechselnetze" 2>/dev/null; anfang; } | sort -u > "$o/wechselnetze.neu"; mv "$o/wechselnetze.neu" "$o/wechselnetze"; }
     sleep 3; horchen; lage_schreiben    # damit FamilyTux es gleich merkt
 }
 
@@ -621,7 +625,7 @@ melden() {
     [ -n "$ip4$ip6" ] || { merken spaeter "$(gemerkt ip4)" "$(gemerkt ip6)" "$(gemerkt gemeldet)"; return 0; }
     # Welche Portnummer sieht das Internet? Gefragt wird nur, wenn gerade keine Verbindung steht.
     [ "$still" -le 55 ] && [ "$netz" = "$(gemerkt netz)" ] && [ -n "$nat" ] || nat=$([ -z "$ip4" ] || python3 "$o/port.py" port "$(wert port)" 2>/dev/null)
-    case $nat in fest-*) [ ! -e "$hart" ] || nat=wechselt ;; esac
+    case $nat in fest-*) if [ -e "$hart" ] || grep -qxF "$(anfang)" "$o/wechselnetze" 2>/dev/null; then nat=wechselt; fi ;; esac
     notiz "Port am Internet: $nat"
     [ -z "$wach" ] || zaehler=$(((${zaehler:-0} + 1) % 256))
     soll=$(eintragen)
