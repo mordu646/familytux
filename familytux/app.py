@@ -245,7 +245,9 @@ class Fenster(Adw.ApplicationWindow):
                 self.tunnelfehler[b] = str(fehler)
             else:
                 self.tunnelfehler.pop(b, None)
-                if fehlt:
+                if u.nicht_hier(b.server):
+                    self.melden(tr("„{}“ ist neu dabei. Öffne „Von unterwegs“ und klick auf „Fertigstellen“.").format(b.server.name))
+                elif fehlt:
                     self.melden(tr("„{}“ ist jetzt auch von unterwegs erreichbar.").format(b.server.name))
         im_hintergrund(lambda: u.pc_dazu(self.ssh, b.server) if fehlt else u.aufraeumen(self.ssh, b.server), fertig)
 

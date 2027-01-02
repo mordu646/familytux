@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from familytux import unterwegs
-from familytux.unterwegs import AUS, SERVER, Unterwegs
+from familytux import namen
+from familytux.unterwegs import AUS, DIREKT, SERVER, Unterwegs
 from familytux.verbindung import SSH, Fehler, Server
 
 M, S, K = ("M" * 43 + "=", "S" * 43 + "=", "K" * 43 + "=")
@@ -122,6 +122,82 @@ class Abbauen(Basis):
         self.u.pc_weg(self.ssh, neu)
         self.assertEqual(json.loads(self.datei.read_text())["pcs"], {})
         self.assertNotIn(K, self.u.fuer_server())
+
+
+def dns(**k):
+    return {"art": "dynv6", "url": namen.ANBIETER["dynv6"][2], "nutzer": "", "geheim": "a&b", "namen": {"": "papa.example.org", "leo.local:0": "leo.example.org"}} | k
+
+
+class Direkt(Basis):
+    def test_eine_frage_fuer_alle(self):
+        mia = Server("Mia", "mia.local", "familytux")
+        offen = self.u.direkt(self.ssh, dns(), [LEO, mia])
+        self.assertEqual(list(offen), ["Mia"])          # für sie gibt es noch keinen Namen
+        self.assertEqual(self.u.weg(), DIREKT)
+        hier = self.angaben.read_text()
+        self.assertIn("name papa.example.org\nurl https://dynv6.com/api/update?zone=papa.example.org&token=a%26b&ipv4={ip4}&ipv6={ip6}\n", hier)
+        self.assertIn(f"gegen {K} {self.u.d['netz']}.3/32 leo.example.org 51823 0", hier)
+        self.assertIn(f"gegen {M} {self.u.d['netz']}.2/32 papa.example.org 51820 0", self.ssh.rief[-1][2])
+        self.assertEqual(self.u.adresse(LEO), self.u.d["netz"] + ".3")
+        self.assertEqual(self.datei.stat().st_mode & 0o777, 0o600)
+
+    def test_spaeter_dazu(self):
+        self.u.direkt(self.ssh, dns())
+        self.assertTrue(self.u.fehlt(LEO))
+        self.u.pc_dazu(self.ssh, LEO)
+        # Der PC ist fertig, aber dieses Gerät braucht dafür noch einmal das Passwort
+        self.assertEqual((self.u.fehlt(LEO), self.u.nicht_hier(LEO), self.u.adresse(LEO)), (False, True, ""))
+        self.u.nachziehen()
+        self.assertEqual((self.u.nicht_hier(LEO), self.u.adresse(LEO)), (False, self.u.d["netz"] + ".3"))
+
+    def test_hin_und_her(self):
+        self.u.ueber_server(self.ssh, TREFF)
+        self.u.pc_dazu(self.ssh, LEO)
+        self.u.direkt(self.ssh, dns(), [LEO])
+        self.assertEqual(self.ssh.rief[-1][:2], ("vps", "weg"))
+        self.assertTrue(self.u.adresse(LEO))
+        self.u.ueber_server(self.ssh, TREFF)
+        self.assertEqual((self.u.weg(), self.u.fehlt(LEO)), (SERVER, True))
+        self.assertNotIn("dns", self.u.d)
+
+    def test_abgelehnt(self):
+        with self.assertRaises(Fehler):
+            Unterwegs(self.datei, ("false",)).direkt(self.ssh, dns(), [LEO])
+        self.assertEqual((self.ssh.rief, self.datei.exists()), ([], False))
+
+    def test_geht_hier_schief(self):
+        u = Unterwegs(self.datei, ("sh", "-c", f'echo "@@schluessel {M}"; cat >/dev/null; echo "@@fehler tunnel"'))
+        with self.assertRaises(Fehler):
+            u.direkt(self.ssh, dns(), [LEO])
+        self.assertEqual((u.weg(), self.ssh.rief[-1][:2]), (AUS, ("leo.local", "abschied")))
+
+    def test_desec(self):
+        d = dns(art=namen.DESEC, url=namen.ANBIETER[namen.DESEC][2], domain="ft-1.dedyn.io", namen={})
+        self.u.direkt(self.ssh, d, [LEO])
+        self.assertEqual(self.u.d["dns"]["namen"], {"": "ft2.ft-1.dedyn.io", "leo.local:0": "ft3.ft-1.dedyn.io"})
+        with mock.patch.object(namen, "vergessen") as v:
+            self.u.ausschalten(self.ssh, [LEO])
+        v.assert_called_once()
+
+    def test_umziehen(self):
+        self.u.direkt(self.ssh, dns(), [LEO])
+        neu = Server("Leo", "192.168.1.9", "familytux")
+        self.u.umziehen(LEO, neu)
+        self.assertEqual(self.u.name(neu), "leo.example.org")
+
+
+class Namen(unittest.TestCase):
+    def test_vorlage(self):
+        self.assertEqual(namen.vorlage(" dyn.example.org "), "https://dyn.example.org/nic/update?hostname={name}&myip={ip}")
+        self.assertEqual(namen.vorlage("https://a.de/u?h=<domain>&p=<pass>&i=<ipaddr>&6=<ip6addr>"), "https://a.de/u?h={name}&p={geheim}&i={ip4}&6={ip6}")
+        for t in ("http://a.de/?h={name}&i={ip}", "https://a.de/?h={name}", 'https://a.de/"{name}{ip}', "a b", ""):
+            with self.assertRaises(ValueError, msg=t):
+                namen.vorlage(t)
+
+    def test_zugang(self):
+        d = dns(url=namen.ANBIETER["spdyn"][2], geheim='x"y')
+        self.assertEqual(namen.angaben(d, "leo.spdns.org")[2], "zugang bGVvLnNwZG5zLm9yZzp4Ink=")      # leo.spdns.org:x"y
+        self.assertIn("domains=leo&", namen.angaben(dns(url=namen.ANBIETER["duckdns"][2]), "leo.duckdns.org")[1])
 
 
 class Weg(unittest.TestCase):

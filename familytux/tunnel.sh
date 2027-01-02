@@ -19,6 +19,7 @@ laden() {
     fehlt=
     command -v wg >/dev/null || fehlt=wireguard-tools
     command -v nft >/dev/null || fehlt="$fehlt nftables"
+    command -v curl >/dev/null || fehlt="$fehlt curl"
     if command -v dnf >/dev/null; then
         command -v ip >/dev/null || fehlt="$fehlt iproute"
         [ -z "$fehlt" ] || dnf install -y $fehlt >/dev/null 2>&1 </dev/null
@@ -43,7 +44,7 @@ einrichten() {
     : > "$o/angaben.neu"
     while IFS= read -r z; do
         [ "$z" = ende ] && break
-        printf '%s\n' "$z" | grep -qxE '(rolle (master|betreut|server)|(ip|master) 10(\.[0-9]{1,3}){3}|netz 10(\.[0-9]{1,3}){3}/24|(port|ssh) [0-9]{1,5}|gegen [A-Za-z0-9+/]{43}= 10(\.[0-9]{1,3}){3}/(24|32) (-|[A-Za-z0-9][A-Za-z0-9.:-]*) [0-9]{1,5} [0-9]{1,5})' || ende angaben
+        printf '%s\n' "$z" | grep -qxE '(rolle (master|betreut|server)|(ip|master) 10(\.[0-9]{1,3}){3}|netz 10(\.[0-9]{1,3}){3}/24|(port|ssh) [0-9]{1,5}|gegen [A-Za-z0-9+/]{43}= 10(\.[0-9]{1,3}){3}/(24|32) (-|[A-Za-z0-9][A-Za-z0-9.:-]*) [0-9]{1,5} [0-9]{1,5}|name [A-Za-z0-9][A-Za-z0-9.-]*|url https://[]!#-[^-~]+|zugang [A-Za-z0-9+/=]+)' || ende angaben
         printf '%s\n' "$z" >> "$o/angaben.neu"
     done
     # Endet die Eingabe vorher, ist die Gegenseite weg oder etwas ging schief. Dann bleibt alles, wie es war.
@@ -51,9 +52,10 @@ einrichten() {
     # Ein PC kann nur einen Tunnel haben. Betreut ihn noch jemand von einem anderen Adminplatz aus, bleibt dessen Tunnel.
     alt=$(wert netz); neu=$(awk '$1 == "netz" { print $2 }' "$o/angaben.neu")
     if [ -n "$alt" ] && [ "$alt" != "$neu" ] && [ "$(grep -c . /home/familytux/.ssh/authorized_keys 2>/dev/null)" -gt 1 ] 2>/dev/null; then rm -f "$o/angaben.neu"; ende vergeben; fi
-    if [ -n "$alt" ] && { [ "$alt" != "$neu" ] || [ "$(wert rolle)" = server ]; }; then tor aus; fi
+    [ -z "$alt" ] || tor aus
     [ -z "$alt" ] || [ "$alt" = "$neu" ] || aus
     mv "$o/angaben.neu" "$o/angaben"
+    rm -f "$o/gemeldet"
     cat > $dienste/familytux-tunnel.service <<E
 [Unit]
 Description=FamilyTux, Tunnel für unterwegs
@@ -84,8 +86,8 @@ Description=FamilyTux, Adresse der Gegenstelle auffrischen
 
 [Timer]
 OnActiveSec=5
-OnUnitActiveSec=60
-AccuracySec=5
+OnCalendar=minutely
+AccuracySec=1
 
 [Install]
 WantedBy=timers.target
@@ -129,15 +131,17 @@ regeln() {
     } | nft -f - || return 1
 }
 
-# Nur am Server: Der Port muss offen sein, und seine Firewall darf im Tunnel nicht dazwischengehen. Dort entscheidet die Tabelle oben.
+# Ein fester Port muss offen sein, am Server und beim direkten Weg überall. WireGuard antwortet dort nur, wer einen passenden Schlüssel hat.
+# Am Server darf außerdem dessen Firewall im Tunnel nicht dazwischengehen. Dort entscheidet die Tabelle oben.
 tor() {     # an oder aus
-    [ "$(wert rolle)" = server ] || return 0
-    p=$(wert port)
+    p=$(wert port); [ "${p:-0}" != 0 ] || return 0
+    server=; [ "$(wert rolle)" = server ] && server=ja
     if systemctl is-active -q firewalld 2>/dev/null; then
-        if [ "$1" = an ]; then firewall-cmd -q --add-port="$p/udp"; firewall-cmd -q --zone=trusted --change-interface="$k"
-        else firewall-cmd -q --remove-port="$p/udp"; firewall-cmd -q --zone=trusted --remove-interface="$k"; fi
+        if [ "$1" = an ]; then firewall-cmd -q --add-port="$p/udp"; [ -z "$server" ] || firewall-cmd -q --zone=trusted --change-interface="$k"
+        else firewall-cmd -q --remove-port="$p/udp"; [ -z "$server" ] || firewall-cmd -q --zone=trusted --remove-interface="$k"; fi
     elif command -v iptables >/dev/null; then
         for r in "INPUT -p udp --dport $p" "FORWARD -i $k -o $k" "INPUT -i $k"  "OUTPUT -o $k"; do
+            [ -n "$server" ] || [ "$r" = "INPUT -p udp --dport $p" ] || continue
             if [ "$1" = an ]; then iptables -C $r -j ACCEPT || iptables -I $r -j ACCEPT
             else while iptables -D $r -j ACCEPT; do :; done; fi
         done
@@ -193,11 +197,60 @@ frisch() {
         [ "$host" = - ] && continue
         zuletzt=$(wg show "$k" latest-handshakes | awk -v s="$s" '$1 == s { print $2 }')
         [ $((jetzt - ${zuletzt:-0})) -gt 150 ] || continue
+        [ -z "$(wert name)" ] || { host=$(treffpunkt "$host"); [ -n "$host" ] || continue; }
         case $host in *:*) host="[$host]" ;; esac
         # Aus und wieder an: Dann meldet sich dieser PC sofort und nicht erst beim nächsten Takt.
         WG_ENDPOINT_RESOLUTION_RETRIES=2 wg set "$k" peer "$s" persistent-keepalive 0 endpoint "$host:$port" 2>/dev/null
         wg set "$k" peer "$s" persistent-keepalive 25
     done
+    melden
+    # Damit FamilyTux am Adminplatz ohne Passwort zeigen kann, wie es steht. Geheimes steht nicht darin.
+    lage > /run/familytux-tunnel.neu && chmod 644 /run/familytux-tunnel.neu && mv /run/familytux-tunnel.neu /run/familytux-tunnel.lage
+}
+
+# Beim direkten Weg klopfen beide Seiten zur selben Zeit beieinander an. Nur so lassen ihre Router die Antwort durch.
+# Damit beide dabei dieselbe Art Adresse nehmen, ist IPv4 in den geraden Minuten dran und IPv6 in den ungeraden.
+treffpunkt() {
+    v4=$(getent ahostsv4 "$1" | awk '{ print $1; exit }')
+    v6=
+    [ -z "$(ip -6 route show default 2>/dev/null)" ] || v6=$(getent ahostsv6 "$1" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ { print $1; exit }')
+    if [ -n "$v4" ] && [ -n "$v6" ]; then [ $(($(date +%s) / 60 % 2)) = 0 ] && v6= || v4=; fi
+    echo "${v4:-$v6}"
+}
+
+gemerkt() { awk -v w="$1" '$1 == w { print $2; exit }' "$o/gemeldet" 2>/dev/null; }
+
+merken() {  # Stand, IPv4, IPv6, wann zuletzt gemeldet
+    printf 'stand %s\nwann %s\nnetz %s\nip4 %s\nip6 %s\ngemeldet %s\n' "$1" "$(date +%s)" "$netz" "$2" "$3" "$4" > "$o/gemeldet"
+}
+
+# Direkter Weg: Dem DNS-Anbieter sagen, unter welcher Adresse dieses Gerät gerade im Internet steht. Gefragt wird alle zehn Minuten
+# oder gleich, wenn sich das Netz geändert hat. Gemeldet wird nur, wenn es etwas Neues gibt.
+melden() {
+    [ -n "$(wert name)" ] || return 0
+    netz=$({ ip -4 route get 192.0.2.1; ip -6 route get 2001:db8::1; } 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p' | paste -sd, -)
+    [ -n "$netz" ] || return 0
+    wann=$(gemerkt wann); alter=$(($(date +%s) - ${wann:-0}))
+    warten=600; [ "$(gemerkt stand)" = abgelehnt ] && warten=3600; [ "$(gemerkt stand)" = spaeter ] && warten=0
+    [ "$netz" = "$(gemerkt netz)" ] && [ "$alter" -lt "$warten" ] && return 0
+    ip4=$(curl -4 -fsS -m 8 https://checkipv4.dedyn.io 2>/dev/null | grep -xE '[0-9]{1,3}(\.[0-9]{1,3}){3}')
+    ip6=$(curl -6 -fsS -m 8 https://checkipv6.dedyn.io 2>/dev/null | grep -xE '[0-9a-fA-F:]{3,39}')
+    [ -n "$ip4$ip6" ] || { merken spaeter "$(gemerkt ip4)" "$(gemerkt ip6)" "$(gemerkt gemeldet)"; return 0; }
+    zuletzt=$(gemerkt gemeldet)
+    if [ "$(gemerkt stand)" = gut ] && [ "$ip4,$ip6" = "$(gemerkt ip4),$(gemerkt ip6)" ] && [ $(($(date +%s) - ${zuletzt:-0})) -lt 864000 ]; then
+        merken gut "$ip4" "$ip6" "$zuletzt"; return 0
+    fi
+    url=$(wert url | sed "s/{ip4}/$ip4/g; s/{ip6}/$ip6/g; s/{ip}/${ip4:-$ip6}/g")
+    # Name und Passwort kommen über die Eingabe. In der Liste der laufenden Programme könnte sie jeder lesen.
+    antwort=$({ echo "url = \"$url\""; z=$(wert zugang); [ -z "$z" ] || echo "header = \"Authorization: Basic $z\""; } | curl -K - -sS -m 20 -A FamilyTux -w '\n%{http_code}' 2>/dev/null)
+    wort=$(printf %s "$antwort" | head -n 1 | cut -c1-12); code=$(printf %s "$antwort" | tail -n 1)
+    case $code:$wort in
+        000:*|429:*|5??:*|*:911*|*:dnserr*) stand=spaeter ;;
+        2??:badauth*|2??:nohost*|2??:notfqdn*|2??:numhost*|2??:abuse*|2??:badagent*|2??:!*|2??:KO*) stand=abgelehnt ;;
+        2??:*) stand=gut ;;
+        *) stand=abgelehnt ;;
+    esac
+    merken $stand "$ip4" "$ip6" "$(date +%s)"
 }
 
 # Wann hat sich wer zuletzt gemeldet, und wie viel lief hindurch? Mehr weiß der Tunnel nicht.
@@ -208,6 +261,7 @@ lage() {
         [ "$zuletzt" = 0 ] && alter=- || alter=$((jetzt - zuletzt))
         echo "@@gegen $s $alter $rein $raus"
     done
+    [ -z "$(wert name)" ] || echo "@@dns $(gemerkt stand)"
 }
 
 weg() {
@@ -216,7 +270,7 @@ weg() {
     rm -f $dienste/familytux-tunnel.service $dienste/familytux-tunnel-pflege.service $dienste/familytux-tunnel-pflege.timer
     systemctl daemon-reload
     [ -e "$nm" ] && { rm -f "$nm"; nmcli general reload conf >/dev/null 2>&1; }
-    rm -rf "$o"
+    rm -rf "$o" /run/familytux-tunnel.lage
     rmdir /etc/familytux 2>/dev/null
     echo "@@weg"
 }

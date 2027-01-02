@@ -18,7 +18,7 @@ from .i18n import sprache, tr
 from .kinderapps import Daten, Eigene, Kinderapps
 from .verbindung import Fehler, Server
 from .zeiten import DIENST, Zeiten, Zeitplan, kontoname, rest, tag
-from .unterwegs import AUS, SERVER as UEBER_SERVER, Unterwegs
+from .unterwegs import AUS, DIREKT, SERVER as UEBER_SERVER, Unterwegs
 from .ziele import Archivdatei
 
 SERVER = [
@@ -551,9 +551,24 @@ class DemoUnterwegs(Unterwegs):
         self.d["weg"] = AUS
         return []
 
+    @staticmethod
+    def desec(_mail, _passwort):
+        time.sleep(.8)
+        return "beispiel.dedyn.io", "demo"
+
+    def direkt(self, ssh, dns, pcs=(), port=0, sagen=lambda _t: None):
+        for t in (tr("Dieses Gerät wird vorbereitet …"), tr("Der Tunnel wird gestartet …")):
+            sagen(t)
+            time.sleep(.8)
+        self.d = {"weg": DIREKT, "netz": "10.77.5", "dns": dns, "port": port, "pcs": {self._wer(s): {"nr": i + 3, "fertig": s.name != "Werkstatt"} for i, s in enumerate(SERVER) if self.geht(s)}}
+        return {}
+
+    def nicht_hier(self, server):
+        return False
+
     def adresse(self, server):
         return ""
 
     def pruefen(self, ssh, pcs):
         time.sleep(1)
-        return {"hier": True, "server": True, "zugang": "", "pcs": {self._wer(s): 20 for s in pcs if self.geht(s)}}
+        return {"hier": True, "dns": "gut", "namen": {}, "server": True, "zugang": "", "pcs": {self._wer(s): 20 for s in pcs if self.geht(s)}}

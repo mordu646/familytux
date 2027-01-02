@@ -1,6 +1,7 @@
 """Das Fenster „Von unterwegs“: welcher Weg gilt, wer dazugehört und ob er gerade geht. Was dabei passiert, steht in unterwegs.py."""
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
+from . import namen
 from .i18n import tr
 from .nebenbei import im_hintergrund
 from .unterwegs import AUS, DIREKT, PORT, SERVER
@@ -27,7 +28,7 @@ class Unterwegsdialog(Adw.Dialog):
             ansicht.add_top_bar(w)
         self.set_child(ansicht)
         self.lage, self.prueft, self.laeuft = None, False, False
-        self.wahl = self.u.weg()
+        self.wahl, self.aendern = self.u.weg(), False
         self._bauen()
         if self.u.weg() != AUS:
             self.pruefen()
@@ -38,6 +39,9 @@ class Unterwegsdialog(Adw.Dialog):
         seite.add(self._wahl())
         if self.wahl == SERVER and self.u.weg() != SERVER:
             seite.add(self._eingabe())
+        if self.wahl == DIREKT and (self.u.weg() != DIREKT or self.aendern):
+            for g in self._eingabe_direkt():
+                seite.add(g)
         if self.u.weg() != AUS:
             if self.wahl == AUS:
                 seite.add(self._aus())
@@ -52,20 +56,24 @@ class Unterwegsdialog(Adw.Dialog):
         for weg, titel, unter in (
                 (AUS, tr("Aus"), tr("Nur im Heimnetz. Es gibt keinen Tunnel.")),
                 (SERVER, tr("Über meinen Server"), tr("Geht auch, wenn beide in fremden Netzen sind. Du brauchst einen kleinen Linux-Server im Internet.")),
-                (DIREKT, tr("Direkt"), tr("Ohne Server, dafür nicht in jedem Netz. Kommt mit der nächsten Version."))):
+                (DIREKT, tr("Direkt"), tr("Von Gerät zu Gerät, ohne Server. Dafür geht es nicht in jedem Netz, zum Beispiel oft nicht in Hotels."))):
             knopf = Gtk.CheckButton(valign=Gtk.Align.CENTER, active=weg == self.wahl, group=erster)
             erster = erster or knopf
-            z = _zeile(titel, unter, activatable_widget=knopf, sensitive=weg != DIREKT)
+            z = _zeile(titel, unter, activatable_widget=knopf)
             z.add_prefix(knopf)
             if weg == self.u.weg():
                 z.add_suffix(Gtk.Label(label=tr("gilt jetzt"), css_classes=["dim-label", "caption"]))
             knopf.connect("toggled", lambda k, weg=weg: k.get_active() and GLib.idle_add(self._gewaehlt, weg))
             g.add(z)
+        if AUS not in (self.wahl, self.u.weg()) and self.wahl != self.u.weg():
+            z = _zeile(tr("Wechsle am besten zuhause"), tr("PCs, die gerade woanders sind, kommen erst dazu, wenn sie wieder im Heimnetz sind. Bis dahin erreichst du sie nicht."))
+            z.add_prefix(Gtk.Image(icon_name="dialog-information-symbolic"))
+            g.add(z)
         return g
 
     def _gewaehlt(self, weg):
         if weg != self.wahl:
-            self.wahl = weg
+            self.wahl, self.aendern = weg, False
             self.meldung.set_revealed(False)
             self._bauen()
 
@@ -118,6 +126,7 @@ class Unterwegsdialog(Adw.Dialog):
 
     def _ueberblick(self):
         """Alles auf einen Blick: jedes Gerät, das am Tunnel hängt, und wie es ihm geht"""
+        direkt = self.u.weg() == DIREKT
         g, l = Adw.PreferencesGroup(title=tr("Überblick")), self.lage
         knopf = Gtk.Button(label=tr("Jetzt prüfen"), valign=Gtk.Align.CENTER, css_classes=["flat"], sensitive=not self.prueft)
         knopf.connect("clicked", lambda _k: self.pruefen())
@@ -131,13 +140,18 @@ class Unterwegsdialog(Adw.Dialog):
             g.add(z)
             return z
         hier = self.u.hier_an()
-        z = dazu(tr("Dieses Gerät"), tr("Der Tunnel ist an.") if hier else tr("Hier fehlt der Tunnel noch, zum Beispiel nach einem Umzug."), hier)
-        if not hier:
-            k = Gtk.Button(label=tr("Einrichten"), valign=Gtk.Align.CENTER)
-            k.connect("clicked", lambda _k: self.einrichten(self.u.server(), self.u.d["port"]))
+        neue = [b.server.name for b in self.fenster.beobachter if self.u.nicht_hier(b.server)]
+        text = tr("Hier fehlt der Tunnel noch, zum Beispiel nach einem Umzug.") if not hier else \
+            tr("Neu dazugekommen: {}. Zum Fertigstellen braucht Fedora einmal dein Passwort.").format(", ".join(neue)) if neue else tr("Der Tunnel ist an.")
+        z = dazu(tr("Dieses Gerät"), text, hier and not neue)
+        if not hier or neue:
+            k = Gtk.Button(label=tr("Fertigstellen") if neue else tr("Einrichten"), valign=Gtk.Align.CENTER)
+            k.connect("clicked", lambda _k: self.nachziehen() if direkt else self.einrichten(self.u.server(), self.u.d["port"]))
             z.add_suffix(k)
-        name = tr("Dein Server ({})").format(self.u.d["host"])
-        if not l or self.prueft:
+        name = "" if direkt else tr("Dein Server ({})").format(self.u.d["host"])
+        if direkt:
+            self._dns_zeile(dazu, offen)
+        elif not l or self.prueft:
             dazu(name, offen)
         elif l["server"]:
             dazu(name, tr("Antwortet durch den Tunnel.") + (" " + l["zugang"] if l["zugang"] else ""), True)
@@ -154,6 +168,10 @@ class Unterwegsdialog(Adw.Dialog):
             jetzt = tr("Gerade durch den Tunnel verbunden.") if b.status == "online" and b.weg and b.weg[1] == tr("Unterwegs") else \
                 tr("Gerade im Heimnetz verbunden.") if b.status == "online" else tr("Gerade nicht erreichbar.")
             t = (l or {}).get("pcs", {}).get(self.u._wer(s))
+            if direkt:
+                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)))
+                dazu(s.name, unter or jetzt, ok)
+                continue
             zuletzt = "" if t is None else " " + tr("Am Server zuletzt gemeldet: {}.").format(_vor(t))
             dazu(s.name, jetzt + zuletzt, None if self.prueft or not l else t is not None and t < 300)
         return g
@@ -168,13 +186,125 @@ class Unterwegsdialog(Adw.Dialog):
 
     def _erklaerung(self):
         g = Adw.PreferencesGroup(title=tr("Was läuft durch den Tunnel?"))
+        direkt = self.wahl == DIREKT
         for titel, unter in (
                 (tr("Nur FamilyTux"), tr("Surfen, Spiele und Videos gehen auf allen Geräten weiter ihren normalen Weg.")),
                 (tr("Nur von hier zu deinen PCs"), tr("Die PCs kommen durch den Tunnel weder zu dir noch zueinander.")),
-                (tr("Doppelt verschlüsselt"), tr("WireGuard und darin SSH. Der Server sieht, wer wann wie viel überträgt, aber kein Bild, keinen Ton und keine Datei.")),
+                (tr("Doppelt verschlüsselt"), tr("WireGuard und darin SSH, ohne Umweg von Gerät zu Gerät. Niemand dazwischen kann mitlesen.") if direkt else
+                 tr("WireGuard und darin SSH. Der Server sieht, wer wann wie viel überträgt, aber kein Bild, keinen Ton und keine Datei.")),
                 (tr("Sichtbar"), tr("Auf einem betreuten PC steht im Fenster von FamilyTux, dass er von unterwegs erreichbar ist."))):
             g.add(_zeile(titel, unter))
+        if direkt:
+            g.add(_zeile(tr("Was der DNS-Anbieter erfährt"), tr("Nur, unter welcher Internet-Adresse die Geräte gerade stehen. Wer die Namen kennt, kann das auch nachschlagen, also gib sie nicht weiter. "
+                                                                 "Ihre eigene Adresse erfragen die Geräte bei deSEC, einem gemeinnützigen Verein in Berlin.")))
         return g
+
+    # --- Direkter Weg ---
+    def _dns_zeile(self, dazu, offen):
+        dns = self.u.d["dns"]
+        name = namen.ANBIETER[dns["art"]][0] or tr("DNS-Anbieter")
+        stand = (self.lage or {}).get("dns", "")
+        if self.prueft or not self.lage:
+            z = dazu(name, offen)
+        elif stand == "gut":
+            z = dazu(name, tr("Kennt die Adresse dieses Geräts ({}).").format(self.u.name()), True)
+        elif stand == "abgelehnt":
+            z = dazu(name, tr("Nimmt die Anmeldung für {} nicht an. Stimmen Name und Passwort oder Token?").format(self.u.name()), False)
+        else:
+            z = dazu(name, tr("Noch nicht gemeldet. FamilyTux versucht es jede Minute."), None)
+        k = Gtk.Button(label=tr("Ändern …"), valign=Gtk.Align.CENTER, css_classes=["flat"])
+
+        def aendern(_k):
+            self.wahl, self.aendern = DIREKT, True
+            self._bauen()
+        k.connect("clicked", aendern)
+        z.add_suffix(k)
+
+    @staticmethod
+    def _direkt_lage(b, t, bekannt):
+        """(Zeichen, Text) für einen PC beim direkten Weg"""
+        if t is not None and t < 300:
+            return True, tr("Der direkte Weg steht.") + (" " + tr("Gerade im Heimnetz verbunden.") if b.status == "online" and b.weg and b.weg[1] != tr("Unterwegs") else "")
+        if b.status == "online":
+            return None, tr("Gerade im Heimnetz verbunden. Ob der direkte Weg geht, zeigt sich erst, wenn eines der Geräte woanders ist.")
+        if not bekannt:
+            return False, tr("Hat sich beim DNS-Anbieter noch nicht gemeldet. Ist der PC an und online?")
+        return False, tr("Nicht erreichbar. Entweder ist der PC aus oder offline, oder eines der beiden Netze lässt den direkten Weg nicht zu. "
+                         "Nimm dann den Hotspot vom Handy oder wechsle zu „Über meinen Server“.")
+
+    def _gekoppelt(self):
+        return [b for b in self.fenster.beobachter if self.u.geht(b.server)]
+
+    def _eingabe_direkt(self):
+        alt = self.u.d.get("dns", {})
+        arten = list(namen.ANBIETER)
+        g = Adw.PreferencesGroup(title=tr("Ein Name für jedes Gerät"), description=tr(
+            "Die Internet-Adressen deiner Geräte ändern sich. Damit sie sich trotzdem finden, meldet jedes seine bei einem DNS-Anbieter. Ein kostenloses Konto dort legst du einmal selbst an."))
+        wahl = Adw.ComboRow(title=tr("DNS-Anbieter"), subtitle_lines=0, model=Gtk.StringList.new([namen.ANBIETER[a][0] or tr("Anderer Anbieter") for a in arten]),
+                            selected=arten.index(alt["art"]) if alt.get("art") in arten else 0)
+        seite = Adw.ActionRow(title=tr("Konto anlegen"), activatable=True, use_markup=False, subtitle_lines=0)
+        seite.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
+        mail = Adw.EntryRow(title=tr("E-Mail-Adresse bei deSEC"), input_purpose=Gtk.InputPurpose.EMAIL)
+        url = Adw.EntryRow(title=tr("Update-Adresse vom Anbieter"), text=alt.get("url", "") if alt.get("art") == namen.ANDERER else "")
+        nutzer = Adw.EntryRow(title=tr("Benutzer, leer = der Name des Geräts"), text=alt.get("nutzer", ""))
+        geheim = Adw.PasswordEntryRow(title="", text="" if alt.get("art") == namen.DESEC else alt.get("geheim", ""))
+        for z in (wahl, seite, mail, url, nutzer, geheim):
+            g.add(z)
+        g2 = Adw.PreferencesGroup(title=tr("Namen"), description=tr("Leg beim Anbieter für jedes Gerät einen eigenen Namen an und trag ihn hier ein."))
+        bisher, felder = alt.get("namen", {}) if alt.get("art") != namen.DESEC else {}, {}
+        for wer, titel in [("", tr("Dieses Gerät")), *((self.u._wer(b.server), b.server.name) for b in self._gekoppelt())]:
+            felder[wer] = Adw.EntryRow(title=titel, text=bisher.get(wer, ""))
+            g2.add(felder[wer])
+        art = lambda: arten[wahl.get_selected()]
+
+        def zeigen(*_):
+            a = art()
+            selbst, link = a != namen.DESEC, namen.ANBIETER[a][1]
+            g2.set_visible(selbst)
+            mail.set_visible(not selbst)
+            url.set_visible(a == namen.ANDERER)
+            nutzer.set_visible(selbst and "{geheim}" not in namen.ANBIETER[a][2])
+            seite.set_visible(bool(link))
+            seite.set_subtitle(link.removeprefix("https://").rstrip("/"))
+            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Passwort oder Token"))
+            wahl.set_subtitle(tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an.") if not selbst else
+                              tr("Die Adresse zum Auffrischen nennt dir dein Anbieter, oft unter „Router“ oder „FritzBox“.") if a == namen.ANDERER else "")
+        wahl.connect("notify::selected", zeigen)
+        zeigen()
+        seite.connect("activated", lambda _z: Gtk.UriLauncher(uri=namen.ANBIETER[art()][1]).launch(self.fenster, None, None))
+
+        def klick(_z):
+            a, dns = art(), None
+            try:
+                if not geheim.get_text():
+                    raise ValueError(tr("Das Passwort fehlt noch."))
+                if a == namen.DESEC:
+                    if "@" not in mail.get_text():
+                        raise ValueError(tr("Die E-Mail-Adresse fehlt noch."))
+                else:
+                    ein = {wer: f.get_text().strip().rstrip(".").lower() for wer, f in felder.items()}
+                    ein = {wer: n for wer, n in ein.items() if n}
+                    if "" not in ein:
+                        raise ValueError(tr("Der Name für dieses Gerät fehlt noch."))
+                    for n in ein.values():
+                        if not namen.NAME.fullmatch(n):
+                            raise ValueError(tr("„{}“ ist kein vollständiger Name. Er sieht zum Beispiel so aus: papa.example.org").format(n))
+                    if len(set(ein.values())) < len(ein):
+                        raise ValueError(tr("Jedes Gerät braucht seinen eigenen Namen."))
+                    dns = {"art": a, "url": namen.vorlage(url.get_text()) if a == namen.ANDERER else namen.ANBIETER[a][2], "nutzer": nutzer.get_text().strip() if nutzer.get_visible() else "",
+                           "geheim": geheim.get_text(), "namen": ein}
+            except ValueError as e:
+                self._warnen(str(e))
+                return
+            self.direkt(dns or (mail.get_text().strip(), geheim.get_text()))
+        g3 = Adw.PreferencesGroup()
+        g3.add(_zeile(tr("Gut zu wissen"), tr("Der direkte Weg klappt meistens zwischen zwei Anschlüssen zuhause und oft am Handy-Hotspot. Hotels, Schulen und manche Mobilfunknetze lassen ihn nicht zu. "
+                                              "Dann sagt FamilyTux das hier, und du kannst jederzeit wechseln.")))
+        los = Adw.ButtonRow(title=tr("Einrichten"))
+        los.add_css_class("suggested-action")
+        los.connect("activated", klick)
+        g3.add(los)
+        return g, g2, g3
 
     # --- Tun ---
     def _warnen(self, t):
@@ -198,7 +328,7 @@ class Unterwegsdialog(Adw.Dialog):
                 self._warnen(str(fehler) if isinstance(fehler, Fehler) else tr("Hat nicht geklappt") + f": {fehler}")
                 self.rahmen.get_child().set_sensitive(True)     # die Eingaben bleiben stehen
             else:
-                self.wahl = self.u.weg()
+                self.wahl, self.aendern = self.u.weg(), False
                 fertig(r)
                 self._bauen()
         im_hintergrund(arbeit, ende)
@@ -224,6 +354,32 @@ class Unterwegsdialog(Adw.Dialog):
             self._arbeiten(arbeit, fertig)
         from .dialoge import passwort_fragen
         los()
+
+    def direkt(self, dns):
+        """dns: die Angaben zum Anbieter oder, bei deSEC, E-Mail und Passwort"""
+        # Wer gerade nur durch den alten Tunnel da ist, würde mitten im Umstellen die Verbindung verlieren. Er kommt zuhause dran.
+        pcs = [b.server for b in self._gekoppelt() if b.status == "online" and not (b.weg and b.weg[1] == tr("Unterwegs"))]
+
+        def arbeit():
+            d = dns
+            if isinstance(d, tuple):
+                self._sagen(tr("Die Namen werden angelegt …"))
+                domain, token = self.u.desec(*d)
+                d = {"art": namen.DESEC, "url": namen.ANBIETER[namen.DESEC][2], "nutzer": "", "geheim": token, "domain": domain, "namen": {}}
+            return self.u.direkt(self.fenster.ssh, d, pcs, self.u.d.get("port", PORT), self._sagen)
+
+        def fertig(offen):
+            if offen:
+                self._warnen(" · ".join(f"{n}: {t}" for n, t in offen.items()))
+            self.fenster.tunnel_ueberall()
+            self.pruefen()
+        self._arbeiten(arbeit, fertig)
+
+    def nachziehen(self):
+        def fertig(_r):
+            self.fenster.tunnel_ueberall()
+            self.pruefen()
+        self._arbeiten(lambda: self.u.nachziehen(self._sagen), fertig)
 
     def ausschalten(self):
         pcs = [b.server for b in self.fenster.beobachter]
