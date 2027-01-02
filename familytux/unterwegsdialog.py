@@ -244,7 +244,8 @@ class Unterwegsdialog(Adw.Dialog):
         arten = list(namen.ANBIETER)
         g = Adw.PreferencesGroup(title=tr("Ein Name für jedes Gerät"), description=tr(
             "Die Internet-Adressen deiner Geräte ändern sich. Damit sie sich trotzdem finden, meldet jedes seine bei einem DNS-Anbieter. Ein kostenloses Konto dort legst du einmal selbst an."))
-        wahl = Adw.ComboRow(title=tr("DNS-Anbieter"), subtitle_lines=0, model=Gtk.StringList.new([namen.ANBIETER[a][0] or tr("Anderer Anbieter") for a in arten]),
+        hinweis = _zeile(tr("Was du dafür brauchst"))
+        wahl = Adw.ComboRow(title=tr("DNS-Anbieter"), model=Gtk.StringList.new([namen.ANBIETER[a][0] or tr("Anderer Anbieter") for a in arten]),
                             selected=arten.index(alt["art"]) if alt.get("art") in arten else 0)
         seite = Adw.ActionRow(title=tr("Konto anlegen"), activatable=True, use_markup=False, subtitle_lines=0)
         seite.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
@@ -252,7 +253,7 @@ class Unterwegsdialog(Adw.Dialog):
         url = Adw.EntryRow(title=tr("Update-URL vom Anbieter"), text=alt.get("url", "") if alt.get("art") == namen.ANDERER else "")
         nutzer = Adw.EntryRow(title=tr("Benutzer, leer = der Name des Geräts"), text=alt.get("nutzer", ""))
         geheim = Adw.PasswordEntryRow(title="", text="" if alt.get("art") == namen.DESEC else alt.get("geheim", ""))
-        for z in (wahl, seite, mail, url, nutzer, geheim):
+        for z in (wahl, hinweis, seite, mail, url, nutzer, geheim):
             g.add(z)
         g2 = Adw.PreferencesGroup(title=tr("Namen"), description=tr("Leg beim Anbieter für jedes Gerät einen eigenen Namen an und trag ihn hier ein. Der kurze Name reicht."))
         endung = Adw.EntryRow(title=tr("Endung für kurze Namen"))
@@ -288,7 +289,7 @@ class Unterwegsdialog(Adw.Dialog):
             seite.set_subtitle(link.removeprefix("https://").rstrip("/"))
             geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Update-Key oder ganze Update-URL") if a == "ddnss" else
                              tr("Token oder ganze Update-URL") if "{geheim}" in namen.ANBIETER[a][2] else tr("Passwort oder Token"))
-            wahl.set_subtitle({
+            hinweis.set_subtitle({
                 namen.DESEC: tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an."),
                 "spdyn": tr("Erstell dort für jeden Namen ein Update-Token und trag es unten beim Gerät ein."),
                 "dynv6": tr("Kopier dort die Update-URL oder das „HTTP Token“."),
@@ -300,6 +301,7 @@ class Unterwegsdialog(Adw.Dialog):
             bekannt = bisher.get("", "") if a == alt.get("art") else ""
             endung.set_text(bekannt.partition(".")[2] or namen.ENDUNG.get(a, ""))
         wahl.connect("notify::selected", zeigen)
+        wahl.connect("notify::selected", lambda *_: self._warnen(""))
         zeigen()
 
         def auspacken(feld):

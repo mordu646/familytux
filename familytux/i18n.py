@@ -1238,6 +1238,7 @@ EN = {
     "Die Update-URL vom Anbieter fehlt noch.": "The update URL from the provider is still missing.",
     "Wähl oben {} aus, dann brauchst du keine Update-URL.": "Choose {} above, then you need no update URL.",
     "Für „{}“ fehlt noch das Token.": "The token for “{}” is still missing.",
+    "Was du dafür brauchst": "What you need for it",
     "Im Schlüsselbund merken": "Remember in the keyring",
     "Dann fragt FamilyTux nicht jedes Mal nach": "FamilyTux then does not ask every time",
     "Mit diesem Schlüssel öffnet FamilyTux alle gekoppelten PCs. Eine Passphrase schützt ihn, falls jemand die Datei kopiert.": "With this key, FamilyTux opens all paired PCs. A passphrase protects it in case somebody copies the file.",
