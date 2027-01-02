@@ -232,6 +232,9 @@ melden() {
     [ -n "$netz" ] || return 0
     wann=$(gemerkt wann); alter=$(($(date +%s) - ${wann:-0}))
     warten=600; [ "$(gemerkt stand)" = abgelehnt ] && warten=3600; [ "$(gemerkt stand)" = spaeter ] && warten=0
+    # Eben noch verbunden und jetzt still: Vielleicht hat der Router nachts eine neue Adresse bekommen.
+    still=$(($(date +%s) - $(wg show "$k" latest-handshakes | awk '$2 > m { m = $2 } END { print m + 0 }')))
+    [ "$still" -gt 150 ] && [ "$still" -lt 900 ] && warten=50
     [ "$netz" = "$(gemerkt netz)" ] && [ "$alter" -lt "$warten" ] && return 0
     ip4=$(curl -4 -fsS -m 8 https://checkipv4.dedyn.io 2>/dev/null | grep -xE '[0-9]{1,3}(\.[0-9]{1,3}){3}')
     ip6=$(curl -6 -fsS -m 8 https://checkipv6.dedyn.io 2>/dev/null | grep -xE '[0-9a-fA-F:]{3,39}')

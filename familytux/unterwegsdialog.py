@@ -1,5 +1,5 @@
 """Das Fenster „Von unterwegs“: welcher Weg gilt, wer dazugehört und ob er gerade geht. Was dabei passiert, steht in unterwegs.py."""
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 from . import namen
 from .i18n import tr
@@ -223,8 +223,10 @@ class Unterwegsdialog(Adw.Dialog):
     @staticmethod
     def _direkt_lage(b, t, bekannt):
         """(Zeichen, Text) für einen PC beim direkten Weg"""
+        if b.status == "online" and b.weg and b.weg[1] == tr("Unterwegs"):
+            return True, tr("Gerade durch den Tunnel verbunden.")
         if t is not None and t < 300:
-            return True, tr("Der direkte Weg steht.") + (" " + tr("Gerade im Heimnetz verbunden.") if b.status == "online" and b.weg and b.weg[1] != tr("Unterwegs") else "")
+            return True, tr("Der direkte Weg steht.") + (" " + tr("Gerade im Heimnetz verbunden.") if b.status == "online" else "")
         if b.status == "online":
             return None, tr("Gerade im Heimnetz verbunden. Ob der direkte Weg geht, zeigt sich erst, wenn eines der Geräte woanders ist.")
         if not bekannt:

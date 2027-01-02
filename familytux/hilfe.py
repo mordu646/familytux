@@ -163,7 +163,7 @@ DE = [
      "Wer diese Programme als root starten darf, kann damit praktisch alles auf dem PC. "
      "Pass auf den SSH-Schlüssel also gut auf."),
     ("Den Zugang absichern",
-     "Von unterwegs: Der Knopf mit dem Schild links in der Leiste öffnet einen Tunnel, über den du deine PCs auch aus einem fremden Netz erreichst. Du brauchst dafür einen kleinen Linux-Server im Internet. Hindurch geht nur FamilyTux, und im Fenster siehst du jedes Gerät und ob der Weg gerade geht.\n\n"
+     "Von unterwegs: Der Knopf mit dem Schild links in der Leiste öffnet einen Tunnel, über den du deine PCs auch aus einem fremden Netz erreichst. Du wählst, ob er über deinen eigenen kleinen Server läuft oder direkt von Gerät zu Gerät, mit einem DNS-Anbieter deiner Wahl. Direkt geht es nicht in jedem Netz. Hindurch geht nur FamilyTux, und im Fenster siehst du jedes Gerät und ob der Weg gerade geht.\n\n"
      "Schlüssel schützen: Der Knopf mit dem Schlüssel links in der Leiste gibt dem Schlüssel zu deinen PCs eine Passphrase. Dann nützt eine Kopie der Datei allein niemandem etwas. "
      "Mit „Im Schlüsselbund merken“ fragt FamilyTux nicht bei jedem Start. Schreib sie dir auf: Vergisst du sie, musst du alle PCs neu koppeln.\n\n"
      "SSH nur mit Schlüssel: Der Schalter steht in der Übersicht eines PCs ganz unten. Danach kommt dort niemand mehr mit einem Passwort über das Netz hinein. "
@@ -352,7 +352,7 @@ EN = [
      "Anyone who may run these programs as root can do practically anything on the PC. "
      "So take good care of the SSH key."),
     ("Securing access",
-     "On the go: the button with the shield in the toolbar on the left opens a tunnel that reaches your PCs from another network, too. You need a small Linux server on the internet for it. Only FamilyTux goes through it, and the window shows every device and whether the way works right now.\n\n"
+     "On the go: the button with the shield in the toolbar on the left opens a tunnel that reaches your PCs from another network, too. You choose whether it runs over a small server of your own or straight from device to device, with a DNS provider of your choice. The direct way does not work in every network. Only FamilyTux goes through it, and the window shows every device and whether the way works right now.\n\n"
      "Protect the key: the button with the key in the toolbar on the left gives the key to your PCs a passphrase. A copy of the file alone is then of no use to anybody. "
      "With “Remember in the keyring”, FamilyTux does not ask at every start. Write it down: if you forget it, you have to pair all PCs again.\n\n"
      "SSH with a key only: the switch is at the very bottom of a PC's overview. After that, nobody gets in there over the network with a password. "

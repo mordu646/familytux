@@ -59,8 +59,8 @@
   <releases>
     <release version="0.23.0" date="2027-01-02">
       <description>
-        <p>Reach your PCs when you are not at home, through an encrypted tunnel over a server of your own. Only FamilyTux goes through it.</p>
-        <p xml:lang="de">Erreiche deine PCs von unterwegs, durch einen verschlüsselten Tunnel über deinen eigenen Server. Hindurch geht nur FamilyTux.</p>
+        <p>Reach your PCs when you are not at home, through an encrypted tunnel, over a server of your own or directly. Only FamilyTux goes through it.</p>
+        <p xml:lang="de">Erreiche deine PCs von unterwegs, durch einen verschlüsselten Tunnel, über deinen eigenen Server oder direkt. Hindurch geht nur FamilyTux.</p>
       </description>
     </release>
     <release version="0.22.1" date="2026-12-29">

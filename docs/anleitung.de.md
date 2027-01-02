@@ -302,20 +302,36 @@ FamilyTux öffnet die anderen PCs mit einem **Schlüssel**, einer kleinen Datei 
 
 So erreichst du deine PCs, wenn du oder sie nicht zuhause sind, zum Beispiel wenn dein Kind bei einer Freundin ist. Am Router musst du nichts einstellen, und eine feste Adresse zuhause brauchst du nicht.
 
-Du brauchst einen kleinen Linux-Server, der aus dem Internet erreichbar ist und auf den du per SSH mit einem Schlüssel kommst. Ein Weg ganz ohne Server ist in Arbeit.
+Klick dafür in der Übersicht links in der Leiste auf **Von unterwegs …**, den Knopf mit dem Schild. Dort wählst du den Weg und kannst ihn jederzeit wechseln:
+
+| | Über meinen Server | Direkt |
+|---|---|---|
+| Was du brauchst | einen kleinen Linux-Server im Internet, auf den du per SSH mit einem Schlüssel kommst | ein kostenloses Konto bei einem DNS-Anbieter |
+| Wo es geht | fast überall | meistens zwischen zwei Anschlüssen zuhause und oft am Handy-Hotspot. Oft nicht in Hotels, Schulen und manchen Mobilfunknetzen |
+
+**Über meinen Server**
 
 1. Gib beim Anbieter des Servers **UDP 51820** für eingehende Verbindungen frei. Bei Oracle geht das in der Web-Oberfläche beim Netzwerk unter **Security Lists**
-2. Klick in der Übersicht links in der Leiste auf **Von unterwegs …**, den Knopf mit dem Schild, und wähl **Über meinen Server**
-3. Trag Adresse und Benutzer ein und klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort, den Rest macht FamilyTux
-4. Jeder gekoppelte PC kommt von selbst dazu, sobald er online ist, auch einer, den du erst später koppelst. Dafür muss dein Gerät ihn einmal im Heimnetz erreichen
+2. Wähl **Über meinen Server**, trag Adresse und Benutzer ein und klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort, den Rest macht FamilyTux
 
-Ab dann nimmt FamilyTux zuhause das Heimnetz und unterwegs den Tunnel. Neben dem PC steht dann **Unterwegs** statt **LAN**.
+**Direkt**
 
-**Was durch den Tunnel läuft:** nur FamilyTux, und nur von deinem Gerät zu den PCs. Surfen, Spiele und Videos gehen überall ihren normalen Weg. Verschlüsselt ist doppelt, mit WireGuard und darin SSH. Der Server sieht, wer wann wie viel überträgt, aber keine Inhalte.
+Die Internet-Adressen deiner Geräte ändern sich. Darum meldet jedes Gerät seine Adresse unter einem festen Namen bei einem DNS-Anbieter. Welcher das ist, entscheidest du.
 
-**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet. Manche Netze in Hotels und Schulen sperren UDP, dann hilft oft der Hotspot vom Handy. Der andere PC muss an sein und Internet haben.
+1. Wähl **Direkt** und deinen Anbieter
+   - **deSEC** ist am einfachsten: Leg dort einmal ein Konto an und gib E-Mail und Passwort ein. Die Namen legt FamilyTux selbst an. Das Passwort wird nicht gespeichert, die Geräte bekommen ein Token, das nur die Adressen dieser einen Domain ändern darf
+   - **spDYN, dynv6, DuckDNS** oder **Anderer Anbieter**: Leg dort für jedes Gerät einen eigenen Namen an und trag die Namen ein. Bei einem anderen Anbieter brauchst du noch dessen Update-Adresse. Die Zeile, die für eine FritzBox gedacht ist, passt auch
+2. Klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort
 
-**Wieder abschalten:** Wähl **Aus** und dann **Tunnel überall abbauen**. Mach das auch, bevor du FamilyTux von deinem PC löschst.
+Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigstellen**.
+
+**Bei beiden Wegen** kommt jeder gekoppelte PC von selbst dazu, sobald dein Gerät ihn im Heimnetz erreicht. Ab dann nimmt FamilyTux zuhause das Heimnetz und unterwegs den Tunnel. Neben dem PC steht dann **Unterwegs** statt **LAN**. Den Weg wechselst du am besten zuhause: PCs, die gerade woanders sind, kommen erst wieder dazu, wenn sie zurück sind.
+
+**Was durch den Tunnel läuft:** nur FamilyTux, und nur von deinem Gerät zu den PCs. Surfen, Spiele und Videos gehen überall ihren normalen Weg. Verschlüsselt ist doppelt, mit WireGuard und darin SSH. Dein Server sieht, wer wann wie viel überträgt, aber keine Inhalte. Der DNS-Anbieter erfährt nur die Internet-Adressen deiner Geräte. Wer die Namen kennt, kann sie auch nachschlagen, also gib sie nicht weiter.
+
+**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet und woran es liegen kann. Der andere PC muss an sein und Internet haben. Lässt ein Netz den Tunnel nicht zu, hilft oft der Hotspot vom Handy. Nach einem Netzwechsel dauert es beim direkten Weg bis zu zwei Minuten, nach einer neuen Adresse vom Anbieter auch einmal fünf.
+
+**Wieder abschalten:** Wähl **Aus** und dann **Tunnel überall abbauen**. Mach das auch, bevor du FamilyTux von deinem PC löschst. Namen, die du selbst bei einem Anbieter angelegt hast, löschst du dort.
 
 ### Eine Passphrase für deinen Schlüssel
 

@@ -302,20 +302,36 @@ FamilyTux opens the other PCs with a **key**, a small file on your PC. Both of t
 
 This is how you reach your PCs when you or they are not at home, for example when your child is at a friend's place. There is nothing to set up on the router, and you need no fixed address at home.
 
-You need a small Linux server that can be reached from the internet and that you log in to over SSH with a key. A way without any server is in the works.
+In the overview, click **On the go …** in the toolbar on the left, the button with the shield. There you choose the way and can switch at any time:
+
+| | Through my server | Direct |
+|---|---|---|
+| What you need | a small Linux server on the internet that you log in to over SSH with a key | a free account at a DNS provider |
+| Where it works | almost everywhere | mostly between two home connections and often on a phone hotspot. Often not in hotels, schools and some mobile networks |
+
+**Through my server**
 
 1. At the provider of the server, allow **UDP 51820** for incoming connections. At Oracle, you do that in the web console, in the network under **Security Lists**
-2. In the overview, click **On the go …** in the toolbar on the left, the button with the shield, and choose **Through my server**
-3. Enter address and user and click **Set up**. Fedora asks for your password once, FamilyTux does the rest
-4. Every paired PC joins by itself as soon as it is online, including one you pair later. Your device has to reach it in the home network once for that
+2. Choose **Through my server**, enter address and user and click **Set up**. Fedora asks for your password once, FamilyTux does the rest
 
-From then on, FamilyTux uses the home network at home and the tunnel elsewhere. Next to the PC it then says **Away** instead of **LAN**.
+**Direct**
 
-**What goes through the tunnel:** only FamilyTux, and only from your device to the PCs. Browsing, games and videos take their normal way everywhere. It is encrypted twice, with WireGuard and SSH inside. The server sees who sends how much and when, but no contents.
+The internet addresses of your devices change. So each device reports its address under a fixed name to a DNS provider. Which one is up to you.
 
-**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers. Some networks in hotels and schools block UDP, then the hotspot of your phone often helps. The other PC has to be on and online.
+1. Choose **Direct** and your provider
+   - **deSEC** is the easiest: create an account there once and enter email and password. FamilyTux creates the names by itself. The password is not stored, the devices get a token that can only change the addresses of this one domain
+   - **spDYN, dynv6, DuckDNS** or **Another provider**: create a name of its own for each device there and enter the names. For another provider you also need its update address. The line meant for a FritzBox works, too
+2. Click **Set up**. Fedora asks for your password once
 
-**Turning it off:** choose **Off**, then **Remove the tunnel everywhere**. Do that before you remove FamilyTux from your PC, too.
+If a PC joins later, the same window says so. Then click **Finish**.
+
+**With both ways**, every paired PC joins by itself as soon as your device reaches it in the home network. From then on, FamilyTux uses the home network at home and the tunnel elsewhere. Next to the PC it then says **Away** instead of **LAN**. Best switch the way at home: PCs that are elsewhere join again only once they are back.
+
+**What goes through the tunnel:** only FamilyTux, and only from your device to the PCs. Browsing, games and videos take their normal way everywhere. It is encrypted twice, with WireGuard and SSH inside. Your server sees who sends how much and when, but no contents. The DNS provider only learns the internet addresses of your devices. Anybody who knows the names can look them up, so do not pass them on.
+
+**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers and what the reason may be. The other PC has to be on and online. If a network does not allow the tunnel, the hotspot of your phone often helps. After a change of network, the direct way takes up to two minutes, after a new address from the internet provider sometimes five.
+
+**Turning it off:** choose **Off**, then **Remove the tunnel everywhere**. Do that before you remove FamilyTux from your PC, too. Names that you created at a provider yourself are deleted there.
 
 ### A passphrase for your key
 

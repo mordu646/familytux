@@ -119,7 +119,7 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 
 %changelog
 * Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.0-1
-- Reach your PCs on the go, through a server of your own
+- Reach your PCs on the go, through a server of your own or directly
 
 * Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.22.1-1
 - The passphrase for the key needs six characters instead of ten
