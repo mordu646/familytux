@@ -210,6 +210,8 @@ class Unterwegsdialog(Adw.Dialog):
             z = dazu(name, tr("Kennt die Adresse dieses Geräts ({}).").format(self.u.name()), True)
         elif stand == "abgelehnt":
             z = dazu(name, tr("Nimmt die Anmeldung für {} nicht an. Stimmen Name und Passwort oder Token?").format(self.u.name()), False)
+        elif stand == "limit":
+            z = dazu(name, tr("Hat für heute genug Änderungen angenommen. FamilyTux versucht es jede Stunde wieder."), False)
         else:
             z = dazu(name, tr("Noch nicht gemeldet. FamilyTux versucht es jede Minute."), None)
         k = Gtk.Button(label=tr("Ändern …"), valign=Gtk.Align.CENTER, css_classes=["flat"])
@@ -268,9 +270,10 @@ class Unterwegsdialog(Adw.Dialog):
             nutzer.set_visible(selbst and "{geheim}" not in namen.ANBIETER[a][2])
             seite.set_visible(bool(link))
             seite.set_subtitle(link.removeprefix("https://").rstrip("/"))
-            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Passwort oder Token"))
+            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Update-Key") if a == "ddnss" else tr("Passwort oder Token"))
             wahl.set_subtitle(tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an.") if not selbst else
-                              tr("Die Adresse zum Auffrischen nennt dir dein Anbieter, oft unter „Router“ oder „FritzBox“.") if a == namen.ANDERER else "")
+                              tr("Die Adresse zum Auffrischen nennt dir dein Anbieter, oft unter „Router“ oder „FritzBox“.") if a == namen.ANDERER else
+                              tr("Kostenlos für fünf Namen. Den Update-Key findest du dort unter „Update-Zugangsdaten“.") if a == "ddnss" else "")
         wahl.connect("notify::selected", zeigen)
         zeigen()
         seite.connect("activated", lambda _z: Gtk.UriLauncher(uri=namen.ANBIETER[art()][1]).launch(self.fenster, None, None))

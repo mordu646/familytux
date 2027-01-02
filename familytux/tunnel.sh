@@ -224,6 +224,22 @@ merken() {  # Stand, IPv4, IPv6, wann zuletzt gemeldet
     printf 'stand %s\nwann %s\nnetz %s\nip4 %s\nip6 %s\ngemeldet %s\n' "$1" "$(date +%s)" "$netz" "$2" "$3" "$4" > "$o/gemeldet"
 }
 
+# Was heißt die Antwort des Anbieters? Viele schicken auch bei einem Fehler den Code 200, manche verpacken das Wort in eine ganze Webseite.
+urteil() {  # Code, Text
+    text=$(printf %s "$2" | tr '\r\n' '  ' | sed 's/<[^>]*>/ /g; s/^ *//')
+    case $1:$text in
+        000:*|429:*|5??:*) echo spaeter; return ;;
+        2??:good*|2??:nochg*|2??:OK*|2??:*"Updated "[1-9]*" hostname"*) echo gut; return ;;
+        2??:!*|2??:KO*) echo abgelehnt; return ;;
+    esac
+    case $(printf %s "$text" | grep -owE '911|dnserr|ucount|bad(auth|ysys|agent|sys)|nohost|notfqdn|numhost|abuse|disabled' | head -n 1) in
+        911|dnserr) echo spaeter; return ;;
+        ucount) echo limit; return ;;
+        ?*) echo abgelehnt; return ;;
+    esac
+    case $1 in 2??) echo gut ;; *) echo abgelehnt ;; esac
+}
+
 # Direkter Weg: Dem DNS-Anbieter sagen, unter welcher Adresse dieses Gerät gerade im Internet steht. Gefragt wird alle zehn Minuten
 # oder gleich, wenn sich das Netz geändert hat. Gemeldet wird nur, wenn es etwas Neues gibt.
 melden() {
@@ -231,10 +247,10 @@ melden() {
     netz=$({ ip -4 route get 192.0.2.1; ip -6 route get 2001:db8::1; } 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p' | paste -sd, -)
     [ -n "$netz" ] || return 0
     wann=$(gemerkt wann); alter=$(($(date +%s) - ${wann:-0}))
-    warten=600; [ "$(gemerkt stand)" = abgelehnt ] && warten=3600; [ "$(gemerkt stand)" = spaeter ] && warten=0
+    warten=600; case $(gemerkt stand) in abgelehnt|limit) warten=3600 ;; esac; [ "$(gemerkt stand)" = spaeter ] && warten=0
     # Eben noch verbunden und jetzt still: Vielleicht hat der Router nachts eine neue Adresse bekommen.
     still=$(($(date +%s) - $(wg show "$k" latest-handshakes | awk '$2 > m { m = $2 } END { print m + 0 }')))
-    [ "$still" -gt 150 ] && [ "$still" -lt 900 ] && warten=50
+    [ "$still" -gt 150 ] && [ "$still" -lt 900 ] && [ "$warten" = 600 ] && warten=50
     [ "$netz" = "$(gemerkt netz)" ] && [ "$alter" -lt "$warten" ] && return 0
     ip4=$(curl -4 -fsS -m 8 https://checkipv4.dedyn.io 2>/dev/null | grep -xE '[0-9]{1,3}(\.[0-9]{1,3}){3}')
     ip6=$(curl -6 -fsS -m 8 https://checkipv6.dedyn.io 2>/dev/null | grep -xE '[0-9a-fA-F:]{3,39}')
@@ -246,13 +262,7 @@ melden() {
     url=$(wert url | sed "s/{ip4}/$ip4/g; s/{ip6}/$ip6/g; s/{ip}/${ip4:-$ip6}/g")
     # Name und Passwort kommen über die Eingabe. In der Liste der laufenden Programme könnte sie jeder lesen.
     antwort=$({ echo "url = \"$url\""; z=$(wert zugang); [ -z "$z" ] || echo "header = \"Authorization: Basic $z\""; } | curl -K - -sS -m 20 -A FamilyTux -w '\n%{http_code}' 2>/dev/null)
-    wort=$(printf %s "$antwort" | head -n 1 | cut -c1-12); code=$(printf %s "$antwort" | tail -n 1)
-    case $code:$wort in
-        000:*|429:*|5??:*|*:911*|*:dnserr*) stand=spaeter ;;
-        2??:badauth*|2??:nohost*|2??:notfqdn*|2??:numhost*|2??:abuse*|2??:badagent*|2??:!*|2??:KO*) stand=abgelehnt ;;
-        2??:*) stand=gut ;;
-        *) stand=abgelehnt ;;
-    esac
+    stand=$(urteil "$(printf %s "$antwort" | tail -n 1)" "$(printf %s "$antwort" | sed '$d')")
     merken $stand "$ip4" "$ip6" "$(date +%s)"
 }
 

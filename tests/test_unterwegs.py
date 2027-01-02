@@ -1,10 +1,11 @@
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from familytux import namen
+from familytux import namen, unterwegs
 from familytux.unterwegs import AUS, DIREKT, SERVER, Unterwegs
 from familytux.verbindung import SSH, Fehler, Server
 
@@ -193,6 +194,21 @@ class Namen(unittest.TestCase):
         for t in ("http://a.de/?h={name}&i={ip}", "https://a.de/?h={name}", 'https://a.de/"{name}{ip}', "a b", ""):
             with self.assertRaises(ValueError, msg=t):
                 namen.vorlage(t)
+
+    def test_urteil(self):
+        s = unterwegs.SKRIPT.read_text()
+        fkt = s[s.index("urteil() {"):s.index("# Direkter Weg: Dem DNS")]
+        seite = "<html><head><title>DDNSS</title></head>\n<body disabled><p>{}</p></body></html>"
+        for code, text, stand in (
+                (200, "good 1.2.3.4", "gut"), (200, "OK", "gut"), (200, "addresses updated", "gut"), (200, seite.format('"Updated 1 hostname."'), "gut"),
+                (200, "badauth", "abgelehnt"), (200, seite.format("nohost"), "abgelehnt"), (200, "KO", "abgelehnt"), (200, "!donator", "abgelehnt"), (401, "", "abgelehnt"),
+                (200, "ucount", "limit"), (200, "911", "spaeter"), (503, "x", "spaeter"), (429, "", "spaeter"), ("000", "", "spaeter")):
+            p = subprocess.run(["sh", "-c", fkt + 'urteil "$1" "$2"', "sh", str(code), text], capture_output=True, text=True)
+            self.assertEqual(p.stdout.strip(), stand, (code, text))
+
+    def test_ddnss(self):
+        d = dns(url=namen.ANBIETER["ddnss"][2], geheim="abc")
+        self.assertEqual(namen.angaben(d, "leo.ddnss.de"), ["name leo.ddnss.de", "url https://ddnss.de/upd.php?key=abc&host=leo.ddnss.de&ip={ip4}&ip6={ip6}"])
 
     def test_zugang(self):
         d = dns(url=namen.ANBIETER["spdyn"][2], geheim='x"y')

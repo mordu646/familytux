@@ -22,6 +22,7 @@ ANBIETER = {
     "spdyn": ("spDYN (Securepoint)", "https://www.spdyn.de/", "https://update.spdyn.de" + DYNDNS2),
     "dynv6": ("dynv6", "https://dynv6.com/", "https://dynv6.com/api/update?zone={name}&token={geheim}&ipv4={ip4}&ipv6={ip6}"),
     "duckdns": ("DuckDNS", "https://www.duckdns.org/", "https://www.duckdns.org/update?domains={kurz}&token={geheim}&ip={ip4}&ipv6={ip6}"),
+    "ddnss": ("DDNSS.de", "https://ddnss.de/register", "https://ddnss.de/upd.php?key={geheim}&host={name}&ip={ip4}&ip6={ip6}"),
     ANDERER: ("", "", ""),
 }
 NAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]+")

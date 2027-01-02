@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.23.0
+Version:        0.23.1
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -118,6 +118,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.1-1
+- DDNSS.de as a DNS provider for the direct way
+
 * Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.0-1
 - Reach your PCs on the go, through a server of your own or directly
 

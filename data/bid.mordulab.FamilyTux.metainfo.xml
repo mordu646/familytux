@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.23.1" date="2027-01-02">
+      <description>
+        <p>DDNSS.de is a DNS provider to choose for reaching your PCs directly.</p>
+        <p xml:lang="de">DDNSS.de steht beim direkten Weg als DNS-Anbieter zur Wahl.</p>
+      </description>
+    </release>
     <release version="0.23.0" date="2027-01-02">
       <description>
         <p>Reach your PCs when you are not at home, through an encrypted tunnel, over a server of your own or directly. Only FamilyTux goes through it.</p>

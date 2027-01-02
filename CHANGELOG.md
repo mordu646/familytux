@@ -2,6 +2,11 @@
 
 What changed for users, newest version first.
 
+## 0.23.1 – 2027-01-02
+
+- DDNSS.de is a DNS provider to choose for the direct way.
+- FamilyTux recognizes the errors of DNS providers that wrap their answer in a web page, and says so when a provider takes no more changes for the day.
+
 ## 0.23.0 – 2027-01-02
 
 - New: "On the go …", the button with the shield in the toolbar. You reach your PCs when you or they are in another network, through an encrypted tunnel (WireGuard). FamilyTux sets up this device and every paired PC by itself, and you can turn it off everywhere with one click.
