@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.22.1
+Version:        0.23.0
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -33,6 +33,9 @@ Requires:       openssh-clients
 # Pairing by code: a PC that is to be looked after turns on its SSH server
 Requires:       polkit
 Recommends:     openssh-server
+# Reaching PCs on the go
+Recommends:     wireguard-tools
+Recommends:     nftables
 # Invitations: builds the install file for another PC
 Recommends:     rpm-build
 Recommends:     avahi
@@ -77,7 +80,7 @@ cd ..
 %install
 install -d %{buildroot}%{_datadir}/%{name}/%{name}
 install -p -m 0644 %{name}/*.py %{buildroot}%{_datadir}/%{name}/%{name}/
-install -p -m 0755 %{name}/einrichten.sh %{name}/passphrase.sh %{buildroot}%{_datadir}/%{name}/%{name}/
+install -p -m 0755 %{name}/einrichten.sh %{name}/passphrase.sh %{name}/tunnel.sh %{buildroot}%{_datadir}/%{name}/%{name}/
 install -p -m 0644 %{name}/fernsitzung.sh %{buildroot}%{_datadir}/%{name}/%{name}/
 install -D -p -m 0644 data/bid.mordulab.FamilyTux.policy %{buildroot}%{_datadir}/polkit-1/actions/bid.mordulab.FamilyTux.policy
 install -d %{buildroot}%{_libexecdir}/%{name}
@@ -115,6 +118,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.0-1
+- Reach your PCs on the go, through a server of your own
+
 * Tue Dec 29 2026 mordu <mordu646@users.noreply.github.com> - 0.22.1-1
 - The passphrase for the key needs six characters instead of ten
 

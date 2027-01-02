@@ -298,6 +298,25 @@ It includes PCs, rules, settings, the log and the access to OneDrive or Google D
 
 FamilyTux opens the other PCs with a **key**, a small file on your PC. Both of these are optional and done in a minute.
 
+### On the go
+
+This is how you reach your PCs when you or they are not at home, for example when your child is at a friend's place. There is nothing to set up on the router, and you need no fixed address at home.
+
+You need a small Linux server that can be reached from the internet and that you log in to over SSH with a key. A way without any server is in the works.
+
+1. At the provider of the server, allow **UDP 51820** for incoming connections. At Oracle, you do that in the web console, in the network under **Security Lists**
+2. In the overview, click **On the go …** in the toolbar on the left and choose **Through my server**
+3. Enter address and user and click **Set up**. Fedora asks for your password once, FamilyTux does the rest
+4. Every paired PC joins by itself as soon as it is online, including one you pair later. Your device has to reach it in the home network once for that
+
+From then on, FamilyTux uses the home network at home and the tunnel elsewhere. Next to the PC it then says **Away** instead of **LAN**.
+
+**What goes through the tunnel:** only FamilyTux, and only from your device to the PCs. Browsing, games and videos take their normal way everywhere. It is encrypted twice, with WireGuard and SSH inside. The server sees who sends how much and when, but no contents.
+
+**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers. Some networks in hotels and schools block UDP, then the hotspot of your phone often helps. The other PC has to be on and online.
+
+**Turning it off:** choose **Off**, then **Remove the tunnel everywhere**. Do that before you remove FamilyTux from your PC, too.
+
 ### A passphrase for your key
 
 A passphrase is an extra password. If somebody copies the file, it is of no use to them without it.
@@ -349,7 +368,7 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.22.1:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.0:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|

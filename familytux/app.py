@@ -14,7 +14,7 @@ from . import alarme, appkatalog, auswertung, betreuung, i18n, kind, koppeln, me
 from .ansichten import Karte, ServerSeite, kopfbreite  # noqa: E402
 from .bausteine import leeren, text  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
-from .demo import SERVER, Demo, DemoKinderapps, DemoZeiten, DemoZiel, demo_protokoll, demo_sichern  # noqa: E402
+from .demo import SERVER, Demo, DemoKinderapps, DemoUnterwegs, DemoZeiten, DemoZiel, demo_protokoll, demo_sichern  # noqa: E402
 from .dialoge import Paketsuche, Protokoll, ServerDialog, passwort_fragen  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .einladung import Anfrage, Einladungen  # noqa: E402
@@ -35,6 +35,8 @@ from .nebenbei import im_hintergrund  # noqa: E402
 from .postfach import Postfach  # noqa: E402
 from .protokolldialog import Protokolldialog  # noqa: E402
 from .umzugdialog import Umzugdialog  # noqa: E402
+from .unterwegs import Unterwegs  # noqa: E402
+from .unterwegsdialog import Unterwegsdialog  # noqa: E402
 from .waechter import Beobachter  # noqa: E402
 from .kinderapps import Kinderapps  # noqa: E402
 from .betreutfenster import Betreutfenster  # noqa: E402
@@ -59,6 +61,9 @@ class Fenster(Adw.ApplicationWindow):
         super().__init__(application=app, title="FamilyTux", default_width=1060, default_height=760)
         self.set_size_request(430, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
+        self.unterwegs = DemoUnterwegs() if demo else Unterwegs()
+        self.ssh.tunnel = self.unterwegs.adresse
+        self.tunnelfehler, self._tunnel_wann = {}, {}   # Beobachter: warum sein Tunnel noch fehlt, nächster Versuch
         self.kinderapps = DemoKinderapps(self.ssh) if demo else Kinderapps(self.ssh)
         self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=eigener_schluessel)
         self.einladungen = Einladungen(None) if demo else Einladungen()
@@ -127,6 +132,7 @@ class Fenster(Adw.ApplicationWindow):
              knopf("document-save-symbolic", tr("Geräteliste exportieren …"), aktion="win.exportieren"),
              knopf("drive-removable-media-symbolic", tr("FamilyTux sichern und umziehen …"), aktion="win.umzug"),
              knopf("dialog-password-symbolic", tr("Schlüssel schützen …"), aktion="win.schluessel"),
+             knopf("network-vpn-symbolic", tr("Von unterwegs …"), aktion="win.unterwegs"),
              knopf("document-open-recent-symbolic", tr("Protokoll aller PCs"), aktion="win.protokoll")]]
 
         self.karten = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, column_spacing=6, row_spacing=6,
@@ -219,6 +225,30 @@ class Fenster(Adw.ApplicationWindow):
         e = self._eingeladen_von()
         (Eingeladen(e) if e else Betreutdialog(self.ssh.demo)).present(self)
 
+    # --- Tunnel für unterwegs ---
+    def tunnel_ueberall(self):
+        """Gerade eingeschaltet: Alle PCs, die online sind, bekommen den Tunnel jetzt, die anderen später."""
+        self._tunnel_wann.clear()
+        for b in self.beobachter:
+            self._tunnel_pruefen(b)
+
+    def _tunnel_pruefen(self, b):
+        """Jeder gekoppelte PC bekommt den Tunnel von selbst, auch ein ganz neuer. Ist er abgeschaltet, räumt FamilyTux ihn genauso weg."""
+        u = self.unterwegs
+        fehlt = u.fehlt(b.server)
+        if self.ssh.demo or b.status != "online" or b.vorgang or not (fehlt or u.uebrig(b.server)) or time.monotonic() < self._tunnel_wann.get(b, 0):
+            return
+        self._tunnel_wann[b] = time.monotonic() + NOCHMAL
+
+        def fertig(_r, fehler):
+            if fehler:
+                self.tunnelfehler[b] = str(fehler)
+            else:
+                self.tunnelfehler.pop(b, None)
+                if fehlt:
+                    self.melden(tr("„{}“ ist jetzt auch von unterwegs erreichbar.").format(b.server.name))
+        im_hintergrund(lambda: u.pc_dazu(self.ssh, b.server) if fehlt else u.aufraeumen(self.ssh, b.server), fertig)
+
     def _hoechstens(self, breite, hoehe):
         """Nicht größer als der Bildschirm, auf dem das Fenster steht. Vor dem Öffnen zählt der kleinste."""
         anzeige, flaeche = self.get_display(), self.get_surface()
@@ -256,6 +286,7 @@ class Fenster(Adw.ApplicationWindow):
         b.connect("neu", self._nachholen_pruefen)
         b.connect("neu", self._zeit_abgleichen)
         b.connect("neu", self._klient_pruefen)
+        b.connect("neu", self._tunnel_pruefen)
         b.connect("neu", self._steuerregel_pruefen)
         b.connect("neu", self._ruf_warten)
         b.connect("neu", self._post_pruefen)
@@ -367,7 +398,7 @@ class Fenster(Adw.ApplicationWindow):
         for name, tun in (
                 ("neu", self.hinzufuegen), ("betreut", self.betreuen_lassen), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen), ("sammeln", self.sammeln), ("updaten", self.alle_updaten),
                 ("exportieren", self.exportieren), ("importieren", self.importieren), ("schluessel", lambda: self.entsperren() if not self.ssh.demo and self.ssh.tresor.zu() else schluesseldialog.schuetzen(self)), ("umzug", lambda: Umzugdialog(self).present(self)), ("umzug-holen", lambda: Umzugdialog(self).zurueckholen()),
-                ("zurueck", self.nav.pop),
+                ("unterwegs", lambda: Unterwegsdialog(self).present(self)), ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
                 ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen), ("gruppen", self.gruppen_verwalten),
                 ("protokoll", lambda: Protokolldialog(self).present(self))):
@@ -714,6 +745,7 @@ class Fenster(Adw.ApplicationWindow):
                 self.zeiten.umziehen(b.server, s)
                 self.steuerregeln.umziehen(b.server, s)
                 self.protokoll.umziehen(b.server, s)
+                self.unterwegs.umziehen(b.server, s)
                 self.beobachter[self.beobachter.index(b)] = neu
                 self.nav.pop_to_tag("start")
             else:
@@ -757,6 +789,10 @@ class Fenster(Adw.ApplicationWindow):
             lage = betreuung.entkoppeln(self.ssh, b.server, eigener_schluessel(), bool(z), kinderkonto)
             # Die offene Verbindung gehört noch dem alten Konto. Nach einem neuen Koppeln wäre sie die falsche.
             self.ssh.neu_anmelden(b.server)
+            try:
+                self.unterwegs.pc_weg(self.ssh, b.server)
+            except verbindung.Fehler:       # Der Server behält den Eintrag bis zur nächsten Änderung. Ohne Gegenstelle nützt er niemandem.
+                pass
             return lage
 
         def fertig(lage, fehler):

@@ -18,6 +18,7 @@ from .i18n import sprache, tr
 from .kinderapps import Daten, Eigene, Kinderapps
 from .verbindung import Fehler, Server
 from .zeiten import DIENST, Zeiten, Zeitplan, kontoname, rest, tag
+from .unterwegs import AUS, SERVER as UEBER_SERVER, Unterwegs
 from .ziele import Archivdatei
 
 SERVER = [
@@ -525,3 +526,34 @@ def demo_protokoll():
     p.dazu(SERVER[0], protokoll.GESCHICKT, "g", datei=tr("Anleitung Drucker.pdf"), lage="da", zeit=jetzt - 28 * 3600)
     p.dazu(SERVER[0], protokoll.ANRUF, "a", lage="verpasst", zeit=jetzt - 50 * 3600)
     return p
+
+
+class DemoUnterwegs(Unterwegs):
+    def __init__(self):
+        super().__init__(None)
+
+    @staticmethod
+    def geht(server):
+        return server.name != DEBIAN
+
+    def hier_an(self):
+        return self.weg() != AUS
+
+    def ueber_server(self, ssh, server, port=0, sagen=lambda _t: None):
+        for t in (tr("Dieses Gerät wird vorbereitet …"), tr("Dein Server wird eingerichtet …"), tr("Der Tunnel wird gestartet …")):
+            sagen(t)
+            time.sleep(.8)
+        self.d = {"weg": UEBER_SERVER, "netz": "10.77.5", "server": [server.adresse, server.benutzer, server.port, server.schluessel], "host": server.adresse, "port": port,
+                  "pcs": {self._wer(s): {"nr": i + 3, "fertig": s.name != "Werkstatt"} for i, s in enumerate(SERVER) if self.geht(s)}}
+
+    def ausschalten(self, ssh, pcs, sagen=lambda _t: None):
+        time.sleep(.8)
+        self.d["weg"] = AUS
+        return []
+
+    def adresse(self, server):
+        return ""
+
+    def pruefen(self, ssh, pcs):
+        time.sleep(1)
+        return {"hier": True, "server": True, "zugang": "", "pcs": {self._wer(s): 20 for s in pcs if self.geht(s)}}

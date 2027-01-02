@@ -298,6 +298,25 @@ Mit dabei sind Geräte, Regeln, Einstellungen, das Protokoll und der Zugang zu O
 
 FamilyTux öffnet die anderen PCs mit einem **Schlüssel**, einer kleinen Datei auf deinem PC. Beides hier ist freiwillig und in einer Minute erledigt.
 
+### Von unterwegs
+
+So erreichst du deine PCs, wenn du oder sie nicht zuhause sind, zum Beispiel wenn dein Kind bei einer Freundin ist. Am Router musst du nichts einstellen, und eine feste Adresse zuhause brauchst du nicht.
+
+Du brauchst einen kleinen Linux-Server, der aus dem Internet erreichbar ist und auf den du per SSH mit einem Schlüssel kommst. Ein Weg ganz ohne Server ist in Arbeit.
+
+1. Gib beim Anbieter des Servers **UDP 51820** für eingehende Verbindungen frei. Bei Oracle geht das in der Web-Oberfläche beim Netzwerk unter **Security Lists**
+2. Klick in der Übersicht links in der Leiste auf **Von unterwegs …** und wähl **Über meinen Server**
+3. Trag Adresse und Benutzer ein und klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort, den Rest macht FamilyTux
+4. Jeder gekoppelte PC kommt von selbst dazu, sobald er online ist, auch einer, den du erst später koppelst. Dafür muss dein Gerät ihn einmal im Heimnetz erreichen
+
+Ab dann nimmt FamilyTux zuhause das Heimnetz und unterwegs den Tunnel. Neben dem PC steht dann **Unterwegs** statt **LAN**.
+
+**Was durch den Tunnel läuft:** nur FamilyTux, und nur von deinem Gerät zu den PCs. Surfen, Spiele und Videos gehen überall ihren normalen Weg. Verschlüsselt ist doppelt, mit WireGuard und darin SSH. Der Server sieht, wer wann wie viel überträgt, aber keine Inhalte.
+
+**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet. Manche Netze in Hotels und Schulen sperren UDP, dann hilft oft der Hotspot vom Handy. Der andere PC muss an sein und Internet haben.
+
+**Wieder abschalten:** Wähl **Aus** und dann **Tunnel überall abbauen**. Mach das auch, bevor du FamilyTux von deinem PC löschst.
+
 ### Eine Passphrase für deinen Schlüssel
 
 Eine Passphrase ist ein zusätzliches Passwort. Kopiert jemand die Datei, kann er ohne sie nichts damit anfangen.
@@ -349,7 +368,7 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.22.1:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.0:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|

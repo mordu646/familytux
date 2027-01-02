@@ -16,4 +16,16 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/share/familytux/familytux/einrichten.sh</annotate>
   </action>
+  <action id="bid.mordulab.FamilyTux.unterwegs">
+    <description>Set up the tunnel for reaching PCs on the go</description>
+    <description xml:lang="de">Den Tunnel für unterwegs einrichten</description>
+    <message>FamilyTux wants to change the tunnel (WireGuard) that reaches your PCs when you are not at home</message>
+    <message xml:lang="de">FamilyTux möchte den Tunnel (WireGuard) ändern, über den du deine PCs von unterwegs erreichst</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/share/familytux/familytux/tunnel.sh</annotate>
+  </action>
 </policyconfig>

@@ -4,6 +4,7 @@ Kinder sehen stattdessen kindfenster.py, die Erklärungen darunter kommen auch d
 """
 import os
 import time
+from pathlib import Path
 
 from gi.repository import Adw, GLib, Gtk
 
@@ -48,6 +49,11 @@ def _anruf(stufe):
         tr("Deine Kamera und dein Mikrofon gehen immer erst an, wenn du auf „Annehmen“ klickst, und mit dem Ende des Anrufs wieder aus.")
 
 
+def _unterwegs():
+    """Der Tunnel, über den der Adminplatz diesen PC auch außerhalb des Heimnetzes erreicht, siehe tunnel.sh"""
+    return Path("/sys/class/net/familytux").exists()
+
+
 def fuer_kinder(regel, gesperrt=False, gemeldet=False):
     """regel: aus kind.steuerregel, damit hier genau steht, was gilt. gesperrt: Es gibt Webseiten oder Programme, die hier nicht offen sind.
     gemeldet: Der Adminplatz bekommt Bescheid, wenn etwas auffällt, siehe alarme.py."""
@@ -65,6 +71,8 @@ def fuer_kinder(regel, gesperrt=False, gemeldet=False):
         ("call-start-symbolic", *_selbst_anrufen(regel)),
         ("call-incoming-symbolic", tr("Was passiert, wenn mich jemand anruft?"), _anruf(stufe), None),
         ("system-software-install-symbolic", tr("Ich möchte ein neues Programm"), tr("Sag {} Bescheid. Es lässt sich von dort aus für dich installieren, du musst nichts tun.").format(wer), None),
+        *([("network-vpn-symbolic", tr("Geht das auch, wenn ich nicht zuhause bin?"), tr("Ja. Du bekommst auch Hilfe, wenn du mit dem Computer woanders bist. "
+                                                                                         "Es gilt dasselbe wie zuhause: Schaut jemand auf deinen Bildschirm, siehst du das orange Zeichen."), None)] if _unterwegs() else []),
         *([("changes-prevent-symbolic", tr("Eine Seite oder ein Programm geht nicht auf"), tr(
             "Manches ist hier noch nicht für dich offen. Dann kommt oben eine Nachricht, und die Seite oder das Programm geht wieder zu. Du hast nichts falsch gemacht. "
             "Brauchst du es, frag bei {} nach. Dort ist zu sehen, welche gesperrte Seite oder welches gesperrte Programm du öffnen wolltest. Welche anderen Seiten du besuchst, meldet der Computer nicht.").format(wer), None)] if gesperrt else []),
@@ -90,6 +98,8 @@ def fuer_grosse(regel):
         ("software-update-available-symbolic", tr("Updates und neue Programme"), tr("Die kommen vom anderen PC aus. Selbst installieren kannst du trotzdem, mit dem Passwort eines Administrators."), None),
         ("channel-secure-symbolic", tr("Was hat sich auf diesem PC geändert?"), tr("Der Fernzugang (SSH) ist an, und es gibt ein eigenes Konto namens „familytux“. Es steht nicht im Anmeldebildschirm und hat kein Passwort, "
                                                                                    "nur der Schlüssel des anderen PCs passt."), None),
+        *([("network-vpn-symbolic", tr("Ist dieser PC auch von unterwegs erreichbar?"), tr("Ja, für den PC, der ihn betreut, und für niemanden sonst. Dafür gibt es einen verschlüsselten Tunnel (WireGuard). "
+                                                                                          "Durch ihn läuft nur FamilyTux, alles andere auf diesem PC geht seinen normalen Weg."), None)] if _unterwegs() else []),
         ("application-exit-symbolic", tr("Wie beende ich die Betreuung?"), tr("Am anderen PC in FamilyTux die Seite dieses PCs öffnen, ihn dort entfernen und „Entkoppeln“ wählen. "
                                                                               "Dabei verschwinden Konto, Schlüssel und dieses Programm von diesem PC, deine Dateien bleiben."), None))
 

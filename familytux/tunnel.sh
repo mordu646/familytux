@@ -224,7 +224,7 @@ weg() {
 # Der Auftrag kommt vielleicht durch den Tunnel selbst. Darum verschwindet der erst, wenn die Antwort draußen ist.
 abschied() {
     cp "$o/tunnel.sh" /run/familytux-tunnel.sh 2>/dev/null || { echo "@@weg"; return 0; }
-    systemd-run --quiet --collect --on-active=4 /bin/sh -c 'sh /run/familytux-tunnel.sh weg; rm -f /run/familytux-tunnel.sh' >/dev/null 2>&1 || ende abschied
+    systemd-run --quiet --collect --on-active=4 --timer-property=AccuracySec=500ms /bin/sh -c 'sh /run/familytux-tunnel.sh weg; rm -f /run/familytux-tunnel.sh' >/dev/null 2>&1 || ende abschied
     echo "@@weg"
 }
 

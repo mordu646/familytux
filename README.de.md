@@ -67,6 +67,7 @@ Für Sicherungen in die Cloud kommt in beiden Fällen `rclone` dazu. **Nur ansch
 - **Videoanruf:** in beide Richtungen, direkt zwischen den PCs, im Vollbild und unübersehbar. Kamera und Mikrofon gehen erst an, wenn jemand annimmt, und ob sich ein Anruf ablehnen lässt, richtet sich nach derselben Altersstufe
 - **Sicherungen:** Dokumente, Bilder und andere Ordner jedes Kontos, ausgewählt per Haken und verschlüsselt in einen lokalen Ordner, zu OneDrive oder Google Drive. Zurück kommt auf Wunsch nur, was fehlt
 - **Umziehen auf einen neuen PC:** FamilyTux sichert sich mit einem Klick selbst, samt PCs, Regeln und Schlüssel. Auf dem neuen PC geht es weiter, ohne neu zu koppeln. [So geht es](docs/anleitung.de.md#9-familytux-auf-einen-neuen-pc-mitnehmen)
+- **Von unterwegs:** Erreiche deine PCs auch aus einem fremden Netz, durch einen verschlüsselten Tunnel über deinen eigenen kleinen Server. Hindurch geht nur FamilyTux. [So geht es](docs/anleitung.de.md#von-unterwegs)
 - **Zugang absichern:** eine Passphrase für deinen Schlüssel und je PC ein Schalter, der die Anmeldung per Passwort über das Netz abstellt. [So geht es](docs/anleitung.de.md#10-den-zugang-besser-schützen)
 
 Unterstützt werden Fedora (dnf 5), Debian und Ubuntu. Atomare Systeme wie Silverblue werden vorerst nur angezeigt. Auf echten Geräten erprobt ist bisher nur Fedora Workstation 45 mit GNOME, mehr dazu unter [Grenzen je nach Zielsystem](docs/anleitung.de.md#grenzen-je-nach-zielsystem).
@@ -195,7 +196,7 @@ Geräteliste und Einstellungen in `~/.config/familytux`, Verlauf und Protokoll i
 
 Das ist noch nicht gebaut, steht aber auf der Liste:
 
-- **Von unterwegs:** Zugriff über WireGuard, eine verschlüsselte Verbindung nach Hause. Schlüssel und Adressen richtet FamilyTux ein
+- **Von unterwegs ohne Server:** direkt von PC zu PC, mit einem DNS-Anbieter deiner Wahl. Das geht dann nicht in jedem Netz
 
 ## Was stammt von wem?
 

@@ -2,6 +2,12 @@
 
 What changed for users, newest version first.
 
+## 0.23.0 – 2027-01-02
+
+- New: "On the go …", the button with the padlock in the toolbar. You reach your PCs when you or they are in another network, through an encrypted tunnel (WireGuard) over a small Linux server of your own. FamilyTux sets up the server, this device and every paired PC by itself, and you can turn it off everywhere with one click.
+- Only FamilyTux goes through the tunnel, and only from your device to the PCs. At home it keeps using the home network.
+- The window shows every device in the tunnel and checks whether the way works right now. The PC that is looked after says that it can be reached from elsewhere.
+
 ## 0.22.1 – 2026-12-29
 
 - Changed: the passphrase for the key needs at least six characters instead of ten, and the window recommends three or four random words. The passwords for backups stay at ten.

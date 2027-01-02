@@ -67,6 +67,7 @@ For backups to the cloud, add `rclone` in both cases. **Just looking?** `familyt
 - **Video calls:** in both directions, straight between the PCs, full screen and unmissable. Camera and microphone only turn on when somebody accepts, and whether a call can be refused follows the same age tier
 - **Backups:** documents, pictures and other folders of every account, picked with a tick and stored encrypted in a local folder, OneDrive or Google Drive. If you like, only what is missing comes back
 - **Moving to a new PC:** FamilyTux backs up itself with one click, including PCs, rules and key. The new PC carries on without pairing again. [How it works](docs/guide.md#9-taking-familytux-to-a-new-pc)
+- **On the go:** reach your PCs from another network, too, through an encrypted tunnel over a small server of your own. Only FamilyTux goes through it. [How it works](docs/guide.md#on-the-go)
 - **Securing access:** a passphrase for your key, and a switch on each PC that turns off logging in over the network with a password. [How it works](docs/guide.md#10-protecting-access-even-better)
 
 It supports Fedora (dnf 5), Debian and Ubuntu. Atomic desktops such as Silverblue are only displayed for now. So far, only Fedora Workstation 45 with GNOME has been tried on real devices, see [Limits by target system](docs/guide.md#limits-by-target-system).
@@ -195,7 +196,7 @@ Your PC list and settings in `~/.config/familytux`, history and log in `~/.local
 
 None of this is built yet, but it is on the list:
 
-- **On the go:** access through WireGuard, an encrypted connection to your home. FamilyTux sets up keys and addresses
+- **On the go without a server:** straight from PC to PC, with a DNS provider of your choice. That will not work in every network
 
 ## What comes from where?
 
