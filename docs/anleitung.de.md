@@ -307,7 +307,7 @@ Klick dafür in der Übersicht links in der Leiste auf **Von unterwegs …**, de
 | | Über meinen Server | Direkt |
 |---|---|---|
 | Was du brauchst | einen kleinen Linux-Server im Internet, auf den du per SSH mit einem Schlüssel kommst | ein kostenloses Konto bei einem DNS-Anbieter |
-| Wo es geht | fast überall | meistens zwischen zwei Anschlüssen zuhause und manchmal am Handy-Hotspot. Oft nicht in Hotels, Schulen und vielen Mobilfunknetzen |
+| Wo es geht | fast überall | meistens zwischen zwei Anschlüssen zuhause und am Handy-Hotspot. Oft nicht in Hotels und Schulen |
 
 **Über meinen Server**
 
@@ -343,7 +343,15 @@ Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigs
 
 **Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet und woran es liegen kann. Der andere PC muss an sein und Internet haben. Lässt ein Netz den Tunnel nicht zu, hilft ein anderes Netz oder der Weg über deinen Server. Nach einem Netzwechsel dauert es beim direkten Weg bis zu drei Minuten, nach einer neuen Adresse vom Anbieter auch einmal fünf.
 
-**Warum geht der direkte Weg am Handy-Hotspot oft nicht?** Viele Mobilfunknetze ändern bei IPv4 die Portnummer, dann finden sich die Geräte nicht. Mit IPv6 geht es trotzdem, aber nur, wenn beide Seiten es haben, also auch der Anschluss zuhause. Fehlt das, steht es im Fenster, und du nimmst den Weg über deinen Server. Um das zu erkennen, fragt FamilyTux bei Cloudflare oder Google nach, mit welchem Port dein Gerät ankommt (STUN), aber nur beim direkten Weg und nur, wenn ein PC nicht antwortet. Beide sehen dabei nur deine Internet-Adresse.
+**Was ist mit dem Handy-Hotspot?** Viele Mobilfunknetze ändern die Portnummer, unter der ein Gerät im Internet ankommt. FamilyTux kommt damit in den meisten Fällen zurecht:
+
+1. Haben beide Seiten IPv6, geht es darüber
+2. Sonst fragt das Gerät nach, mit welcher Portnummer es ankommt, und teilt sie der anderen Seite über deinen DNS-Anbieter mit
+3. Ist die Nummer für jedes Ziel eine andere, probieren beide Geräte kurz viele Portnummern durch, bis sich zwei treffen. Dabei gehen für knapp 20 Sekunden viele kleine Pakete ins Netz. Das kann ein paar Minuten dauern
+
+Nicht möglich ist es, wenn beide Geräte in so einem Netz sind und eines kein IPv6 hat, oder wenn ein Netz den Tunnel ganz sperrt. Das steht dann im Fenster.
+
+Für Schritt 2 fragt FamilyTux bei Cloudflare und Google nach (STUN), nur beim direkten Weg und nur, solange keine Verbindung steht. Beide sehen dabei nur deine Internet-Adresse. Beim DNS-Anbieter steht die Portnummer im Feld für IPv6, als Adresse, die mit `100::` beginnt. Schritt 2 und 3 brauchen darum einen Anbieter, der IPv6 kennt. Mit spDYN gehen sie nicht.
 
 **Wieder abschalten:** Wähl **Aus** und dann **Tunnel überall abbauen**. Mach das auch, bevor du FamilyTux von deinem PC löschst. Namen, die du selbst bei einem Anbieter angelegt hast, löschst du dort.
 
@@ -398,12 +406,12 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.6:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.7:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
 | Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server und direkt (an echten Geräten ging der direkte Weg über einen Handy-Hotspot bisher nicht), Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server und direkt (über einen Handy-Hotspot bisher nur im Labor), Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

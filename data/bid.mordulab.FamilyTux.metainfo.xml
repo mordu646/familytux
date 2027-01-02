@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.23.7" date="2027-01-02">
+      <description>
+        <p>On the go: the direct way also works from networks that change the port number, such as many phone hotspots.</p>
+        <p xml:lang="de">Von unterwegs: Der direkte Weg geht jetzt auch aus Netzen, die die Portnummer ändern, wie viele Handy-Hotspots.</p>
+      </description>
+    </release>
     <release version="0.23.6" date="2027-01-02">
       <description>
         <p>On the go: the check mark only shows when the PC really answers, and the devices find each other faster after a change of network.</p>

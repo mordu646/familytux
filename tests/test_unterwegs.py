@@ -1,10 +1,7 @@
 import base64
 import json
-import socket
-import struct
 import subprocess
 import tempfile
-import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -292,38 +289,70 @@ class Stille(unittest.TestCase):
             self.assertEqual(stille(900, 5000, 1000), 100)
 
 
+def stueck(von, bis):
+    t = unterwegs.SKRIPT.read_text()
+    return t[t.index(von):t.index(bis)]
+
+
+def sh(skript):
+    return subprocess.run(["sh", "-c", skript], capture_output=True, text=True).stdout.strip()
+
+
 class Port(unittest.TestCase):
-    def antwort(self, versatz):
-        """Spielt den STUN-Server. versatz: um so viel ändert das Netz die Portnummer"""
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.bind(("127.0.0.1", 0))
-        self.addCleanup(s.close)
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.py = Path(d.name) / "port.py"
+        self.py.write_text(stueck("import hashlib, ipaddress", "\nPY\n") + "\n")
 
-        def los():
-            d, a = s.recvfrom(999)
-            s.sendto(struct.pack("!HHI", 0x101, 20, 0x2112A442) + d[8:20] + struct.pack("!HH3sx", 0x8022, 3, b"abc")
-                     + struct.pack("!HHBBHI", 0x20, 8, 0, 1, a[1] + versatz ^ 0x2112, 1), a)
-        threading.Thread(target=los, daemon=True).start()
-        with mock.patch.object(unterwegs, "STUN", (s.getsockname(),)):
-            return unterwegs._stun()
+    def test_gegenstelle(self):
+        """Wohin geklopft wird, je nachdem, was beim DNS-Anbieter steht"""
+        teil = stueck("treffpunkt() {", "# Stufe 2")
+        for v6, sekunde, route, soll in (
+                ("64:ff9b::cb00:7102", 0, "default", "203.0.113.2 51823"),      # hat das Mobilfunknetz aus der IPv4-Adresse gebaut
+                ("2001:db8::5", 0, "default", "2001:db8::5 51823"),
+                ("2001:db8::5", 30, "default", "203.0.113.2 51823"),
+                ("2001:db8::5", 0, "", "203.0.113.2 51823"),                    # hier gibt es kein IPv6
+                ("100::f000:b813", 0, "default", "203.0.113.2 47123"),
+                ("100::f3fe:1", 0, "default", "203.0.113.2 51823")):
+            s = f'o=/gibtsnicht; ip() {{ echo {route}; }}; date() {{ echo {sekunde}; }}; python3() {{ echo {v6}; }}; getent() {{ echo 203.0.113.2; }}\n{teil}\ntreffpunkt x 51823'
+            self.assertEqual(sh(s), soll)
+        s = f'o=/gibtsnicht; python3() {{ echo 100::f00f:1; }}; getent() {{ echo 203.0.113.2; }}\n{teil}\nnachschlagen x; echo "$hat6 $art"'
+        self.assertEqual(sh(s), "ja wechselt")
 
-    def test_portnummer(self):
-        self.assertIs(self.antwort(0), True)
-        self.assertIs(self.antwort(1), False)
+    def test_eintrag(self):
+        """Der Port kommt nur dann zum DNS-Anbieter, wenn es ohne ihn nicht geht."""
+        teil = stueck("eintragen() {", "# Wann hat sich wer zuletzt gemeldet")
+        for nat, ip6, hat6, ohne, soll in (
+                ("bleibt", "", "", 0, ""), ("bleibt", "2001:db8::1", "", 0, "2001:db8::1"), ("unklar", "", "", 0, ""),
+                ("fest-47123", "", "", 0, "100::f00c:b813"), ("wechselt", "", "", 0, "100::f00e:1"),
+                ("wechselt", "2001:db8::1", "", 0, "100::f00f:1"), ("fest-47123", "2001:db8::1", "ja", 0, "2001:db8::1"),
+                ("fest-47123", "", "", 999000, "")):
+            s = (f'nat={nat}; ip4=203.0.113.1; ip6={ip6}; zaehler=3; ohnemarke={ohne}; date() {{ echo 1000000; }}; gegen() {{ echo "S w host 1 2"; }}; '
+                 f'nachschlagen() {{ v4=1; hat6={hat6}; }}\n{teil}\neintragen')
+            self.assertEqual(sh(s), soll)
+            if soll.startswith("100::"):        # die App liest dasselbe
+                with mock.patch("socket.getaddrinfo", return_value=[(0, 0, 0, "", (x, 0)) for x in ("203.0.113.1", soll)]):
+                    self.assertEqual(unterwegs._adressen("x")[1:], (bool(ip6), nat == "wechselt"))
 
     def test_gebaute_adresse(self):
-        """64:ff9b::… hat das Mobilfunknetz aus der IPv4-Adresse gebaut. Der PC hat dann kein IPv6."""
-        def namen_(*a):
-            return mock.patch("socket.getaddrinfo", return_value=[(0, 0, 0, "", (x, 0)) for x in a])
-        with namen_("203.0.113.2", "64:ff9b::cb00:7102"):
-            self.assertEqual([len(x) for x in unterwegs._adressen("x")], [1, 0])
-        with namen_("203.0.113.2", "2001:db8::5"):
-            self.assertEqual([len(x) for x in unterwegs._adressen("x")], [1, 1])
-        t = unterwegs.SKRIPT.read_text()
-        teil = t[t.index("treffpunkt() {"):t.index("gemerkt() {")]
-        for v6, sekunde, soll in (("64:ff9b::cb00:7102", 0, "203.0.113.2"), ("2001:db8::5", 0, "2001:db8::5"), ("2001:db8::5", 30, "203.0.113.2")):
-            s = f'ip() {{ echo default; }}; date() {{ echo {sekunde}; }}; getent() {{ [ $1 = ahostsv4 ] && echo 203.0.113.2 || echo {v6}; }}\n{teil}\ntreffpunkt x'
-            self.assertEqual(subprocess.run(["sh", "-c", s], capture_output=True, text=True).stdout.strip(), soll)
+        for v6, soll in (("64:ff9b::cb00:7102", False), ("2001:db8::5", True)):
+            with mock.patch("socket.getaddrinfo", return_value=[(0, 0, 0, "", (x, 0)) for x in ("203.0.113.2", v6)]):
+                self.assertEqual(unterwegs._adressen("x")[1:], (soll, False))
+
+    def test_lage(self):
+        u = Unterwegs(Path(self.py).with_name("u.json"))
+        u.d = {"weg": DIREKT, "netz": "10.1.1", "pcs": {u._wer(LEO): {"nr": 3, "schluessel": K, "fertig": True, "name": "leo.example.org", "skript": unterwegs._skript_stand()}}}
+        lage = self.py.with_name("lage")
+        for nat, v6, erwartet in (("unklar", (), {"udp"}), ("wechselt", ("100::f002:1",), {"port"}), ("wechselt", (), set()), ("bleibt", (), set())):
+            lage.write_text(f"@@tunnel an\n@@gegen {K} - 0 0\n@@dns gut\n@@nat {nat}\n")
+            with mock.patch.object(unterwegs, "LAGE", lage), mock.patch("socket.getaddrinfo", return_value=[(0, 0, 0, "", (x, 0)) for x in ("203.0.113.2", *v6)]):
+                r = u._pruefen_direkt([LEO])
+            self.assertEqual(set(r["geht_nicht"].values()), erwartet)
+            self.assertEqual(bool(r["suche"]), nat == "wechselt" and not v6)
+
+    def test_python_teil(self):
+        compile(self.py.read_text(), "port.py", "exec")
 
 
 class Weg(unittest.TestCase):

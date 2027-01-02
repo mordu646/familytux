@@ -10,7 +10,6 @@ import re
 import secrets
 import shlex
 import socket
-import struct
 import subprocess
 import threading
 import time
@@ -28,8 +27,7 @@ AUS, SERVER, DIREKT = "aus", "server", "direkt"
 PORT = 51820
 KONTO = "familytux"         # nur gekoppelte PCs, siehe einrichten.sh
 GERAET = Path("/sys/class/net/familytux")
-STUN = (("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302))
-MAGISCH = 0x2112A442         # steht so in RFC 8489
+MARKE = ipaddress.ip_network("100::/64")     # darin steckt der Port, siehe nachschlagen() in tunnel.sh
 LAGE = Path("/run/familytux-tunnel.lage")     # schreibt tunnel.sh alle 30 Sekunden
 WG = r"[A-Za-z0-9+/]{43}="
 
@@ -83,46 +81,16 @@ def _hier(art, ziel):
             return ""
 
 
-_ports = {}         # eigene Adresse: (Antwort, gilt bis)
-
-
-def port_bleibt():
-    """Kommt dieses Gerät mit seiner eigenen Portnummer im Internet an (IPv4)? None, wenn das gerade niemand sagen kann. Fragt per STUN."""
-    hier = _hier(socket.AF_INET, "192.0.2.1")
-    if not hier:
-        return None
-    if _ports.get(hier, (None, 0))[1] < time.monotonic():
-        _ports[hier] = _stun(), time.monotonic() + 300
-    return _ports[hier][0]
-
-
-def _stun():
-    for ziel in STUN:
-        try:
-            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                s.settimeout(3)
-                s.bind(("", 0))
-                wer = secrets.token_bytes(12)
-                s.sendto(struct.pack("!HHI", 1, 0, MAGISCH) + wer, ziel)
-                d, i = s.recv(999), 20
-                while d[8:20] == wer and i + 8 <= len(d):
-                    art, lang = struct.unpack("!HH", d[i:i + 4])
-                    if art == 0x20:         # XOR-MAPPED-ADDRESS
-                        return struct.unpack("!H", d[i + 6:i + 8])[0] ^ MAGISCH >> 16 == s.getsockname()[1]
-                    i += 4 + lang + -lang % 4
-        except OSError:
-            pass
-    return None
-
-
 def _adressen(name):
-    """(IPv4, IPv6) eines Namens. Was ein Mobilfunknetz aus der IPv4-Adresse gebaut hat (DNS64), zählt nicht als IPv6."""
+    """(IPv4, hat IPv6, Port wechselt je Ziel). Was ein Mobilfunknetz aus der IPv4-Adresse gebaut hat (DNS64), zählt nicht als IPv6."""
     try:
         alle = {ipaddress.ip_address(a[4][0].split("%")[0]) for a in socket.getaddrinfo(name, None, type=socket.SOCK_DGRAM)}
     except (OSError, UnicodeError):
         alle = set()
     v4 = {a for a in alle if a.version == 4}
-    return v4, {a for a in alle if a.version == 6 and a.packed[-4:] not in {b.packed for b in v4}}
+    v6 = {a for a in alle if a.version == 6 and a.packed[-4:] not in {b.packed for b in v4}}
+    zeichen = next((a.packed[13] for a in v6 if a in MARKE), 0)
+    return v4, bool(zeichen & 1 or v6 and not any(a in MARKE for a in v6)), bool(zeichen & 2)
 
 
 def _privat(host):
@@ -499,24 +467,28 @@ class Unterwegs:
 
     def _pruefen_direkt(self, pcs):
         """Hier sieht tunnel.sh alles selbst. "namen": ob sich der PC beim DNS-Anbieter schon gemeldet hat.
-        "geht_nicht": warum er aus diesem Netz so nicht zu erreichen ist, "pc" oder "hier" ohne IPv6"""
+        "geht_nicht": warum er gerade nicht zu erreichen ist: "udp" gesperrt, "port" wechselt auf beiden Seiten, "alt" ist das Skript dort"""
         try:
             text, alter = LAGE.read_text(), max(0, int(time.time() - LAGE.stat().st_mtime))
         except OSError:
             text, alter = "", 0
         zeilen = [z.split() for z in text.splitlines()]
         a = {z[1]: z[2] for z in zeilen if z[0] == "@@gegen"}
-        r = {"pcs": {}, "namen": {}, "geht_nicht": {}, "dns": next((z[1] for z in zeilen if z[0] == "@@dns" and len(z) > 1), "")}
+        r = {"pcs": {}, "namen": {}, "geht_nicht": {}, "suche": {}, "dns": next((z[1] for z in zeilen if z[0] == "@@dns" and len(z) > 1), "")}
+        nat = next((z[1] for z in zeilen if z[0] == "@@nat" and len(z) > 1), "")
         for s in pcs:
             pc = self.d["pcs"].get(self._wer(s))
             if pc and pc.get("fertig"):
                 t = a.get(pc["schluessel"], "-")
                 r["pcs"][self._wer(s)] = int(t) + alter if t.isdecimal() else None
-                v4, v6 = _adressen(pc["name"])
+                v4, v6, wechselt = _adressen(pc["name"])
                 r["namen"][self._wer(s)] = bool(v4 or v6)
-                still = r["pcs"][self._wer(s)] is None or r["pcs"][self._wer(s)] > FRISCH
-                if v4 and still and port_bleibt() is False:
-                    hier = _hier(socket.AF_INET6, "2001:db8::1")
-                    if not v6 or not hier:
-                        r["geht_nicht"][self._wer(s)] = "hier" if v6 else "pc"
+                if r["pcs"][self._wer(s)] is not None and r["pcs"][self._wer(s)] <= FRISCH or v6 and _hier(socket.AF_INET6, "2001:db8::1"):
+                    continue
+                if nat == "unklar":
+                    r["geht_nicht"][self._wer(s)] = "udp"
+                elif nat == "wechselt" and wechselt:
+                    r["geht_nicht"][self._wer(s)] = "port"
+                elif nat == "wechselt" or nat.startswith("fest"):
+                    r["geht_nicht" if self.veraltet(s) else "suche"][self._wer(s)] = "alt"
         return r

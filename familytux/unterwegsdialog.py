@@ -199,7 +199,7 @@ class Unterwegsdialog(Adw.Dialog):
                 tr("Gerade im Heimnetz verbunden.") if b.status == "online" else tr("Gerade nicht erreichbar.")
             t = (l or {}).get("pcs", {}).get(self.u._wer(s))
             if direkt:
-                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)), l.get("geht_nicht", {}).get(self.u._wer(s)))
+                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)), l.get("geht_nicht", {}).get(self.u._wer(s)), self.u._wer(s) in l.get("suche", {}))
                 dazu(s.name, unter or jetzt, ok)
                 continue
             zuletzt = "" if t is None else " " + tr("Am Server zuletzt gemeldet: {}.").format(_vor(t))
@@ -268,7 +268,7 @@ class Unterwegsdialog(Adw.Dialog):
         z.add_suffix(k)
 
     @staticmethod
-    def _direkt_lage(b, t, bekannt, geht_nicht=""):
+    def _direkt_lage(b, t, bekannt, geht_nicht="", sucht=False):
         """(Zeichen, Text) für einen PC beim direkten Weg"""
         if b.status == "online" and b.weg and b.weg[1] == tr("Unterwegs"):
             return True, tr("Gerade durch den Tunnel verbunden.")
@@ -276,9 +276,14 @@ class Unterwegsdialog(Adw.Dialog):
             return None, tr("Gerade im Heimnetz verbunden. Ob der direkte Weg geht, zeigt sich erst, wenn eines der Geräte woanders ist.")
         if t is not None and t < FRISCH:
             return None, tr("Der Tunnel steht, aber der PC antwortet noch nicht. FamilyTux versucht es gleich wieder.")
-        if geht_nicht:
-            return False, tr("Aus diesem Netz geht der direkte Weg nicht: Es ändert bei IPv4 die Portnummer, und für IPv6 {}. Nimm ein anderes Netz oder „Über meinen Server“.").format(
-                tr("fehlt diesem Gerät gerade die Adresse") if geht_nicht == "hier" else tr("hat der PC keine Adresse"))
+        if geht_nicht == "udp":
+            return False, tr("Dieses Netz lässt den Tunnel nicht durch. Nimm ein anderes Netz, zum Beispiel den Hotspot vom Handy.")
+        if geht_nicht == "port":
+            return False, tr("Beide Netze ändern die Portnummern, so finden sich die Geräte nicht. Nimm ein anderes Netz oder „Über meinen Server“.")
+        if geht_nicht == "alt":
+            return False, tr("Dieses Netz ändert die Portnummer. Damit kommt der PC erst zurecht, wenn er einmal zuhause die neue Version von FamilyTux bekommen hat.")
+        if sucht:
+            return None, tr("Dieses Netz ändert die Portnummer. Die Geräte suchen trotzdem einen Weg zueinander, das kann ein paar Minuten dauern. Der PC muss dafür an und online sein.")
         if t is not None and t < SUCHT:
             return None, tr("War eben noch verbunden. Nach einem Wechsel des Netzes suchen sich die Geräte neu, das dauert bis zu drei Minuten.")
         if not bekannt:
@@ -426,7 +431,7 @@ class Unterwegsdialog(Adw.Dialog):
                 return
             self.direkt(dns or (mail.get_text().strip(), geheim.get_text()))
         g3 = Adw.PreferencesGroup()
-        g3.add(_zeile(tr("Gut zu wissen"), tr("Der direkte Weg klappt meistens zwischen zwei Anschlüssen zuhause und manchmal am Handy-Hotspot. Hotels, Schulen und viele Mobilfunknetze lassen ihn nicht zu. "
+        g3.add(_zeile(tr("Gut zu wissen"), tr("Der direkte Weg klappt meistens zwischen zwei Anschlüssen zuhause und am Handy-Hotspot. Hotels und Schulen lassen ihn oft nicht zu, und beide Geräte zugleich am Hotspot geht nicht immer. "
                                               "Dann sagt FamilyTux das hier, und du kannst jederzeit wechseln.")))
         los = Adw.ButtonRow(title=tr("Einrichten"))
         los.add_css_class("suggested-action")

@@ -307,7 +307,7 @@ In the overview, click **On the go …** in the toolbar on the left, the button 
 | | Through my server | Direct |
 |---|---|---|
 | What you need | a small Linux server on the internet that you log in to over SSH with a key | a free account at a DNS provider |
-| Where it works | almost everywhere | mostly between two home connections and sometimes on a phone hotspot. Often not in hotels, schools and many mobile networks |
+| Where it works | almost everywhere | mostly between two home connections and on a phone hotspot. Often not in hotels and schools |
 
 **Through my server**
 
@@ -343,7 +343,15 @@ If a PC joins later, the same window says so. Then click **Finish**.
 
 **Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers and what the reason may be. The other PC has to be on and online. If a network does not allow the tunnel, another network helps, or the way through your server. After a change of network, the direct way takes up to three minutes, after a new address from the internet provider sometimes five.
 
-**Why does the direct way often fail on a phone hotspot?** Many mobile networks change the port number with IPv4, and then the devices do not find each other. With IPv6 it works anyway, but only if both sides have it, including the connection at home. If it is missing, the window says so, and you take the way through your server. To find out, FamilyTux asks Cloudflare or Google which port your device arrives with (STUN), but only with the direct way and only while a PC does not answer. They only see your internet address.
+**What about a phone hotspot?** Many mobile networks change the port number that a device arrives with on the internet. FamilyTux copes with that in most cases:
+
+1. If both sides have IPv6, it uses that
+2. Otherwise the device asks which port number it arrives with and tells the other side through your DNS provider
+3. If the number is different for every destination, both devices briefly try many port numbers until two of them meet. For just under 20 seconds, many small packets go out. This can take a few minutes
+
+It is not possible if both devices are in such a network and one of them has no IPv6, or if a network blocks the tunnel completely. The window says so then.
+
+For step 2, FamilyTux asks Cloudflare and Google (STUN), only with the direct way and only while there is no connection. They only see your internet address. At the DNS provider, the port number is in the field for IPv6, as an address that starts with `100::`. So steps 2 and 3 need a provider that knows IPv6. They do not work with spDYN.
 
 **Turning it off:** choose **Off**, then **Remove the tunnel everywhere**. Do that before you remove FamilyTux from your PC, too. Names that you created at a provider yourself are deleted there.
 
@@ -398,12 +406,12 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.6:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.7:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
 | Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back, the passphrase for the key, SSH with a key only |
-| Fedora Workstation 45 with GNOME | only in a test environment | on the go through your own server and directly (on real devices the direct way has not worked over a phone hotspot so far), lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
+| Fedora Workstation 45 with GNOME | only in a test environment | on the go through your own server and directly (over a phone hotspot only in the lab so far), lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |

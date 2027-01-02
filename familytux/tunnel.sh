@@ -10,6 +10,9 @@ o=/etc/familytux/tunnel
 k=familytux
 dienste=/etc/systemd/system
 horch=/run/familytux-tunnel.horch
+suche=/run/familytux-tunnel.suche
+umweg=/run/familytux-tunnel.umweg
+takt=/run/familytux-tunnel.takt
 nm=/etc/NetworkManager/conf.d/familytux-tunnel.conf
 
 ende() { echo "@@fehler $1"; exit 1; }
@@ -40,6 +43,181 @@ vorbereiten() {
 }
 
 dienste_anlegen() {
+    # Was die Shell nicht kann: Pakete vom Port des Tunnels aus schicken. WireGuard selbst hält diesen Port besetzt.
+    cat > "$o/port.py" <<'PY'
+import hashlib, ipaddress, os, random, select, socket, struct, sys, time
+MAGISCH = 0x2112A442
+
+
+def roh():
+    """Hört und schickt an WireGuard vorbei. Was nicht von WireGuard ist, verwirft der Kernel dort selbst."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_UDP)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 20)
+    s.setblocking(False)
+    return s
+
+
+def udp(s, von, ziel, d):
+    try:        # Prüfsumme 0 heißt bei IPv4: keine
+        s.sendto(struct.pack("!4H", von, ziel[1], 8 + len(d), 0) + d, (ziel[0], 0))
+    except OSError:
+        pass
+
+
+def lesen(s, port):
+    """(Absender, Inhalt) von allem, was gerade an diesem Port ankam"""
+    while True:
+        try:
+            d = s.recv(2048)
+        except OSError:
+            return
+        k = (d[0] & 15) * 4
+        von, nach = struct.unpack("!HH", d[k:k + 4])
+        if nach == port:
+            yield (socket.inet_ntoa(d[12:16]), von), d[k + 8:]
+
+
+def aaaa(name):
+    for z in open("/etc/resolv.conf"):
+        w = z.split()
+        if len(w) < 2 or w[0] != "nameserver":
+            continue
+        try:
+            wer, wohin = os.urandom(2), w[1].split("%")[0]
+            with socket.socket(socket.AF_INET6 if ":" in wohin else socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.settimeout(3)
+                s.connect((wohin, 53))
+                s.send(wer + struct.pack("!5H", 256, 1, 0, 0, 0) + b"".join(bytes([len(t)]) + t.encode() for t in name.strip(".").split(".")) + bytes(1) + struct.pack("!HH", 28, 1))
+                d = s.recv(4096)
+            if d[:2] != wer or d[3] & 15 not in (0, 3):
+                continue
+            i = 12
+            while d[i]:
+                i += d[i] + 1
+            i += 5
+            for _ in range(struct.unpack("!H", d[6:8])[0]):
+                while d[i] and d[i] < 192:
+                    i += d[i] + 1
+                i += 2 if d[i] else 1
+                art, _k, _t, lang = struct.unpack("!HHIH", d[i:i + 10])
+                i += 10
+                if art == 28:
+                    return print(ipaddress.ip_address(d[i:i + lang]))
+                i += lang
+            return
+        except (OSError, IndexError, struct.error, ValueError):
+            continue
+    sys.exit(1)
+
+
+def port(p):
+    """Fragt zwei Stellen per STUN. bleibt, fest-PORT (für alle Ziele derselbe andere), wechselt oder unklar"""
+    s, offen, da = roh(), {}, {}
+    for name, q in ("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302):
+        try:
+            offen[os.urandom(12)] = socket.getaddrinfo(name, q, socket.AF_INET, socket.SOCK_DGRAM)[0][4]
+        except OSError:
+            pass
+    for _ in range(3):
+        for wer, ziel in offen.items():
+            if wer not in da:
+                udp(s, p, ziel, struct.pack("!HHI", 1, 0, MAGISCH) + wer)
+        bis = time.monotonic() + 1.5
+        while len(da) < len(offen) and time.monotonic() < bis:
+            select.select([s], [], [], .2)
+            for _von, d in lesen(s, p):
+                if d[8:20] in offen and d[:2] == b"\1\1":
+                    i = 20
+                    while i + 8 <= len(d):
+                        art, lang = struct.unpack("!HH", d[i:i + 4])
+                        if art == 0x20:
+                            da[d[8:20]] = struct.unpack("!H", d[i + 6:i + 8])[0] ^ MAGISCH >> 16
+                        i += 4 + lang + -lang % 4
+    q = set(da.values())
+    print("unklar" if not q else "wechselt" if len(q) > 1 else "bleibt" if q == {p} else f"fest-{q.pop()}")
+
+
+def suchen(p, ich):
+    """Zeilen "schwer|leicht Schlüssel Adresse Port". Beide Seiten tun das in derselben halben Minute, Sekunde 8 bis 27.
+    Gefunden: "Schlüssel Adresse Port lokaler-Port", 0 heißt der Port von WireGuard."""
+    phase = time.time() % 30
+    if phase > 18:
+        return
+    time.sleep(max(0, 8 - phase))
+    ende, s, auf, wohin = time.time() + 19, roh(), {}, {}
+    for z in sys.stdin:
+        was, er, ip, q = z.split()
+        # Nur die beiden kennen ihre Schlüssel. Wer sonst etwas schickt, wird überhört. Die Verbindung selbst sichert ohnehin WireGuard.
+        t = b"FTUX" + hashlib.sha256(("familytux " + " ".join(sorted((ich, er)))).encode()).digest()[:16]
+        a = auf[er] = {"ip": ip, "t": t, "tueren": [], "ziel": (ip, int(q)), "ports": [], "wahl": None, "bis": None}
+        if was == "schwer":
+            for _ in range(256):
+                try:
+                    c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                    c.setblocking(False)
+                    c.bind(("", 0))
+                    a["tueren"].append(c)
+                    wohin[c] = a
+                except OSError:
+                    break
+        else:
+            a["ports"] = random.sample(range(1024, 65536), 2000)
+    oeffnen = klopfen = 0
+
+    def schick(c, a, d):
+        try:
+            c.sendto(a["t"] + d, a["ziel"])
+        except OSError:
+            pass
+    while time.time() < ende and any(a["bis"] is None or a["bis"] > time.time() for a in auf.values()):
+        jetzt = time.time()
+        if jetzt >= oeffnen:
+            oeffnen = jetzt + 4
+            for c, a in wohin.items():
+                if not a["wahl"]:
+                    schick(c, a, b"M")
+        if jetzt >= klopfen:
+            klopfen = jetzt + .01
+            for a in auf.values():
+                if a["ports"] and not a["wahl"] and jetzt > ende - 18:
+                    udp(s, p, (a["ip"], a["ports"].pop()), a["t"] + b"A")
+        for c in select.select([s, *wohin], [], [], .005)[0]:
+            if c is s:
+                for von, d in lesen(s, p):
+                    for a in auf.values():
+                        if von[0] == a["ip"] and d[:20] == a["t"] and not a["tueren"]:
+                            if d[20:] == b"B":
+                                a["wahl"], a["bis"] = a["wahl"] or (von[1], 0), jetzt
+                                for _ in range(3):
+                                    udp(s, p, von, a["t"] + b"C")
+                            elif not a["wahl"]:
+                                udp(s, p, von, a["t"] + b"A")
+                continue
+            a = wohin[c]
+            try:
+                d, von = c.recvfrom(2048)
+            except OSError:
+                continue
+            if von == a["ziel"] and d[:20] == a["t"] and a["wahl"] in (None, c):
+                if d[20:] == b"C":
+                    a["bis"] = jetzt
+                elif d[20:] == b"A":
+                    a["wahl"], a["bis"] = c, a["bis"] or jetzt + 3
+                    schick(c, a, b"B")
+    for er, a in auf.items():
+        if a["wahl"] and a["tueren"]:
+            print(er, a["ip"], a["ziel"][1], a["wahl"].getsockname()[1])
+        elif a["wahl"]:
+            print(er, a["ip"], *a["wahl"])
+
+
+if sys.argv[1] == "aaaa":
+    aaaa(sys.argv[2])
+elif sys.argv[1] == "port":
+    port(int(sys.argv[2]))
+else:
+    suchen(int(sys.argv[2]), sys.argv[3])
+PY
     cat > $dienste/familytux-tunnel.service <<E
 [Unit]
 Description=FamilyTux, Tunnel für unterwegs
@@ -113,7 +291,7 @@ einrichten() {
     systemctl start familytux-tunnel.service >/dev/null 2>&1 || ende tunnel
     (an) || ende tunnel
     systemctl enable --now familytux-tunnel-pflege.timer >/dev/null 2>&1
-    frisch
+    frisch kurz
     echo "@@fertig"
 }
 
@@ -197,6 +375,7 @@ aus() {
     tor aus
     ip link del "$k" 2>/dev/null || { [ -S /var/run/wireguard/$k.sock ] && rm -f /var/run/wireguard/$k.sock; }
     nft delete table inet "$k" 2>/dev/null
+    rm -f "$umweg"; umleiten
     return 0
 }
 
@@ -206,19 +385,31 @@ frisch() {
     ip link show "$k" >/dev/null 2>&1 && nft list table inet "$k" >/dev/null 2>&1 || an
     tor an
     ip route replace "$(wert netz)" dev "$k" 2>/dev/null
+    # Lief das hier eine Weile nicht, hat das Gerät geschlafen oder war aus. Dann fängt das Suchen von vorn an.
+    wach=; [ $(($(date +%s) - $(cat "$takt" 2>/dev/null || echo 0))) -lt 120 ] || wach=ja
+    date +%s > "$takt"
     horchen
     # Beim direkten Weg melden sich beide Seiten alle 25 Sekunden. Ein Server antwortet nur etwa alle zwei Minuten.
     geduld=150; [ -z "$(wert name)" ] || geduld=55
     gegen | while read -r s _w host port _ssh; do
         [ "$host" = - ] && continue
         [ "$(stille "$s")" -gt "$geduld" ] || continue
-        [ -z "$(wert name)" ] || { host=$(treffpunkt "$host"); [ -n "$host" ] || continue; }
+        if [ -n "$(wert name)" ]; then
+            umweg_weg "$s"
+            ziel=$(treffpunkt "$host" "$port"); [ -n "$ziel" ] || continue
+            host=${ziel% *}; port=${ziel#* }
+        fi
         case $host in *:*) host="[$host]" ;; esac
         # Aus und wieder an: Dann meldet sich dieser PC sofort und nicht erst beim nächsten Takt.
         WG_ENDPOINT_RESOLUTION_RETRIES=2 wg set "$k" peer "$s" persistent-keepalive 0 endpoint "$host:$port" 2>/dev/null
         wg set "$k" peer "$s" persistent-keepalive 25
     done
     melden
+    lage_schreiben
+    [ "${1:-}" = kurz ] || suchen
+}
+
+lage_schreiben() {
     # Damit FamilyTux am Adminplatz ohne Passwort zeigen kann, wie es steht. Geheimes steht nicht darin.
     lage > /run/familytux-tunnel.neu && chmod 644 /run/familytux-tunnel.neu && mv /run/familytux-tunnel.neu /run/familytux-tunnel.lage
 }
@@ -241,21 +432,94 @@ stille() {  # Sekunden seit dem letzten Lebenszeichen
 # Beim direkten Weg klopfen beide Seiten zur selben Zeit beieinander an. Nur so lassen ihre Router die Antwort durch.
 # Damit beide dabei dieselbe Art Adresse nehmen, ist in jeder Minute erst IPv6 dran und ab der Hälfte IPv4.
 # Beides muss sein: Viele Mobilfunknetze ändern bei IPv4 die Portnummer, dann geht nur IPv6. Und manche Anschlüsse haben kein IPv6.
-treffpunkt() {
-    v4=$(getent ahostsv4 "$1" | awk '{ print $1; exit }')
-    v6=
-    [ -z "$(ip -6 route show default 2>/dev/null)" ] || v6=$(getent ahostsv6 "$1" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ { print $1; exit }')
+treffpunkt() {    # Name, Port. Ergebnis: Adresse und Port
+    nachschlagen "$1"
+    [ -n "$(ip -6 route show default 2>/dev/null)" ] || v6=
+    if [ -n "$v4" ] && [ -n "$v6" ]; then [ $(($(date +%s) / 30 % 2)) = 1 ] && v6= || v4=; fi
+    [ -n "$v4$v6" ] || return 0
+    [ -n "$v4" ] && [ "$art" = fest ] && echo "$v4 $gport" || echo "${v4:-$v6} $2"
+}
+
+# Ändert ein Netz die Portnummer, muss die Gegenstelle das wissen. Dafür gibt es beim DNS-Anbieter nur ein Feld, das überall gleich ist: die
+# IPv6-Adresse. Braucht die gerade niemand, steht dort 100::f…:Port. Der Bereich 100::/64 ist weltweit für "wegwerfen" reserviert (RFC 6666),
+# dort steht nie ein Gerät. In f… stecken ein Zähler und zwei Zeichen: 1 = hat selbst IPv6, 2 = der Port ist für jedes Ziel ein anderer.
+nachschlagen() {  # setzt v4, v6, hat6 (auch wenn v6 gerade nicht dasteht), art (fest, wechselt oder leer), gport, marke
+    v4=$(getent ahostsv4 "$1" | awk '{ print $1; exit }'); hat6=; art=; gport=; marke=
+    # Ohne eigenes IPv6 verschweigt getent die IPv6-Adressen.
+    v6=$(python3 "$o/port.py" aaaa "$1" 2>/dev/null || getent ahostsv6 "$1" | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ { print $1; exit }')
     # Manche Mobilfunknetze bauen aus der IPv4-Adresse selbst eine für IPv6 (DNS64). Die Gegenstelle hat dann gar kein IPv6.
     [ -z "$v4" ] || case $v6 in *:$(echo "$v4" | awk -F. '{ printf "%x:%x", $1 * 256 + $2, $3 * 256 + $4 }')) v6= ;; esac
-    if [ -n "$v4" ] && [ -n "$v6" ]; then [ $(($(date +%s) / 30 % 2)) = 1 ] && v6= || v4=; fi
-    echo "${v4:-$v6}"
+    case $v6 in
+        100::f???:*)
+            marke=$v6; v6=${v6#100::}; gport=$((0x${v6#*:})); zeichen=$((0x${v6%%:*})); v6=
+            [ $((zeichen & 1)) = 0 ] || hat6=ja
+            [ $((zeichen & 2)) = 0 ] && art=fest || art=wechselt ;;
+        ?*) hat6=ja ;;
+    esac
+}
+
+# Stufe 2: Eine Seite bekommt für jedes Ziel einen anderen Port, den niemand vorher kennt. Dann öffnet sie viele Türen zugleich, und die andere Seite
+# klopft an viele. Schon nach wenigen Sekunden treffen sich zwei, so wie in einer Gruppe schnell zwei am selben Tag Geburtstag haben.
+suchen() {
+    ich=$(gemerkt nat); [ -n "$(wert name)" ] && [ -n "$ich" ] && [ "$ich" != unklar ] || return 0
+    case $(wert url) in *'{ip6}'*|*'{ips}'*) ;; *) return 0 ;; esac
+    jetzt=$(date +%s); : > "$suche.neu"
+    auftrag=$(gegen | while read -r s _w host port _ssh; do
+        [ "$host" != - ] && [ "$(stille "$s")" -gt 55 ] || continue
+        nachschlagen "$host"
+        [ -n "$v4" ] || continue
+        [ -z "$hat6" ] || [ -z "$(gemerkt ip6)" ] || continue       # Über IPv6 geht es einfacher
+        was=; [ "$art" = wechselt ] && [ "$ich" != wechselt ] && was=leicht
+        [ "$art" != wechselt ] && [ "$ich" = wechselt ] && was=schwer
+        [ -n "$was" ] || continue
+        seit=$(awk -v s="$s" -v m="$marke-$ich" '$1 == s && $2 == m { print $3 }' "$suche" 2>/dev/null)
+        [ -n "$seit" ] && [ -z "$wach" ] && [ "$(awk -v s="$s" '$1 == s { print $3 }' "$horch")" -lt "$seit" ] || seit=$jetzt
+        echo "$s $marke-$ich $seit" >> "$suche.neu"
+        # Zehn Minuten lang immer, dann alle zehn Minuten. Wer an fremde Türen klopft, gibt nach einer Stunde auf, bis sich drüben etwas tut.
+        [ $((jetzt - seit)) -lt 600 ] || { [ $((jetzt / 60 % 10)) = 0 ] && { [ $was = schwer ] || [ $((jetzt - seit)) -lt 3600 ]; }; } || continue
+        [ "$art" = fest ] && port=$gport
+        echo "$was $s $v4 $port"
+    done)
+    mv "$suche.neu" "$suche"
+    [ -n "$auftrag" ] || return 0
+    treffer=$(echo "$auftrag" | python3 "$o/port.py" suchen "$(wert port)" "$(wg show "$k" public-key)" 2>/dev/null)
+    [ -n "$treffer" ] || return 0
+    echo "$treffer" | while read -r s ip port lokal; do
+        if [ "$lokal" != 0 ]; then
+            { grep -v "^$s " "$umweg" 2>/dev/null; echo "$s $ip $port $lokal"; } > "$umweg.neu"; mv "$umweg.neu" "$umweg"; umleiten
+        fi
+        wg set "$k" peer "$s" persistent-keepalive 0 endpoint "$ip:$port"
+        wg set "$k" peer "$s" persistent-keepalive 25
+    done
+}
+
+# WireGuard hat für alle Gegenstellen nur einen Port. Kam eine über einen anderen zustande, tauscht der Kernel ihn unterwegs aus.
+umleiten() {
+    nft delete table ip ${k}_port 2>/dev/null
+    [ -s "$umweg" ] || { rm -f "$umweg"; return 0; }
+    {
+        echo "table ip ${k}_port {"
+        echo "chain raus { type filter hook output priority -310; policy accept;"
+        awk -v p="$(wert port)" '{ print "ip daddr " $2 " udp dport " $3 " udp sport " p " udp sport set " $4 }' "$umweg"
+        echo "}"
+        echo "chain rein { type filter hook prerouting priority -310; policy accept;"
+        awk -v p="$(wert port)" '{ print "ip saddr " $2 " udp sport " $3 " udp dport " $4 " udp dport set " p }' "$umweg"
+        echo "}"
+        echo "}"
+    } | nft -f -
+}
+
+umweg_weg() {
+    grep -q "^$1 " "$umweg" 2>/dev/null || return 0
+    grep -v "^$1 " "$umweg" > "$umweg.neu"; mv "$umweg.neu" "$umweg"; umleiten
 }
 
 gemerkt() { awk -v w="$1" '$1 == w { print $2; exit }' "$o/gemeldet" 2>/dev/null; }
 
 merken() {  # Stand, IPv4, IPv6, wann zuletzt gemeldet
     m=$(gemerkt mal); [ "$1" = spaeter ] && m=$((${m:-0} + 1)) || m=0
-    printf 'stand %s\nwann %s\nnetz %s\nip4 %s\nip6 %s\ngemeldet %s\nmal %s\n' "$1" "$(date +%s)" "$netz" "$2" "$3" "$4" "$m" > "$o/gemeldet"
+    printf 'stand %s\nwann %s\nnetz %s\nip4 %s\nip6 %s\ngemeldet %s\nmal %s\nnat %s\neintrag %s\nzaehler %s\nohnemarke %s\n' \
+        "$1" "$(date +%s)" "$netz" "$2" "$3" "$4" "$m" "$nat" "$eintrag" "$zaehler" "$ohnemarke" > "$o/gemeldet"
 }
 
 # Was heißt die Antwort des Anbieters? Viele schicken auch bei einem Fehler den Code 200, manche verpacken das Wort in eine ganze Webseite.
@@ -287,19 +551,44 @@ melden() {
     # Eben noch verbunden und jetzt still: Vielleicht hat der Router nachts eine neue Adresse bekommen.
     still=$(($(date +%s) - $(awk '$3 > m { m = $3 } END { print m + 0 }' "$horch" 2>/dev/null || echo 0)))
     [ "$still" -gt 55 ] && [ "$still" -lt 900 ] && [ "$warten" = 600 ] && warten=50
+    nat=$(gemerkt nat); eintrag=$(gemerkt eintrag); zaehler=$(gemerkt zaehler); ohnemarke=$(gemerkt ohnemarke)
+    [ -z "$wach" ] || [ "$(gemerkt stand)" != gut ] || warten=0
     [ "$netz" = "$(gemerkt netz)" ] && [ "$alter" -lt "$warten" ] && return 0
     ip4=$(curl -4 -fsS -m 8 https://checkipv4.dedyn.io 2>/dev/null | grep -xE '[0-9]{1,3}(\.[0-9]{1,3}){3}')
     ip6=$(curl -6 -fsS -m 8 https://checkipv6.dedyn.io 2>/dev/null | grep -xE '[0-9a-fA-F:]{3,39}')
     [ -n "$ip4$ip6" ] || { merken spaeter "$(gemerkt ip4)" "$(gemerkt ip6)" "$(gemerkt gemeldet)"; return 0; }
+    # Welche Portnummer sieht das Internet? Gefragt wird nur, wenn gerade keine Verbindung steht.
+    [ "$still" -le 55 ] && [ "$netz" = "$(gemerkt netz)" ] && [ -n "$nat" ] || nat=$([ -z "$ip4" ] || python3 "$o/port.py" port "$(wert port)" 2>/dev/null)
+    [ -z "$wach" ] || zaehler=$(((${zaehler:-0} + 1) % 256))
+    soll=$(eintragen)
     zuletzt=$(gemerkt gemeldet)
-    if [ "$(gemerkt stand)" = gut ] && [ "$ip4,$ip6" = "$(gemerkt ip4),$(gemerkt ip6)" ] && [ $(($(date +%s) - ${zuletzt:-0})) -lt 864000 ]; then
+    if [ "$(gemerkt stand)" = gut ] && [ "$ip4,$soll" = "$(gemerkt ip4),$eintrag" ] && [ $(($(date +%s) - ${zuletzt:-0})) -lt 864000 ]; then
         merken gut "$ip4" "$ip6" "$zuletzt"; return 0
     fi
-    url=$(wert url | sed "s/{ip4}/$ip4/g; s/{ip6}/$ip6/g; s/{ip}/${ip4:-$ip6}/g; s/{ips}/$ip4${ip4:+${ip6:+,}}$ip6/g")
+    absenden "$soll"
+    # Nicht jeder Anbieter nimmt so eine Adresse. Dann geht es ohne sie weiter wie bisher.
+    case $stand:$soll in abgelehnt:100::f*) ohnemarke=$(date +%s); soll=$ip6; absenden "$soll" ;; esac
+    eintrag=$soll
+    merken $stand "$ip4" "$ip6" "$(date +%s)"
+}
+
+absenden() {  # was als IPv6-Adresse eingetragen wird
+    url=$(wert url | sed "s/{ip4}/$ip4/g; s/{ip6}/$1/g; s/{ip}/${ip4:-$1}/g; s/{ips}/$ip4${ip4:+${1:+,}}$1/g")
     # Name und Passwort kommen über die Eingabe. In der Liste der laufenden Programme könnte sie jeder lesen.
     antwort=$({ echo "url = \"$url\""; z=$(wert zugang); [ -z "$z" ] || echo "header = \"Authorization: Basic $z\""; } | curl -K - -sS -m 20 -A FamilyTux -w '\n%{http_code}' 2>/dev/null)
     stand=$(urteil "$(printf %s "$antwort" | tail -n 1)" "$(printf %s "$antwort" | sed '$d')")
-    merken $stand "$ip4" "$ip6" "$(date +%s)"
+}
+
+eintragen() {  # die echte IPv6-Adresse oder der Hinweis auf den Port
+    case ${nat%-*} in fest|wechselt) ;; *) echo "$ip6"; return ;; esac
+    [ -n "$ip4" ] && [ $(($(date +%s) - ${ohnemarke:-0})) -gt 86400 ] || { echo "$ip6"; return; }
+    if [ -n "$ip6" ]; then      # Haben alle IPv6, geht es darüber. Wer sich noch nie gemeldet hat, zählt nicht.
+        fehlt6=$(gegen | while read -r _s _w host _p _ssh; do nachschlagen "$host"; [ -z "$v4" ] || [ -n "$hat6" ] || echo ja; done)
+        [ -n "$fehlt6" ] || { echo "$ip6"; return; }
+    fi
+    f=$((0xf000 + ${zaehler:-0} % 256 * 4)); [ -z "$ip6" ] || f=$((f + 1))
+    case $nat in wechselt) f=$((f + 2)); q=1 ;; *) q=${nat#fest-} ;; esac
+    printf '100::%x:%x\n' "$f" "$q"
 }
 
 # Wann hat sich wer zuletzt gemeldet, und wie viel lief hindurch? Mehr weiß der Tunnel nicht.
@@ -309,10 +598,12 @@ lage() {
     wg show "$k" dump | tail -n +2 | while IFS="$(printf '\t')" read -r s _psk _wo _ips zuletzt rein raus _rest; do
         [ "$zuletzt" = 0 ] && alter=- || alter=$((jetzt - zuletzt))
         # Beim direkten Weg zählt, wann wirklich zuletzt etwas ankam.
-        [ "$alter" = - ] || [ -z "$(wert name)" ] || [ ! -e "$horch" ] || alter=$(stille "$s")
+        if [ "$alter" != - ] && [ -n "$(wert name)" ] && [ -e "$horch" ]; then
+            st=$(stille "$s"); [ "$st" -gt 1000000000 ] || alter=$st     # so groß: Beim letzten Nachsehen gab es noch keinen Handschlag
+        fi
         echo "@@gegen $s $alter $rein $raus"
     done
-    [ -z "$(wert name)" ] || echo "@@dns $(gemerkt stand)"
+    [ -z "$(wert name)" ] || { echo "@@dns $(gemerkt stand)"; echo "@@nat $(gemerkt nat)"; }
 }
 
 weg() {
@@ -321,7 +612,7 @@ weg() {
     rm -f $dienste/familytux-tunnel.service $dienste/familytux-tunnel-pflege.service $dienste/familytux-tunnel-pflege.timer
     systemctl daemon-reload
     [ -e "$nm" ] && { rm -f "$nm"; nmcli general reload conf >/dev/null 2>&1; }
-    rm -rf "$o" /run/familytux-tunnel.lage "$horch"
+    rm -rf "$o" /run/familytux-tunnel.lage "$horch" "$suche" "$umweg" "$takt"
     rmdir /etc/familytux 2>/dev/null
     echo "@@weg"
 }

@@ -2,6 +2,11 @@
 
 What changed for users, newest version first.
 
+## 0.23.7 – 2027-01-02
+
+- Direct way: it now also works when one of the two devices is in a network that changes the port number, as many mobile networks do. The devices tell each other the number through your DNS provider, or try many until two of them meet.
+- Direct way: the window says when a network blocks the tunnel, when both networks change the port number, and while the devices are still looking for each other.
+
 ## 0.23.6 – 2027-01-02
 
 - Direct way: the check mark next to a PC only shows when it really answers. Before, it stayed for up to five minutes after the connection was gone.
