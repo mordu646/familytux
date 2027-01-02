@@ -2,6 +2,11 @@
 
 What changed for users, newest version first.
 
+## 0.23.8 – 2027-01-02
+
+- Direct way: some home routers give an answer another port number when the other side knocked first, so the devices kept missing each other. Every attempt now uses new ports, and the two sides take turns in who starts.
+- Direct way: if the port number that a device learned does not lead to a connection, the devices try many of them without being asked.
+
 ## 0.23.7 – 2027-01-02
 
 - Direct way: it now also works when one of the two devices is in a network that changes the port number, as many mobile networks do. The devices tell each other the number through your DNS provider, or try many until two of them meet.

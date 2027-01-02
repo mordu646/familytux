@@ -347,7 +347,7 @@ Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigs
 
 1. Haben beide Seiten IPv6, geht es darüber
 2. Sonst fragt das Gerät nach, mit welcher Portnummer es ankommt, und teilt sie der anderen Seite über deinen DNS-Anbieter mit
-3. Ist die Nummer für jedes Ziel eine andere, probieren beide Geräte kurz viele Portnummern durch, bis sich zwei treffen. Dabei gehen für knapp 20 Sekunden viele kleine Pakete ins Netz. Das kann ein paar Minuten dauern
+3. Reicht das nicht oder ist die Nummer für jedes Ziel eine andere, probieren beide Geräte kurz viele Portnummern durch, bis sich zwei treffen. Dabei gehen für knapp 20 Sekunden viele kleine Pakete ins Netz. Das kann ein paar Minuten dauern
 
 Nicht möglich ist es, wenn beide Geräte in so einem Netz sind und eines kein IPv6 hat, oder wenn ein Netz den Tunnel ganz sperrt. Das steht dann im Fenster.
 
@@ -406,7 +406,7 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.7:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.8:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|

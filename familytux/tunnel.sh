@@ -13,6 +13,8 @@ horch=/run/familytux-tunnel.horch
 suche=/run/familytux-tunnel.suche
 umweg=/run/familytux-tunnel.umweg
 takt=/run/familytux-tunnel.takt
+hart=/run/familytux-tunnel.hart
+proto=/run/familytux-tunnel.protokoll
 nm=/etc/NetworkManager/conf.d/familytux-tunnel.conf
 
 ende() { echo "@@fehler $1"; exit 1; }
@@ -138,77 +140,105 @@ def port(p):
 
 
 def suchen(p, ich):
-    """Zeilen "schwer|leicht Schlüssel Adresse Port". Beide Seiten tun das in derselben halben Minute, Sekunde 8 bis 27.
-    Gefunden: "Schlüssel Adresse Port lokaler-Port", 0 heißt der Port von WireGuard."""
-    phase = time.time() % 30
+    """Zeilen "ich-Art er-Art Schlüssel Adresse Port". Art: bleibt, fest oder wechselt, wie bei port().
+    Beide Seiten tun das in derselben halben Minute, Sekunde 8 bis 27, und halten sich an denselben Plan:
+    - Jeder Versuch nimmt neue Ports. Manche Router merken sich, wer zu früh angeklopft hat, und geben der Antwort dann einen anderen Port.
+    - Aus demselben Grund fängt immer eine Seite an, abwechselnd. Wer den Port behält, ist in den geraden halben Minuten zuerst dran.
+    Gefunden: "Schlüssel Adresse Port lokaler-Port", 0 heißt der Port von WireGuard. Auf der zweiten Ausgabe steht, was geschah."""
+    runde, phase = int(time.time() // 30), time.time() % 30
     if phase > 18:
         return
     time.sleep(max(0, 8 - phase))
-    ende, s, auf, wohin = time.time() + 19, roh(), {}, {}
-    for z in sys.stdin:
-        was, er, ip, q = z.split()
-        # Nur die beiden kennen ihre Schlüssel. Wer sonst etwas schickt, wird überhört. Die Verbindung selbst sichert ohnehin WireGuard.
-        t = b"FTUX" + hashlib.sha256(("familytux " + " ".join(sorted((ich, er)))).encode()).digest()[:16]
-        a = auf[er] = {"ip": ip, "t": t, "tueren": [], "ziel": (ip, int(q)), "ports": [], "wahl": None, "bis": None}
-        if was == "schwer":
-            for _ in range(256):
-                try:
-                    c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-                    c.setblocking(False)
-                    c.bind(("", 0))
-                    a["tueren"].append(c)
-                    wohin[c] = a
-                except OSError:
-                    break
-        else:
-            a["ports"] = random.sample(range(1024, 65536), 2000)
-    oeffnen = klopfen = 0
+    los = runde * 30 + 8
+    ende, s, auf, wohin = los + 19, roh(), {}, {}
 
-    def schick(c, a, d):
+    class Weg:
+        pass
+    for z in sys.stdin:
+        a = Weg()
+        a.ich, a.er, er, a.ip, q = z.split()
+        # Nur die beiden kennen ihre Schlüssel. Wer sonst etwas schickt, wird überhört. Die Verbindung selbst sichert ohnehin WireGuard.
+        a.t = b"FTUX" + hashlib.sha256(("familytux " + " ".join(sorted((ich, er)))).encode()).digest()[:16]
+
+        def frisch(wer):
+            return 20000 + int.from_bytes(hashlib.sha256(a.t + f"{wer} {runde}".encode()).digest()[:4], "big") % 40000
+        a.erster = ((a.ich == "bleibt", ich < er) > (a.er == "bleibt", er < ich)) == (runde % 2 == 0)
+        a.fuehrt = (a.ich == "wechselt", ich < er) > (a.er == "wechselt", er < ich)     # sucht aus, welche Tür es wird
+        a.tueren, a.wahl, a.ziel, a.bis, a.geschickt, a.gehoert = [], None, None, None, 0, 0
+        a.ports = random.sample(range(1024, 65536), 1800) if a.er == "wechselt" else []
+        a.dahin = (a.ip, frisch(er) if a.er == "bleibt" else int(q))
+        # Wer viele Türen öffnet und nicht anfängt, wartet, bis drüben überall angeklopft ist.
+        a.naechstes = los + (0 if a.erster else 13 if a.ich == "wechselt" else 1 if a.ports else 3)
+        for von in {"bleibt": [frisch(ich)], "fest": [], "wechselt": [0] * 256}[a.ich]:
+            try:
+                c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                c.setblocking(False)
+                c.bind(("", von))
+                a.tueren.append(c)
+                wohin[c] = a
+            except OSError:
+                break
+        if a.ich == "fest":
+            a.tueren.append(None)
+        auf[er] = a
+
+    def schick(a, c, ziel, d):
+        a.geschickt += 1
+        if c is None:
+            return udp(s, p, ziel, a.t + d)
         try:
-            c.sendto(a["t"] + d, a["ziel"])
+            c.sendto(a.t + d, ziel)
         except OSError:
             pass
-    while time.time() < ende and any(a["bis"] is None or a["bis"] > time.time() for a in auf.values()):
-        jetzt = time.time()
-        if jetzt >= oeffnen:
-            oeffnen = jetzt + 4
-            for c, a in wohin.items():
-                if not a["wahl"]:
-                    schick(c, a, b"M")
-        if jetzt >= klopfen:
-            klopfen = jetzt + .01
-            for a in auf.values():
-                if a["ports"] and not a["wahl"] and jetzt > ende - 18:
-                    udp(s, p, (a["ip"], a["ports"].pop()), a["t"] + b"A")
-        for c in select.select([s, *wohin], [], [], .005)[0]:
+
+    def kam(a, c, von, d):
+        if von[0] != a.ip or d[:20] != a.t or c not in a.tueren:
+            return
+        a.gehoert += 1
+        d = d[20:]
+        if a.fuehrt:
+            if a.wahl is None:
+                a.wahl, a.ziel, a.bis = (c,), von, time.time() + 3
+            if (c,) == a.wahl and von == a.ziel:
+                if d == b"C":
+                    a.bis = 0
+                else:
+                    schick(a, c, von, b"B")
+        elif d == b"B" and a.wahl in (None, (c,)):
+            a.wahl, a.ziel, a.bis = (c,), von, a.bis or time.time() + .5
+            schick(a, c, von, b"C")
+        elif d == b"A" and a.wahl is None and a.gehoert < 200:
+            schick(a, c, von, b"A")
+    while time.time() < ende and any(a.bis is None or a.bis > time.time() for a in auf.values()):
+        jetzt, eilig = time.time(), False
+        for a in auf.values():
+            if a.wahl or jetzt < a.naechstes or not a.tueren:
+                eilig = eilig or bool(a.ports and not a.wahl)
+                continue
+            if a.ports:
+                a.naechstes, eilig = jetzt + .01, True
+                schick(a, a.tueren[0], (a.ip, a.ports.pop()), b"A")
+            elif a.er != "wechselt":
+                a.naechstes = jetzt + (4 if a.ich == "wechselt" else 1)
+                for c in a.tueren:
+                    schick(a, c, a.dahin, b"A")
+        for c in select.select([s, *wohin], [], [], .005 if eilig else .05)[0]:
             if c is s:
                 for von, d in lesen(s, p):
                     for a in auf.values():
-                        if von[0] == a["ip"] and d[:20] == a["t"] and not a["tueren"]:
-                            if d[20:] == b"B":
-                                a["wahl"], a["bis"] = a["wahl"] or (von[1], 0), jetzt
-                                for _ in range(3):
-                                    udp(s, p, von, a["t"] + b"C")
-                            elif not a["wahl"]:
-                                udp(s, p, von, a["t"] + b"A")
+                        kam(a, None, von, d)
                 continue
-            a = wohin[c]
             try:
                 d, von = c.recvfrom(2048)
             except OSError:
                 continue
-            if von == a["ziel"] and d[:20] == a["t"] and a["wahl"] in (None, c):
-                if d[20:] == b"C":
-                    a["bis"] = jetzt
-                elif d[20:] == b"A":
-                    a["wahl"], a["bis"] = c, a["bis"] or jetzt + 3
-                    schick(c, a, b"B")
+            kam(wohin[c], c, von, d)
     for er, a in auf.items():
-        if a["wahl"] and a["tueren"]:
-            print(er, a["ip"], a["ziel"][1], a["wahl"].getsockname()[1])
-        elif a["wahl"]:
-            print(er, a["ip"], *a["wahl"])
+        anders = " anderer Port als erwartet" if a.ziel and a.er != "wechselt" and a.ziel != a.dahin else ""
+        print(time.strftime("%H:%M:%S"), f"{a.ich}/{a.er}", "zuerst" if a.erster else "danach", f"geschickt {a.geschickt} gehoert {a.gehoert}",
+              "verbunden" + anders if a.wahl else "nichts", file=sys.stderr)
+        if a.wahl:
+            print(er, *a.ziel, a.wahl[0].getsockname()[1] if a.wahl[0] else 0)
 
 
 if sys.argv[1] == "aaaa":
@@ -458,31 +488,40 @@ nachschlagen() {  # setzt v4, v6, hat6 (auch wenn v6 gerade nicht dasteht), art 
     esac
 }
 
-# Stufe 2: Eine Seite bekommt für jedes Ziel einen anderen Port, den niemand vorher kennt. Dann öffnet sie viele Türen zugleich, und die andere Seite
-# klopft an viele. Schon nach wenigen Sekunden treffen sich zwei, so wie in einer Gruppe schnell zwei am selben Tag Geburtstag haben.
+# Kommt WireGuard mit bloßem Anklopfen nicht durch, suchen beide Seiten gezielt: erst mit dem Port, den die andere mitgeteilt hat. Hilft das nicht oder
+# ist er für jedes Ziel ein anderer, öffnet eine Seite viele Türen zugleich, und die andere klopft an viele. Schon nach wenigen Sekunden treffen
+# sich zwei, so wie in einer Gruppe schnell zwei am selben Tag Geburtstag haben.
 suchen() {
     ich=$(gemerkt nat); [ -n "$(wert name)" ] && [ -n "$ich" ] && [ "$ich" != unklar ] || return 0
-    case $(wert url) in *'{ip6}'*|*'{ips}'*) ;; *) return 0 ;; esac
+    # Kann der Anbieter den Port nicht mitteilen, weiß die andere Seite nichts davon.
+    case $ich:$(wert url) in bleibt:*|*'{ip6}'*|*'{ips}'*) ;; *) return 0 ;; esac
     jetzt=$(date +%s); : > "$suche.neu"
     auftrag=$(gegen | while read -r s _w host port _ssh; do
         [ "$host" != - ] && [ "$(stille "$s")" -gt 55 ] || continue
         nachschlagen "$host"
-        [ -n "$v4" ] || continue
+        [ -n "$v4" ] && [ "$v4" != "$(gemerkt ip4)" ] || continue   # dieselbe Adresse: Beide sind im selben Netz
         [ -z "$hat6" ] || [ -z "$(gemerkt ip6)" ] || continue       # Über IPv6 geht es einfacher
-        was=; [ "$art" = wechselt ] && [ "$ich" != wechselt ] && was=leicht
-        [ "$art" != wechselt ] && [ "$ich" = wechselt ] && was=schwer
-        [ -n "$was" ] || continue
-        seit=$(awk -v s="$s" -v m="$marke-$ich" '$1 == s && $2 == m { print $3 }' "$suche" 2>/dev/null)
+        er=${art:-bleibt}; du=${ich%-*}
+        [ "$du$er" != wechseltwechselt ] || continue
+        seit=$(awk -v s="$s" -v m="$v4-$marke-$ich" '$1 == s && $2 == m { print $3 }' "$suche" 2>/dev/null)
         [ -n "$seit" ] && [ -z "$wach" ] && [ "$(awk -v s="$s" '$1 == s { print $3 }' "$horch")" -lt "$seit" ] || seit=$jetzt
-        echo "$s $marke-$ich $seit" >> "$suche.neu"
-        # Zehn Minuten lang immer, dann alle zehn Minuten. Wer an fremde Türen klopft, gibt nach einer Stunde auf, bis sich drüben etwas tut.
-        [ $((jetzt - seit)) -lt 600 ] || { [ $((jetzt / 60 % 10)) = 0 ] && { [ $was = schwer ] || [ $((jetzt - seit)) -lt 3600 ]; }; } || continue
-        [ "$art" = fest ] && port=$gport
-        echo "$was $s $v4 $port"
+        echo "$s $v4-$marke-$ich $seit" >> "$suche.neu"
+        lang=$((jetzt - seit)); minute=$((jetzt / 60))
+        # Reicht der mitgeteilte Port nicht, gilt er ab jetzt als einer, der wechselt.
+        [ "$du" != fest ] || [ "$lang" -lt 200 ] || touch "$hart"
+        # Zehn Minuten lang immer, dann seltener. Wer an fremde Türen klopft, gibt nach einer Stunde auf, bis sich drüben etwas tut.
+        case $lang:$du$er in
+            ?:*|??:*|[1-5]??:*) ;;
+            *wechselt*) [ $((minute % 10)) = 0 ] && { [ "$du" = wechselt ] || [ "$lang" -lt 3600 ]; } || continue ;;
+            *) [ $((minute % 2)) = 0 ] || continue ;;
+        esac
+        [ "$er" != fest ] || port=$gport
+        echo "$du $er $s $v4 $port"
     done)
     mv "$suche.neu" "$suche"
     [ -n "$auftrag" ] || return 0
-    treffer=$(echo "$auftrag" | python3 "$o/port.py" suchen "$(wert port)" "$(wg show "$k" public-key)" 2>/dev/null)
+    treffer=$(echo "$auftrag" | python3 "$o/port.py" suchen "$(wert port)" "$(wg show "$k" public-key)" 2>> "$proto")
+    tail -n 200 "$proto" > "$proto.neu" && mv "$proto.neu" "$proto"
     [ -n "$treffer" ] || return 0
     echo "$treffer" | while read -r s ip port lokal; do
         if [ "$lokal" != 0 ]; then
@@ -553,12 +592,16 @@ melden() {
     [ "$still" -gt 55 ] && [ "$still" -lt 900 ] && [ "$warten" = 600 ] && warten=50
     nat=$(gemerkt nat); eintrag=$(gemerkt eintrag); zaehler=$(gemerkt zaehler); ohnemarke=$(gemerkt ohnemarke)
     [ -z "$wach" ] || [ "$(gemerkt stand)" != gut ] || warten=0
+    [ "$netz" = "$(gemerkt netz)" ] && [ -z "$wach" ] || rm -f "$hart"
+    case $nat in fest-*) [ ! -e "$hart" ] || warten=0 ;; esac
     [ "$netz" = "$(gemerkt netz)" ] && [ "$alter" -lt "$warten" ] && return 0
     ip4=$(curl -4 -fsS -m 8 https://checkipv4.dedyn.io 2>/dev/null | grep -xE '[0-9]{1,3}(\.[0-9]{1,3}){3}')
     ip6=$(curl -6 -fsS -m 8 https://checkipv6.dedyn.io 2>/dev/null | grep -xE '[0-9a-fA-F:]{3,39}')
     [ -n "$ip4$ip6" ] || { merken spaeter "$(gemerkt ip4)" "$(gemerkt ip6)" "$(gemerkt gemeldet)"; return 0; }
     # Welche Portnummer sieht das Internet? Gefragt wird nur, wenn gerade keine Verbindung steht.
     [ "$still" -le 55 ] && [ "$netz" = "$(gemerkt netz)" ] && [ -n "$nat" ] || nat=$([ -z "$ip4" ] || python3 "$o/port.py" port "$(wert port)" 2>/dev/null)
+    case $nat in fest-*) [ ! -e "$hart" ] || nat=wechselt ;; esac
+    echo "$(date +%T) Port am Internet: $nat" >> "$proto"
     [ -z "$wach" ] || zaehler=$(((${zaehler:-0} + 1) % 256))
     soll=$(eintragen)
     zuletzt=$(gemerkt gemeldet)
@@ -612,7 +655,7 @@ weg() {
     rm -f $dienste/familytux-tunnel.service $dienste/familytux-tunnel-pflege.service $dienste/familytux-tunnel-pflege.timer
     systemctl daemon-reload
     [ -e "$nm" ] && { rm -f "$nm"; nmcli general reload conf >/dev/null 2>&1; }
-    rm -rf "$o" /run/familytux-tunnel.lage "$horch" "$suche" "$umweg" "$takt"
+    rm -rf "$o" /run/familytux-tunnel.lage "$horch" "$suche" "$umweg" "$takt" "$hart" "$proto"
     rmdir /etc/familytux 2>/dev/null
     echo "@@weg"
 }

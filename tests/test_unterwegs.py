@@ -307,7 +307,7 @@ class Port(unittest.TestCase):
 
     def test_gegenstelle(self):
         """Wohin geklopft wird, je nachdem, was beim DNS-Anbieter steht"""
-        teil = stueck("treffpunkt() {", "# Stufe 2")
+        teil = stueck("treffpunkt() {", "# Kommt WireGuard mit bloßem")
         for v6, sekunde, route, soll in (
                 ("64:ff9b::cb00:7102", 0, "default", "203.0.113.2 51823"),      # hat das Mobilfunknetz aus der IPv4-Adresse gebaut
                 ("2001:db8::5", 0, "default", "2001:db8::5 51823"),

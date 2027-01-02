@@ -347,7 +347,7 @@ If a PC joins later, the same window says so. Then click **Finish**.
 
 1. If both sides have IPv6, it uses that
 2. Otherwise the device asks which port number it arrives with and tells the other side through your DNS provider
-3. If the number is different for every destination, both devices briefly try many port numbers until two of them meet. For just under 20 seconds, many small packets go out. This can take a few minutes
+3. If that is not enough, or the number is different for every destination, both devices briefly try many port numbers until two of them meet. For just under 20 seconds, many small packets go out. This can take a few minutes
 
 It is not possible if both devices are in such a network and one of them has no IPv6, or if a network blocks the tunnel completely. The window says so then.
 
@@ -406,7 +406,7 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.7:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.8:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
