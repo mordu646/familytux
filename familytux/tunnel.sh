@@ -221,7 +221,8 @@ treffpunkt() {
 gemerkt() { awk -v w="$1" '$1 == w { print $2; exit }' "$o/gemeldet" 2>/dev/null; }
 
 merken() {  # Stand, IPv4, IPv6, wann zuletzt gemeldet
-    printf 'stand %s\nwann %s\nnetz %s\nip4 %s\nip6 %s\ngemeldet %s\n' "$1" "$(date +%s)" "$netz" "$2" "$3" "$4" > "$o/gemeldet"
+    m=$(gemerkt mal); [ "$1" = spaeter ] && m=$((${m:-0} + 1)) || m=0
+    printf 'stand %s\nwann %s\nnetz %s\nip4 %s\nip6 %s\ngemeldet %s\nmal %s\n' "$1" "$(date +%s)" "$netz" "$2" "$3" "$4" "$m" > "$o/gemeldet"
 }
 
 # Was heißt die Antwort des Anbieters? Viele schicken auch bei einem Fehler den Code 200, manche verpacken das Wort in eine ganze Webseite.
@@ -247,7 +248,9 @@ melden() {
     netz=$({ ip -4 route get 192.0.2.1; ip -6 route get 2001:db8::1; } 2>/dev/null | sed -n 's/.* src \([^ ]*\).*/\1/p' | paste -sd, -)
     [ -n "$netz" ] || return 0
     wann=$(gemerkt wann); alter=$(($(date +%s) - ${wann:-0}))
-    warten=600; case $(gemerkt stand) in abgelehnt|limit) warten=3600 ;; esac; [ "$(gemerkt stand)" = spaeter ] && warten=0
+    warten=600; case $(gemerkt stand) in abgelehnt|limit) warten=3600 ;; esac; m=$(gemerkt mal)
+    # Klappt es gerade nicht, erst jede Minute, dann immer seltener. Sonst sperrt der Anbieter irgendwann das Konto.
+    [ "$(gemerkt stand)" = spaeter ] && warten=$((${m:-0} > 15 ? 890 : ${m:-0} * 60 - 10))
     # Eben noch verbunden und jetzt still: Vielleicht hat der Router nachts eine neue Adresse bekommen.
     still=$(($(date +%s) - $(wg show "$k" latest-handshakes | awk '$2 > m { m = $2 } END { print m + 0 }')))
     [ "$still" -gt 150 ] && [ "$still" -lt 900 ] && [ "$warten" = 600 ] && warten=50
@@ -259,7 +262,7 @@ melden() {
     if [ "$(gemerkt stand)" = gut ] && [ "$ip4,$ip6" = "$(gemerkt ip4),$(gemerkt ip6)" ] && [ $(($(date +%s) - ${zuletzt:-0})) -lt 864000 ]; then
         merken gut "$ip4" "$ip6" "$zuletzt"; return 0
     fi
-    url=$(wert url | sed "s/{ip4}/$ip4/g; s/{ip6}/$ip6/g; s/{ip}/${ip4:-$ip6}/g")
+    url=$(wert url | sed "s/{ip4}/$ip4/g; s/{ip6}/$ip6/g; s/{ip}/${ip4:-$ip6}/g; s/{ips}/$ip4${ip4:+${ip6:+,}}$ip6/g")
     # Name und Passwort kommen über die Eingabe. In der Liste der laufenden Programme könnte sie jeder lesen.
     antwort=$({ echo "url = \"$url\""; z=$(wert zugang); [ -z "$z" ] || echo "header = \"Authorization: Basic $z\""; } | curl -K - -sS -m 20 -A FamilyTux -w '\n%{http_code}' 2>/dev/null)
     stand=$(urteil "$(printf %s "$antwort" | tail -n 1)" "$(printf %s "$antwort" | sed '$d')")

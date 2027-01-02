@@ -1,3 +1,4 @@
+import base64
 import json
 import subprocess
 import tempfile
@@ -188,12 +189,44 @@ class Direkt(Basis):
 
 
 class Namen(unittest.TestCase):
-    def test_vorlage(self):
-        self.assertEqual(namen.vorlage(" dyn.example.org "), "https://dyn.example.org/nic/update?hostname={name}&myip={ip}")
-        self.assertEqual(namen.vorlage("https://a.de/u?h=<domain>&p=<pass>&i=<ipaddr>&6=<ip6addr>"), "https://a.de/u?h={name}&p={geheim}&i={ip4}&6={ip6}")
-        for t in ("http://a.de/?h={name}&i={ip}", "https://a.de/?h={name}", 'https://a.de/"{name}{ip}', "a b", ""):
+    def test_fremde_url(self):
+        for ein, url, mehr in (
+                (" dyn.example.org ", "https://dyn.example.org/nic/update?hostname={name}&myip={ip}", {}),
+                ("https://a.de/u?h=x&domain=<domain>&p=<pass>&i=<ipaddr>&6=<ip6addr>&l=<ip6lanprefix>", "https://a.de/u?h=x&domain={name}&p={geheim}&i={ip4}&6={ip6}", {}),
+                # No-IP nennt Benutzer und Passwort in der Adresse, und die noch mit http
+                ("http://nic:ge%40heim@dynupdate.no-ip.com/nic/update?hostname=leo.ddns.net&myip=1.2.3.4", "https://dynupdate.no-ip.com/nic/update?hostname={name}&myip={ip}",
+                 {"nutzer": "nic", "geheim": "ge@heim", "endung": "ddns.net"}),
+                # Dynu für die FritzBox
+                ("https://api.dynu.com/nic/update?hostname=<domain>&myip=<ipaddr>&myipv6=<ip6addr>&password=<pass>", "https://api.dynu.com/nic/update?hostname={name}&myip={ip4}&myipv6={ip6}&password={geheim}", {}),
+                ("curl \"https://dyn.example.org/up?token=abc&amp;host=leo.example.org&ip=\"", "https://dyn.example.org/up?token={geheim}&host={name}&ip={ip}", {"geheim": "abc", "endung": "example.org"}),
+                ("update.dedyn.io", namen.ANBIETER[namen.DESEC][2], {})):
+            r = namen.einlesen(ein)
+            self.assertEqual(r, {"art": namen.ANDERER, "url": url, "nutzer": "", "geheim": "", "endung": ""} | mehr, ein)
+        for t in ("https://a.de/?q=abc&ipv4=<ipaddr>", "https://a.de/{name}\\"):
             with self.assertRaises(ValueError, msg=t):
-                namen.vorlage(t)
+                namen.einlesen(t)
+
+    def test_bekannte_url(self):
+        """Was es bei den Anbietern zum Kopieren gibt, und was FamilyTux daraus macht"""
+        for t, art, geheim, endung in (
+                ("https://ddnss.de/upd.php?key=abc123&host=a2251.ddnss.eu", "ddnss", "abc123", "ddnss.eu"),
+                ("https://www.ddnss.de/upd.php?key=abc123&host=all", "ddnss", "abc123", ""),
+                ("https://dynv6.com/api/update?zone=leo.dynv6.net&token=T_1&ipv4=auto", "dynv6", "T_1", "dynv6.net"),
+                ("http://dynv6.com/api/update?hostname=<domain>&token=<username>&ipv4=<ipaddr>", "dynv6", "", ""),
+                ('echo url="https://www.duckdns.org/update?domains=leo&token=a7c4-d0&ip=" | curl -k -K -', "duckdns", "a7c4-d0", ""),
+                ("https://duckdns.org/update/leo/a7c4-d0", "duckdns", "a7c4-d0", ""),
+                ("https://ipv64.net/nic/update?key=K9&domain=leo.ipv64.net", "ipv64", "K9", "ipv64.net"),
+                ("https://ipv4.ipv64.net/nic/update?key=K9&ip=<ipaddr>&ip6=<ip6addr>", "ipv64", "K9", ""),
+                ("https://<username>:<passwd>@dyndns.strato.com/nic/update?hostname=<domain>&myip=<ipaddr>,<ip6addr>", "strato", "", ""),
+                ("https://update.spdyn.de/nic/update?hostname=<domain>&myip=<ipaddr>", "spdyn", "", "")):
+            self.assertTrue(namen.ist_url(t))
+            r = namen.einlesen(t)
+            self.assertEqual((r["art"], r["geheim"], r["endung"]), (art, geheim, endung), t)
+        for t, endung in (("abc123&host=a2251.ddnss.de", "ddnss.de"), ("key=abc123", ""), ("key=abc123&host=all", "")):
+            r = namen.einlesen(t, "ddnss")
+            self.assertEqual((namen.ist_url(t), r["art"], r["geheim"], r["endung"]), (True, "ddnss", "abc123", endung), t)
+        for t in ("abc123", "a&b", "x=y", ""):
+            self.assertFalse(namen.ist_url(t), t)
 
     def test_urteil(self):
         s = unterwegs.SKRIPT.read_text()
@@ -205,18 +238,6 @@ class Namen(unittest.TestCase):
                 (200, "ucount", "limit"), (200, "911", "spaeter"), (503, "x", "spaeter"), (429, "", "spaeter"), ("000", "", "spaeter")):
             p = subprocess.run(["sh", "-c", fkt + 'urteil "$1" "$2"', "sh", str(code), text], capture_output=True, text=True)
             self.assertEqual(p.stdout.strip(), stand, (code, text))
-
-    def test_aus_url(self):
-        for art, t, soll in (
-                ("ddnss", "https://ddnss.de/upd.php?key=abc123&host=a2251.ddnss.eu", ("abc123", "ddnss.eu")),
-                ("ddnss", "https://www.ddnss.de/upd.php?key=abc123&host=all", ("abc123", "")),
-                ("ddnss", "abc123&host=a2251.ddnss.de", ("abc123", "ddnss.de")), ("ddnss", "key=abc123", ("abc123", "")), ("ddnss", " abc123 ", ("abc123", "")),
-                ("dynv6", "https://dynv6.com/api/update?zone=leo.dynv6.net&token=T&ipv4=auto", ("T", "dynv6.net")), ("dynv6", "a&b", ("a&b", "")),
-                ("spdyn", "https://ge&heim", ("https://ge&heim", ""))):
-            self.assertEqual(namen.aus_url(t, art), soll, t)
-        for t in ("https://ddnss.de/upd.php?user=<username>&pwd=<pass>&host=<domain>", "https://ddnss.de/upd.php?key=<key>", "user=x&pwd=y"):
-            with self.assertRaises(ValueError, msg=t):
-                namen.aus_url(t, "ddnss")
 
     def test_voll(self):
         for n, e, soll in (("a2251", "ddnss.de", "a2251.ddnss.de"), (" A2251. ", ".ddnss.de", "a2251.ddnss.de"), ("leo.ddnss.eu", "ddnss.de", "leo.ddnss.eu"), ("", "ddnss.de", "")):
@@ -232,6 +253,8 @@ class Namen(unittest.TestCase):
     def test_zugang(self):
         d = dns(url=namen.ANBIETER["spdyn"][2], geheim='x"y')
         self.assertEqual(namen.angaben(d, "leo.spdns.org")[2], "zugang bGVvLnNwZG5zLm9yZzp4Ink=")      # leo.spdns.org:x"y
+        d = dns(url=namen.ANBIETER["spdyn"][2], geheim="", je={"leo.spdns.de": "t1", "papa.spdns.de": "t2"})
+        self.assertEqual([namen.angaben(d, n)[2] for n in d["je"]], ["zugang " + base64.b64encode(t).decode() for t in (b"leo.spdns.de:t1", b"papa.spdns.de:t2")])
         self.assertIn("domains=leo&", namen.angaben(dns(url=namen.ANBIETER["duckdns"][2]), "leo.duckdns.org")[1])
 
 

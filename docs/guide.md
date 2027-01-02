@@ -320,7 +320,19 @@ The internet addresses of your devices change. So each device reports its addres
 
 1. Choose **Direct** and your provider
    - **deSEC** is the easiest: create an account there once and enter email and password. FamilyTux creates the names by itself. The password is not stored, the devices get a token that can only change the addresses of this one domain
-   - **spDYN, dynv6, DuckDNS, DDNSS.de** or **Another provider**: create a name of its own for each device there and enter the names. The short name is enough, for example `dad`. The ending of your provider is shown above and can be changed if you picked another one there. At DDNSS.de, take the update key, not the password of the website. You can also paste the whole update URL from there, FamilyTux picks the key out of it. For another provider you also need its update address. The line meant for a FritzBox works, too
+   - At the others, you create a name of its own for each device and enter it. The short name is enough, for example `dad`. The ending of your provider is shown above and can be changed if you picked another one there. Add what the provider gives you to copy:
+
+   | Provider | What you paste |
+   |---|---|
+   | DDNSS.de | the update key or the whole update URL, not the password of the website |
+   | dynv6 | the HTTP token or the whole update URL |
+   | DuckDNS | the token or the whole update URL |
+   | IPv64.net | the finished update URL from the [DynDNS helper](https://ipv64.net/dyndns_helper) or the key in it |
+   | spDYN | an update token of its own for each name |
+   | STRATO | a domain from your package as the user and your password for DynDNS |
+   | Another provider | the update URL, best the one for a FritzBox, and user and password if needed |
+
+   FamilyTux picks the key and the ending out of a whole update URL. IONOS does not work, because its update URL contains no name
 2. Click **Set up**. Fedora asks for your password once
 
 If a PC joins later, the same window says so. Then click **Finish**.
@@ -384,7 +396,7 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.3:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.4:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|

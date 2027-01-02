@@ -57,6 +57,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.23.4" date="2027-01-02">
+      <description>
+        <p>More DNS providers to choose from, and FamilyTux reads the update URL they give you to copy.</p>
+        <p xml:lang="de">Mehr DNS-Anbieter zur Wahl, und FamilyTux liest die Update-URL, die es dort zum Kopieren gibt.</p>
+      </description>
+    </release>
     <release version="0.23.3" date="2027-01-02">
       <description>
         <p>Paste the whole update URL of your DNS provider, FamilyTux picks out the key.</p>

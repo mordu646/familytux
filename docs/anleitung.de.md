@@ -320,7 +320,19 @@ Die Internet-Adressen deiner Geräte ändern sich. Darum meldet jedes Gerät sei
 
 1. Wähl **Direkt** und deinen Anbieter
    - **deSEC** ist am einfachsten: Leg dort einmal ein Konto an und gib E-Mail und Passwort ein. Die Namen legt FamilyTux selbst an. Das Passwort wird nicht gespeichert, die Geräte bekommen ein Token, das nur die Adressen dieser einen Domain ändern darf
-   - **spDYN, dynv6, DuckDNS, DDNSS.de** oder **Anderer Anbieter**: Leg dort für jedes Gerät einen eigenen Namen an und trag die Namen ein. Der kurze Name reicht, zum Beispiel `papa`. Die Endung deines Anbieters steht darüber und lässt sich ändern, wenn du dort eine andere gewählt hast. Bei DDNSS.de nimmst du den Update-Key, nicht das Passwort der Webseite. Du kannst auch die ganze Update-URL von dort einfügen, FamilyTux holt sich den Key heraus. Bei einem anderen Anbieter brauchst du noch dessen Update-Adresse. Die Zeile, die für eine FritzBox gedacht ist, passt auch
+   - Bei den anderen legst du für jedes Gerät einen eigenen Namen an und trägst ihn ein. Der kurze Name reicht, zum Beispiel `papa`. Die Endung deines Anbieters steht darüber und lässt sich ändern, wenn du dort eine andere gewählt hast. Dazu kommt, was es beim Anbieter zum Kopieren gibt:
+
+   | Anbieter | Was du einfügst |
+   |---|---|
+   | DDNSS.de | den Update-Key oder die ganze Update-URL, nicht das Passwort der Webseite |
+   | dynv6 | das HTTP Token oder die ganze Update-URL |
+   | DuckDNS | das Token oder die ganze Update-URL |
+   | IPv64.net | die fertige Update-URL aus dem [DynDNS-Helfer](https://ipv64.net/dyndns_helper) oder den Key daraus |
+   | spDYN | für jeden Namen sein eigenes Update-Token |
+   | STRATO | eine Domain aus deinem Paket als Benutzer und dein Passwort für DynDNS |
+   | Anderer Anbieter | die Update-URL, am besten die für eine FritzBox, und Benutzer und Passwort, falls nötig |
+
+   Aus einer ganzen Update-URL liest FamilyTux den Key und die Endung selbst heraus. IONOS geht nicht, weil dort in der Update-URL kein Name steht
 2. Klick auf **Einrichten**. Fedora fragt einmal nach deinem Passwort
 
 Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigstellen**.
@@ -384,7 +396,7 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.3:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.4:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|

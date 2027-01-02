@@ -2,6 +2,12 @@
 
 What changed for users, newest version first.
 
+## 0.23.4 – 2027-01-02
+
+- Direct way: IPv64.net and STRATO are new among the DNS providers. spDYN takes an update token for each name.
+- Paste what the provider gives you to copy, including a line for a FritzBox or a curl command. FamilyTux recognizes the provider and fills in key, user and ending.
+- If a DNS provider does not answer, the devices try less and less often instead of every minute.
+
 ## 0.23.3 – 2027-01-02
 
 - Direct way: at DDNSS.de, dynv6 and DuckDNS you can paste the whole update URL. FamilyTux picks out the key and the ending of the name.

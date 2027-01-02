@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.23.3
+Version:        0.23.4
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -118,6 +118,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.4-1
+- More DNS providers, and FamilyTux reads what they give you to copy
+
 * Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.3-1
 - Paste the whole update URL of the DNS provider
 

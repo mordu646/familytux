@@ -27,7 +27,7 @@ class Unterwegsdialog(Adw.Dialog):
         for w in (Adw.HeaderBar(), self.meldung, self.stand):
             ansicht.add_top_bar(w)
         self.set_child(ansicht)
-        self.lage, self.prueft, self.laeuft = None, False, False
+        self.lage, self.prueft, self.laeuft, self.packt_aus = None, False, False, False
         self.wahl, self.aendern = self.u.weg(), False
         self._bauen()
         if self.u.weg() != AUS:
@@ -249,7 +249,7 @@ class Unterwegsdialog(Adw.Dialog):
         seite = Adw.ActionRow(title=tr("Konto anlegen"), activatable=True, use_markup=False, subtitle_lines=0)
         seite.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
         mail = Adw.EntryRow(title=tr("E-Mail-Adresse bei deSEC"), input_purpose=Gtk.InputPurpose.EMAIL)
-        url = Adw.EntryRow(title=tr("Update-Adresse vom Anbieter"), text=alt.get("url", "") if alt.get("art") == namen.ANDERER else "")
+        url = Adw.EntryRow(title=tr("Update-URL vom Anbieter"), text=alt.get("url", "") if alt.get("art") == namen.ANDERER else "")
         nutzer = Adw.EntryRow(title=tr("Benutzer, leer = der Name des Geräts"), text=alt.get("nutzer", ""))
         geheim = Adw.PasswordEntryRow(title="", text="" if alt.get("art") == namen.DESEC else alt.get("geheim", ""))
         for z in (wahl, seite, mail, url, nutzer, geheim):
@@ -258,6 +258,7 @@ class Unterwegsdialog(Adw.Dialog):
         endung = Adw.EntryRow(title=tr("Endung für kurze Namen"))
         g2.add(endung)
         bisher, felder = alt.get("namen", {}) if alt.get("art") != namen.DESEC else {}, {}
+        tokens = {}
         for wer, titel in [("", tr("Dieses Gerät")), *((self.u._wer(b.server), b.server.name) for b in self._gekoppelt())]:
             f = felder[wer] = Adw.EntryRow(title=titel, text=bisher.get(wer, ""))
             dahinter = Gtk.Label(css_classes=["dim-label"])
@@ -269,6 +270,8 @@ class Unterwegsdialog(Adw.Dialog):
             f.connect("changed", zeigen_endung)
             endung.connect("changed", zeigen_endung)
             g2.add(f)
+            t = tokens[wer] = Adw.PasswordEntryRow(title=tr("Token für „{}“").format(titel), text=alt.get("je", {}).get(bisher.get(wer, ""), ""))
+            g2.add(t)
         art = lambda: arten[wahl.get_selected()]
 
         def zeigen(*_):
@@ -277,46 +280,79 @@ class Unterwegsdialog(Adw.Dialog):
             g2.set_visible(selbst)
             mail.set_visible(not selbst)
             url.set_visible(a == namen.ANDERER)
-            nutzer.set_visible(selbst and "{geheim}" not in namen.ANBIETER[a][2])
+            nutzer.set_visible(selbst and a not in namen.JE_NAME and "{geheim}" not in namen.ANBIETER[a][2])
+            geheim.set_visible(a not in namen.JE_NAME)
+            for t in tokens.values():
+                t.set_visible(a in namen.JE_NAME)
             seite.set_visible(bool(link))
             seite.set_subtitle(link.removeprefix("https://").rstrip("/"))
-            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Update-Key oder ganze Update-URL") if a == "ddnss" else tr("Passwort oder Token"))
-            wahl.set_subtitle(tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an.") if not selbst else
-                              tr("Die Adresse zum Auffrischen nennt dir dein Anbieter, oft unter „Router“ oder „FritzBox“.") if a == namen.ANDERER else
-                              tr("Kostenlos für fünf Namen. Den Update-Key findest du dort unter „Update-Zugangsdaten“.") if a == "ddnss" else "")
+            geheim.set_title(tr("Passwort bei deSEC, wird nicht gespeichert") if not selbst else tr("Update-Key oder ganze Update-URL") if a == "ddnss" else
+                             tr("Token oder ganze Update-URL") if "{geheim}" in namen.ANBIETER[a][2] else tr("Passwort oder Token"))
+            wahl.set_subtitle({
+                namen.DESEC: tr("Kostenlos und gemeinnützig. FamilyTux legt dort die Namen selbst an."),
+                "spdyn": tr("Erstell dort für jeden Namen ein Update-Token und trag es unten beim Gerät ein."),
+                "dynv6": tr("Kopier dort die Update-URL oder das „HTTP Token“."),
+                "duckdns": tr("Das Token steht nach der Anmeldung oben auf der Seite."),
+                "ddnss": tr("Kostenlos für fünf Namen. Den Update-Key findest du dort unter „Update-Zugangsdaten“."),
+                "ipv64": tr("Nach der Anmeldung steht die fertige Update-URL unter ipv64.net/dyndns_helper."),
+                "strato": tr("Für Domains, die du dort schon hast. Der Benutzer ist eine davon, dazu kommt dein Passwort für DynDNS."),
+                namen.ANDERER: tr("Füg ein, was dein Anbieter als Update-URL nennt. Steht dort eine für die FritzBox, nimm die.")}[a])
             bekannt = bisher.get("", "") if a == alt.get("art") else ""
             endung.set_text(bekannt.partition(".")[2] or namen.ENDUNG.get(a, ""))
         wahl.connect("notify::selected", zeigen)
         zeigen()
 
-        def auspacken():
-            """Aus einer eingefügten Update-URL wird der Schlüssel, und die Endung gleich mit."""
-            schluessel, e = namen.aus_url(geheim.get_text(), art())
-            if schluessel != geheim.get_text():
-                geheim.set_text(schluessel)
-                if e:
-                    endung.set_text(e)
-        laenge = [len(geheim.get_text())]
+        def auspacken(feld):
+            """Aus einer eingefügten Update-URL liest FamilyTux alles heraus, was darin steht, auch den Anbieter."""
+            t = feld.get_text()
+            if art() in (namen.DESEC, *namen.JE_NAME) or not (namen.ist_url(t) or feld is url and t.strip()):
+                return
+            r = namen.einlesen(t, art())
+            if r["art"] != art():
+                if r["art"] in namen.JE_NAME:
+                    raise ValueError(tr("Wähl oben {} aus, dann brauchst du keine Update-URL.").format(namen.ANBIETER[r["art"]][0]))
+                wahl.set_selected(arten.index(r["art"]))
+            if r["art"] == namen.ANDERER:
+                if r["url"]:
+                    url.set_text(r["url"])
+            else:
+                url.set_text("")
+            if r["geheim"] or feld is geheim:
+                geheim.set_text(r["geheim"])
+            for ziel, wert in ((nutzer, r["nutzer"]), (endung, r["endung"])):
+                if wert:
+                    ziel.set_text(wert)
+            if feld is geheim and not r["geheim"] and not r["url"]:
+                raise ValueError(tr("In dieser Adresse steht kein Schlüssel. Kopier sie dort, wo „key=“ oder „token=“ darin vorkommt."))
 
-        def eingefuegt(_f):
-            n = len(geheim.get_text())
-            if n - laenge[0] > 5:       # so viel auf einmal tippt niemand
-                def dann():
-                    try:
-                        auspacken()
-                        self._warnen("")
-                    except ValueError as f:
-                        self._warnen(str(f))
-                GLib.idle_add(dann)
-            laenge[0] = n
-        geheim.connect("changed", eingefuegt)
+        for feld in (url, geheim):
+            def eingefuegt(_f, feld=feld, laenge=[len(feld.get_text())]):
+                n = len(feld.get_text())
+                if n - laenge[0] > 5 and not self.packt_aus:       # so viel auf einmal tippt niemand
+                    def dann():
+                        self.packt_aus = True
+                        try:
+                            auspacken(feld)
+                            self._warnen("")
+                        except ValueError as f:
+                            self._warnen(str(f))
+                        self.packt_aus = False
+                    GLib.idle_add(dann)
+                laenge[0] = n
+            feld.connect("changed", eingefuegt)
         seite.connect("activated", lambda _z: Gtk.UriLauncher(uri=namen.ANBIETER[art()][1]).launch(self.fenster, None, None))
 
         def klick(_z):
-            a, dns = art(), None
+            dns = None
             try:
-                auspacken()
-                if not geheim.get_text():
+                for feld in (url, geheim):
+                    if feld.get_visible():
+                        auspacken(feld)
+                a = art()
+                if a == namen.ANDERER and not url.get_text().strip():
+                    raise ValueError(tr("Die Update-URL vom Anbieter fehlt noch."))
+                ziel = url.get_text() if a == namen.ANDERER else namen.ANBIETER[a][2]
+                if not geheim.get_text() and a not in namen.JE_NAME and (a != namen.ANDERER or "{geheim}" in ziel):
                     raise ValueError(tr("Das Passwort fehlt noch."))
                 if a == namen.DESEC:
                     if "@" not in mail.get_text():
@@ -328,8 +364,11 @@ class Unterwegsdialog(Adw.Dialog):
                         raise ValueError(tr("Der Name für dieses Gerät fehlt noch."))
                     if len(set(ein.values())) < len(ein):
                         raise ValueError(tr("Jedes Gerät braucht seinen eigenen Namen."))
-                    dns = {"art": a, "url": namen.vorlage(url.get_text()) if a == namen.ANDERER else namen.ANBIETER[a][2], "nutzer": nutzer.get_text().strip() if nutzer.get_visible() else "",
-                           "geheim": geheim.get_text(), "namen": ein}
+                    je = {n: tokens[wer].get_text().strip() for wer, n in ein.items()} if a in namen.JE_NAME else {}
+                    if not all(je.values()):
+                        raise ValueError(tr("Für „{}“ fehlt noch das Token.").format(next(n for n, t in je.items() if not t)))
+                    dns = {"art": a, "url": ziel, "nutzer": nutzer.get_text().strip() if nutzer.get_visible() else "",
+                           "geheim": "" if je else geheim.get_text(), "je": je, "namen": ein}
             except ValueError as e:
                 self._warnen(str(e))
                 return

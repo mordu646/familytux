@@ -23,40 +23,84 @@ ANBIETER = {
     "dynv6": ("dynv6", "https://dynv6.com/", "https://dynv6.com/api/update?zone={name}&token={geheim}&ipv4={ip4}&ipv6={ip6}"),
     "duckdns": ("DuckDNS", "https://www.duckdns.org/", "https://www.duckdns.org/update?domains={kurz}&token={geheim}&ip={ip4}&ipv6={ip6}"),
     "ddnss": ("DDNSS.de", "https://ddnss.de/register", "https://ddnss.de/upd.php?key={geheim}&host={name}&ip={ip4}&ip6={ip6}"),
+    "ipv64": ("IPv64.net", "https://ipv64.net/account", "https://ipv64.net/nic/update?key={geheim}&domain={name}&ip={ip4}&ip6={ip6}"),
+    "strato": ("STRATO", "", "https://dyndns.strato.com/nic/update?hostname={name}&myip={ips}"),
     ANDERER: ("", "", ""),
 }
 # Was hinter einem kurzen Namen steht, solange niemand etwas anderes einträgt
-ENDUNG = {"spdyn": "spdns.de", "dynv6": "dynv6.net", "duckdns": "duckdns.org", "ddnss": "ddnss.de"}
+ENDUNG = {"spdyn": "spdns.de", "dynv6": "dynv6.net", "duckdns": "duckdns.org", "ddnss": "ddnss.de", "ipv64": "ipv64.net"}
+RECHNER = {"spdyn": "spdyn.de", "dynv6": "dynv6.com", "duckdns": "duckdns.org", "ddnss": "ddnss.de", "ipv64": "ipv64.net", "strato": "dyndns.strato.com"}
+JE_NAME = ("spdyn",)        # Hier gehört zu jedem Namen ein eigenes Token
 NAME = re.compile(r"(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]+")
 API = "https://desec.io/api/v1/"
 
 
-def vorlage(text):
-    """Aus dem, was der Anbieter als Update-Adresse nennt: nur der Rechner, oder die ganze Zeile, auch so, wie sie für eine FritzBox gedacht ist."""
-    t = text.strip()
-    if re.fullmatch(r"[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t):
+# So heißen die Teile einer Update-URL bei den verschiedenen Anbietern, links Platzhalter einer FritzBox und von OPNsense
+PLATZ = {"<ipaddr>": "{ip4}", "__MYIP__": "{ip4}", "<ip6addr>": "{ip6}", "<username>": "{nutzer}", "<passwd>": "{geheim}", "<pass>": "{geheim}", "<domain>": "{name}"}
+TEILE = {"geheim": ("key", "token", "password", "passwort", "passwd", "pass", "pwd"), "nutzer": ("user", "username"), "name": ("host", "hostname", "domain", "domains", "zone"),
+         "ip4": ("ip", "ip4", "ipv4", "myip", "myipv4"), "ip6": ("ip6", "ipv6", "myip6", "myipv6")}
+
+
+def _teil(n):
+    return next((t for t, namen in TEILE.items() if n.lower() in namen), "")
+
+
+def ist_url(text):
+    return bool(re.search(r"https?://|(^|[?&\s])(key|token|domains?|host|hostname|user)=[^&\s]+(&|$)", text.strip(), re.I))
+
+
+def einlesen(text, art=ANDERER):
+    """Was es beim Anbieter zum Kopieren gibt, mit echten Werten darin oder mit den Platzhaltern für eine FritzBox, und auch als ganzer curl-Befehl.
+    Liefert {"art", "url", "nutzer", "geheim", "endung"}. Unbekannt oder nicht darin: leer. art: gilt, wenn kein Rechner dabeisteht."""
+    t = text.strip().replace("&amp;", "&")
+    if re.fullmatch(r"[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t):       # nur der Rechner
         t = f"https://{t}{DYNDNS2}"
-    for alt, neu in (("<ipaddr>", "{ip4}"), ("<ip6addr>", "{ip6}"), ("<username>", "{nutzer}"), ("<passwd>", "{geheim}"), ("<pass>", "{geheim}"), ("<domain>", "{name}")):
+    m = re.search(r"https?://[^\s\"']+", t, re.I)
+    t = m[0] if m else t.lstrip("?&")
+    r = {"art": art, "url": "", "nutzer": "", "geheim": "", "endung": ""}
+    for alt, neu in PLATZ.items():
         t = t.replace(alt, neu)
-    if t.startswith("http://"):
-        raise ValueError(tr("Die Update-Adresse muss mit https:// beginnen, sonst geht das Passwort offen durchs Netz."))
-    if not re.fullmatch(r"https://[A-Za-z0-9.-]+[!#-\[\]-~]*", t) or "{name}" not in t or not re.search(r"\{ip[46]?\}", t):
-        raise ValueError(tr("Diese Update-Adresse versteht FamilyTux nicht. Es fehlt der Platz für den Namen {name} oder die Adresse {ip}."))
-    return t
-
-
-def aus_url(text, art):
-    """Statt nur den Schlüssel darf man die ganze Update-URL einfügen, so wie es sie beim Anbieter zum Kopieren gibt.
-    Liefert (Schlüssel, Endung des Namens darin). Ist es gar keine URL, kommt der Text unverändert zurück."""
-    t = text.strip()
-    if "{geheim}" not in ANBIETER[art][2] or not (re.match(r"https?://|[a-z0-9.-]+/|\??(key|token)=", t, re.I) or art == "ddnss" and "&" in t):
-        return t, ""
-    teile = {n.lower(): unquote(w) for n, w in re.findall(r"([A-Za-z]+)=([^&\s]*)", t)}
-    geheim = teile.get("key") or teile.get("token") or ("" if re.search(r"[/?]|(^|&)(user|pwd)=", t) else t.partition("&")[0])
-    if not geheim or "<" in geheim:
-        raise ValueError(tr("In dieser Adresse steht kein Schlüssel. Kopier sie dort, wo „key=“ oder „token=“ darin vorkommt."))
-    name = (teile.get("host") or teile.get("hostname") or teile.get("zone") or "").split(",")[0].strip(".").lower()
-    return geheim, name.partition(".")[2] if NAME.fullmatch(name) else ""
+    m = re.match(r"https?://(?:([^/@?]*)@)?([A-Za-z0-9.-]+(?::\d+)?)([^?]*)\??(.*)", t, re.I)
+    wer, rechner, pfad, frage = m.groups() if m else ("", "", "", t)
+    rechner = rechner.lower()
+    if wer:                                                     # https://benutzer:passwort@…
+        n, _, g = wer.partition(":")
+        r |= {k: unquote(w) for k, w in (("nutzer", n), ("geheim", g)) if "{" not in w}
+    r["art"] = next((a for a, ende in RECHNER.items() if rechner == ende or rechner.endswith("." + ende)), ANDERER if rechner else art)
+    if r["art"] == "duckdns" and (w := re.fullmatch(r"/update/([^/]+)/([^/]+)(/.*)?", pfad)):
+        r["geheim"] = w[2]
+    neu = []
+    if not rechner and "=" not in frage.split("&")[0]:          # nur das Stück hinter „key=“, mit etwas dahinter
+        r["geheim"], _, frage = frage.partition("&")
+    for paar in filter(None, frage.split("&")):
+        n, gleich, w = paar.partition("=")
+        teil = _teil(n) if gleich else ""
+        if "<" in w:                                            # Platzhalter, die es hier nicht braucht, zum Beispiel <ip6lanprefix>
+            continue
+        if teil in ("geheim", "nutzer") and w and "{" not in w:
+            r[teil], w = unquote(w), f"{{{teil}}}"
+        elif teil == "name" and w and "{" not in w:
+            erster = unquote(w).split(",")[0].strip(".").lower()
+            r["endung"] = erster.partition(".")[2] if NAME.fullmatch(erster) else ""
+            w = "{name}"
+        elif teil in ("ip4", "ip6") and "{" not in w:
+            w = f"{{{teil}}}"
+        neu.append(n + gleich + w)
+    if r["art"] != ANDERER or not rechner:
+        return r
+    if rechner == "update.dedyn.io":
+        return r | {"url": ANBIETER[DESEC][2]}
+    url = f"https://{rechner}{pfad}?{'&'.join(neu)}"            # auch wenn der Anbieter noch http nennt, das Passwort soll nicht offen durchs Netz
+    if "{ip" not in url and pfad.endswith("/nic/update"):
+        url += "&myip={ip}"
+    url = url.replace("{ip4},{ip6}", "{ips}")
+    if "{ip6}" not in url:
+        url = url.replace("{ip4}", "{ip}")
+    if not re.fullmatch(r"https://[A-Za-z0-9.-]+[!#-\[\]-~]*", url):
+        raise ValueError(tr("Diese Update-URL versteht FamilyTux nicht. Kopier sie so, wie dein Anbieter sie nennt, am besten die für eine FritzBox."))
+    if "{name}" not in url:
+        raise ValueError(tr("In dieser Update-URL kommt kein Name vor. FamilyTux braucht eine, mit der sich jedes Gerät einzeln melden kann."))
+    return r | {"url": url}
 
 
 def voll(name, endung):
@@ -76,12 +120,12 @@ def voll(name, endung):
 def angaben(dns, name):
     """Die Zeilen für tunnel.sh. Übrig bleiben darin nur die Plätze für die Adressen, die das Gerät selbst einsetzt."""
     nutzer = dns["nutzer"] or name      # bei Anbietern mit einem Token je Name ist der Name der Benutzer
-    url = dns["url"]
-    if "{geheim}" not in url:
-        zugang = ["zugang " + b64encode(f"{nutzer}:{dns['geheim']}".encode()).decode()]
+    url, geheim = dns["url"], dns.get("je", {}).get(name) or dns["geheim"]
+    if geheim and ("{geheim}" not in url or dns["nutzer"]):
+        zugang = ["zugang " + b64encode(f"{nutzer}:{geheim}".encode()).decode()]
     else:
         zugang = []
-    for platz, wert in (("{name}", name), ("{kurz}", name.split(".")[0]), ("{nutzer}", nutzer), ("{geheim}", dns["geheim"])):
+    for platz, wert in (("{name}", name), ("{kurz}", name.split(".")[0]), ("{nutzer}", nutzer), ("{geheim}", geheim)):
         url = url.replace(platz, quote(wert, safe=""))
     return [f"name {name}", f"url {url}", *zugang]
 
@@ -122,7 +166,7 @@ def desec(mail, passwort):
                 _frage(regeln, an, {"domain": domain, "subname": None, "type": art, "perm_write": True})
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
-                raise Fehler(tr("deSEC lässt FamilyTux hier nichts anlegen. Ist die Anmeldung in zwei Schritten an? Dann leg dort selbst ein Token an und wähl hier „Anderer Anbieter“ mit der Update-Adresse {}.").format("update.dedyn.io")) from None
+                raise Fehler(tr("deSEC lässt FamilyTux hier nichts anlegen. Ist die Anmeldung in zwei Schritten an? Dann leg dort selbst ein Token an und wähl hier „Anderer Anbieter“ mit der Update-URL {}.").format("update.dedyn.io")) from None
             raise
         return domain, token["token"]
     except (OSError, ValueError, KeyError, TypeError) as e:       # HTTPError und URLError gehören zu OSError
