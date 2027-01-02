@@ -351,6 +351,29 @@ class Port(unittest.TestCase):
             self.assertEqual(set(r["geht_nicht"].values()), erwartet)
             self.assertEqual(bool(r["suche"]), nat == "wechselt" and not v6)
 
+    def test_versuch(self):
+        u = Unterwegs(Path(self.py).with_name("u.json"))
+        u.d = {"weg": DIREKT, "netz": "10.1.1", "pcs": {u._wer(LEO): {"nr": 3, "schluessel": K, "fertig": True, "name": "leo.example.org"}}}
+        lage, jetzt = self.py.with_name("lage"), int(unterwegs.time.time())
+        with mock.patch.object(unterwegs, "LAGE", lage):
+            self.assertIsNone(u.versuch(LEO))
+            for zeile, soll in ((f"{K} {jetzt - 185} 7 festbleibt", (3, 7, False)), (f"{K} {jetzt} 1 bleibtwechselt", (0, 1, True)), (f"{K} {jetzt} 0 festbleibt", None), (K, None)):
+                lage.write_text(f"@@tunnel an\n@@suche {zeile}\n")
+                self.assertEqual(u.versuch(LEO), soll)
+
+    def test_reicht_nicht(self):
+        teil, p = stueck("reicht_nicht() {", "suchen() {"), self.py.with_name("suche")
+        for zeilen, soll in (("S x 1000 3 festbleibt", "ja"), ("S x 1030 3 festbleibt", "nein"), ("S x 1000 2 festbleibt", "nein"), ("S x 1000 9 wechseltbleibt", "nein"),
+                             ("S x 1000 3 festbleibt\nT x 1000 3 festwechselt", "nein")):
+            p.write_text(zeilen + "\n")
+            self.assertEqual(sh(f"suche={p}; date() {{ echo 1080; }}\n{teil}\nreicht_nicht && echo ja || echo nein"), soll)
+
+    def test_notiz(self):
+        teil = stueck("notiz() {", "protokoll() {")
+        p = self.py.with_name("protokoll")
+        sh(f"proto={p}\n{teil}\nnotiz eins; notiz eins; notiz zwei")
+        self.assertEqual([z.split()[1] for z in p.read_text().splitlines()], ["eins", "zwei"])
+
     def test_python_teil(self):
         compile(self.py.read_text(), "port.py", "exec")
 

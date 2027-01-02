@@ -63,7 +63,7 @@ class Fenster(Adw.ApplicationWindow):
         self.ssh = Demo() if demo else verbindung.SSH()
         self.unterwegs = DemoUnterwegs() if demo else Unterwegs()
         self.ssh.tunnel = self.unterwegs.adresse
-        self.tunnel_laeuft = set()
+        self.tunnel_laeuft, self._tunnel_steht = set(), set()
         self.tunnelfehler, self._tunnel_wann = {}, {}   # Beobachter: warum sein Tunnel noch fehlt, nächster Versuch
         self.kinderapps = DemoKinderapps(self.ssh) if demo else Kinderapps(self.ssh)
         self.zeiten = DemoZeiten(self.ssh) if demo else Zeiten(self.ssh, schluessel=eigener_schluessel)
@@ -78,6 +78,8 @@ class Fenster(Adw.ApplicationWindow):
         self.protokoll = demo_protokoll() if demo else protokoll.Protokoll()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
         self.connect("destroy", lambda _f: self.archiv.sichern())
+        horcher = GLib.timeout_add_seconds(3, lambda: self._tunnel_horchen())
+        self.connect("destroy", lambda _f: GLib.source_remove(horcher))
         self.connect("close-request", self._schliessen)
         self.merkzettel = sicherung.Merkzettel(None) if demo else sicherung.Merkzettel()
         self.sicherer = demo_sichern if demo else sicherung.sichern
@@ -232,6 +234,14 @@ class Fenster(Adw.ApplicationWindow):
         self._tunnel_wann.clear()
         for b in self.beobachter:
             self._tunnel_pruefen(b)
+
+    def _tunnel_horchen(self):
+        """Steht der Tunnel zu einem PC wieder, fragt FamilyTux ihn sofort und nicht erst beim nächsten Takt."""
+        steht = {b for b in self.beobachter if b.status == "offline" and self.unterwegs.steht(b.server)}
+        for b in steht - self._tunnel_steht:
+            b.auffrischen()
+        self._tunnel_steht = steht
+        return True
 
     def _tunnel_pruefen(self, b):
         """Jeder gekoppelte PC bekommt den Tunnel von selbst, auch ein ganz neuer. Ist er abgeschaltet, räumt FamilyTux ihn genauso weg."""
@@ -623,7 +633,7 @@ class Fenster(Adw.ApplicationWindow):
             k = k.get_next_sibling()
         leeren(self.karten)
         for b in self.sichtbare():
-            kind = Gtk.FlowBoxChild(child=Karte(b, self.oeffnen), focusable=False)
+            kind = Gtk.FlowBoxChild(child=Karte(b, self.oeffnen, self.unterwegs.versuch), focusable=False)
             self.karten.append(kind)
         self.stapel.set_visible_child_name("karten" if self.beobachter else "leer")
 

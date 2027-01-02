@@ -29,6 +29,7 @@ KONTO = "familytux"         # nur gekoppelte PCs, siehe einrichten.sh
 GERAET = Path("/sys/class/net/familytux")
 MARKE = ipaddress.ip_network("100::/64")     # darin steckt der Port, siehe nachschlagen() in tunnel.sh
 LAGE = Path("/run/familytux-tunnel.lage")     # schreibt tunnel.sh alle 30 Sekunden
+PROTOKOLL = Path("/run/familytux-tunnel.protokoll")     # jeder Versuch beim direkten Weg, ohne Adressen und Schlüssel
 WG = r"[A-Za-z0-9+/]{43}="
 
 
@@ -65,6 +66,10 @@ def _ueber_ssh(ssh, server, befehl, eingabe="", zeit=300):
         raise
 
 FRISCH = 100         # Sekunden. Beim direkten Weg melden sich beide Seiten alle 25, und nachgesehen wird alle 30.
+
+
+def wie_lange(minuten):
+    return tr("weniger als einer Minute") if not minuten else tr("einer Minute") if minuten == 1 else tr("{} Minuten").format(minuten) if minuten < 120 else tr("{} Stunden").format(minuten // 60)
 
 
 def _skript_stand():
@@ -464,6 +469,44 @@ class Unterwegs:
                 t = a.get(pc["schluessel"], "-")
                 aus["pcs"][self._wer(s)] = int(t) if t.isdecimal() else None
         return aus
+
+    def versuch(self, server):
+        """(seit wie vielen Minuten, der wievielte Versuch, ob mit vielen Ports), solange sich die Geräte beim direkten Weg suchen. Sonst None"""
+        pc = self.d.get("pcs", {}).get(self._wer(server), {})
+        if self.weg() != DIREKT or not pc.get("fertig"):
+            return None
+        try:
+            if time.time() - LAGE.stat().st_mtime > 120:
+                return None
+            z = next((z.split() for z in LAGE.read_text().splitlines() if z.startswith(f"@@suche {pc['schluessel']} ")), [])
+        except OSError:
+            return None
+        return (max(0, int(time.time()) - int(z[2])) // 60, int(z[3]), "wechselt" in z[4]) if len(z) == 5 and int(z[3]) else None
+
+    def steht(self, server):
+        """Kam gerade etwas von diesem PC durch den Tunnel? Auskunft vom Skript, gefragt wird dabei niemand."""
+        pc = self.d.get("pcs", {}).get(self._wer(server), {})
+        try:
+            alter = time.time() - LAGE.stat().st_mtime
+            a = next((z.split()[2] for z in LAGE.read_text().splitlines() if z.startswith(f"@@gegen {pc.get('schluessel')} ")), "-")
+        except OSError:
+            return False
+        return a.isdecimal() and int(a) + alter <= FRISCH
+
+    def protokolle(self, ssh, erreichbar, andere):
+        """Was beim Suchen passiert ist, von hier und von jedem PC, der gerade zu erreichen ist. Als Text zum Weitergeben"""
+        try:
+            hier = PROTOKOLL.read_text()
+        except OSError:
+            hier = ""
+        teile = [(tr("Dieses Gerät"), hier)]
+        for s in erreichbar:
+            try:
+                teile.append((s.name, _ueber_ssh(ssh, s, "protokoll", zeit=30).partition("@@protokoll\n")[2]))
+            except Fehler as f:
+                teile.append((s.name, str(f)))
+        teile += [(s.name, tr("Nicht erreichbar")) for s in andere]
+        return "\n\n".join(f"== {name} ==\n{t.strip() or tr('Noch nichts aufgezeichnet.')}" for name, t in teile) + "\n"
 
     def _pruefen_direkt(self, pcs):
         """Hier sieht tunnel.sh alles selbst. "namen": ob sich der PC beim DNS-Anbieter schon gemeldet hat.

@@ -6,9 +6,10 @@ from gi.repository import Adw, GLib, Gtk
 from . import namen
 from .i18n import tr
 from .nebenbei import im_hintergrund
-from .unterwegs import AUS, DIREKT, FRISCH, PORT, SERVER
+from .unterwegs import AUS, DIREKT, FRISCH, PORT, SERVER, wie_lange
 from .verbindung import Fehler, Server, config_hosts
 
+AUFGABE = 10        # Minuten. Danach ist eher etwas im Weg, als dass es nur dauert.
 SUCHT = 400         # Sekunden. So lange kann es dauern, bis sich die Geräte nach einem Netzwechsel wiederfinden.
 
 
@@ -52,6 +53,8 @@ class Unterwegsdialog(Adw.Dialog):
             if self.wahl == AUS:
                 seite.add(self._aus())
             seite.add(self._ueberblick())
+            if self.u.weg() == DIREKT:
+                seite.add(self._protokoll())
         seite.add(self._erklaerung())
         seite.set_sensitive(not self.laeuft)
         self.rahmen.set_child(seite)
@@ -139,10 +142,32 @@ class Unterwegsdialog(Adw.Dialog):
         self._fuellen()
         return self.gruppe
 
+    def _protokoll(self):
+        g = Adw.PreferencesGroup()
+        k = Gtk.Button(label=tr("Kopieren"), valign=Gtk.Align.CENTER, css_classes=["flat"])
+
+        def fertig(text, fehler):
+            k.set_sensitive(True)
+            if fehler:
+                return self._warnen(str(fehler))
+            k.get_clipboard().set(text)
+            k.set_label(tr("Kopiert."))
+            GLib.timeout_add_seconds(3, lambda: k.set_label(tr("Kopieren")))
+
+        def klick(_k):
+            k.set_sensitive(False)
+            da = [[b.server for b in self._gekoppelt() if (b.status == "online") is an] for an in (True, False)]
+            im_hintergrund(lambda: self.u.protokolle(self.fenster.ssh, *da), fertig)
+        k.connect("clicked", klick)
+        z = _zeile(tr("Protokoll"), tr("Jeder Versuch der letzten Zeit, von diesem Gerät und von allen PCs, die gerade erreichbar sind. Adressen und Schlüssel stehen nicht darin."), activatable_widget=k)
+        z.add_suffix(k)
+        g.add(z)
+        return g
+
     def _stand(self):
         """Alles, wovon die Zeilen abhängen. Ändert es sich, sind sie neu zu schreiben."""
         f = self.fenster
-        return [self.prueft, self.lage, self.u.weg(), self.u.hier_an(), *((b.server.name, b.status, b.weg and b.weg[1], b.meldung, b.vorgang, self.u.fehlt(b.server), self.u.nicht_hier(b.server),
+        return [self.prueft, self.lage, self.u.weg(), self.u.hier_an(), *((b.server.name, b.status, b.weg and b.weg[1], b.meldung, b.vorgang, self.u.fehlt(b.server), self.u.nicht_hier(b.server), self.u.versuch(b.server),
                                                                           f.tunnelfehler.get(b), b in f.tunnel_laeuft) for b in f.beobachter)]
 
     def _auffrischen(self):
@@ -199,7 +224,7 @@ class Unterwegsdialog(Adw.Dialog):
                 tr("Gerade im Heimnetz verbunden.") if b.status == "online" else tr("Gerade nicht erreichbar.")
             t = (l or {}).get("pcs", {}).get(self.u._wer(s))
             if direkt:
-                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)), l.get("geht_nicht", {}).get(self.u._wer(s)), self.u._wer(s) in l.get("suche", {}))
+                ok, unter = (None, offen) if self.prueft or not l else self._direkt_lage(b, t, l["namen"].get(self.u._wer(s)), l.get("geht_nicht", {}).get(self.u._wer(s)), self.u._wer(s) in l.get("suche", {}), self.u.versuch(s))
                 dazu(s.name, unter or jetzt, ok)
                 continue
             zuletzt = "" if t is None else " " + tr("Am Server zuletzt gemeldet: {}.").format(_vor(t))
@@ -268,7 +293,7 @@ class Unterwegsdialog(Adw.Dialog):
         z.add_suffix(k)
 
     @staticmethod
-    def _direkt_lage(b, t, bekannt, geht_nicht="", sucht=False):
+    def _direkt_lage(b, t, bekannt, geht_nicht="", sucht=False, versuch=None):
         """(Zeichen, Text) für einen PC beim direkten Weg"""
         if b.status == "online" and b.weg and b.weg[1] == tr("Unterwegs"):
             return True, tr("Gerade durch den Tunnel verbunden.")
@@ -282,6 +307,13 @@ class Unterwegsdialog(Adw.Dialog):
             return False, tr("Beide Netze ändern die Portnummern, so finden sich die Geräte nicht. Nimm ein anderes Netz oder „Über meinen Server“.")
         if geht_nicht == "alt":
             return False, tr("Dieses Netz ändert die Portnummer. Damit kommt der PC erst zurecht, wenn er einmal zuhause die neue Version von FamilyTux bekommen hat.")
+        if versuch:
+            minuten, mal, viele = versuch
+            t = tr("Sucht den PC, Versuch {}, seit {}.").format(mal, wie_lange(minuten)) + " " + (
+                tr("Beide Geräte probieren viele Portnummern durch, bis sich zwei treffen.") if viele else tr("Beide Geräte klopfen gleichzeitig an, mit der Portnummer, die sie einander mitgeteilt haben."))
+            if minuten < AUFGABE:
+                return None, t + " " + tr("Zweimal in der Minute beginnt ein neuer Versuch.")
+            return False, t + " " + tr("So lange dauert es sonst nicht. Entweder ist der PC aus oder offline, oder eines der beiden Netze lässt den direkten Weg nicht zu.")
         if sucht:
             return None, tr("Dieses Netz ändert die Portnummer. Die Geräte suchen trotzdem einen Weg zueinander, das kann ein paar Minuten dauern. Der PC muss dafür an und online sein.")
         if t is not None and t < SUCHT:

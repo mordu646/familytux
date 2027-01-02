@@ -2,6 +2,14 @@
 
 What changed for users, newest version first.
 
+## 0.23.9 – 2027-01-02
+
+- Direct way: devices find each other faster from phone hotspots where the port number that a device learned is of no use. They now try many ports after a good minute instead of four.
+- Direct way: the overview and the window “On the go” show which attempt is running and for how long the devices have been looking for each other.
+- Direct way: as soon as the tunnel is up, the PC shows as online.
+- Direct way: one click copies the log of all attempts, from this device and from every PC that can be reached. It contains no addresses and no keys.
+- Direct way: some DNS providers kept an old port number after a device came home. It is now overwritten.
+
 ## 0.23.8 – 2027-01-02
 
 - Direct way: some home routers give an answer another port number when the other side knocked first, so the devices kept missing each other. Every attempt now uses new ports, and the two sides take turns in who starts.

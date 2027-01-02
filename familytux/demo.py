@@ -569,6 +569,15 @@ class DemoUnterwegs(Unterwegs):
     def adresse(self, server):
         return ""
 
+    def versuch(self, server):
+        return (3, 7, False) if self.weg() == DIREKT and server.name == "Werkstatt" else None
+
+    def steht(self, server):
+        return False
+
+    def protokolle(self, ssh, erreichbar, andere):
+        return "Demo"
+
     def pruefen(self, ssh, pcs):
         time.sleep(1)
         return {"hier": True, "dns": "gut", "namen": {}, "server": True, "zugang": "", "pcs": {self._wer(s): 20 for s in pcs if self.geht(s)}}

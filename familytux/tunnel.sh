@@ -434,6 +434,7 @@ frisch() {
         WG_ENDPOINT_RESOLUTION_RETRIES=2 wg set "$k" peer "$s" persistent-keepalive 0 endpoint "$host:$port" 2>/dev/null
         wg set "$k" peer "$s" persistent-keepalive 25
     done
+    reicht_nicht && touch "$hart"
     melden
     lage_schreiben
     [ "${1:-}" = kurz ] || suchen
@@ -491,6 +492,12 @@ nachschlagen() {  # setzt v4, v6, hat6 (auch wenn v6 gerade nicht dasteht), art 
 # Kommt WireGuard mit bloßem Anklopfen nicht durch, suchen beide Seiten gezielt: erst mit dem Port, den die andere mitgeteilt hat. Hilft das nicht oder
 # ist er für jedes Ziel ein anderer, öffnet eine Seite viele Türen zugleich, und die andere klopft an viele. Schon nach wenigen Sekunden treffen
 # sich zwei, so wie in einer Gruppe schnell zwei am selben Tag Geburtstag haben.
+# Manche Mobilfunknetze nennen für beide Nachfragen denselben Port und nehmen für den PC dann doch einen anderen. Waren beide Seiten einmal
+# mit dem Anfangen dran und es kam nichts, gilt er ab jetzt als einer, der wechselt. Hat auch die andere Seite keinen festen, hilft das nichts.
+reicht_nicht() {
+    [ -e "$suche" ] && awk -v t="$(date +%s)" '$5 == "festbleibt" && $4 >= 3 && t - $3 >= 80 { ja = 1 } $5 ~ /^fest(fest|wechselt)$/ { nein = 1 } END { exit !(ja && !nein) }' "$suche"
+}
+
 suchen() {
     ich=$(gemerkt nat); [ -n "$(wert name)" ] && [ -n "$ich" ] && [ "$ich" != unklar ] || return 0
     # Kann der Anbieter den Port nicht mitteilen, weiß die andere Seite nichts davon.
@@ -499,30 +506,34 @@ suchen() {
     auftrag=$(gegen | while read -r s _w host port _ssh; do
         [ "$host" != - ] && [ "$(stille "$s")" -gt 55 ] || continue
         nachschlagen "$host"
-        [ -n "$v4" ] && [ "$v4" != "$(gemerkt ip4)" ] || continue   # dieselbe Adresse: Beide sind im selben Netz
-        [ -z "$hat6" ] || [ -z "$(gemerkt ip6)" ] || continue       # Über IPv6 geht es einfacher
+        [ -n "$v4" ] || { notiz "kein Versuch, der Name führt zu keiner IPv4-Adresse"; continue; }
+        [ "$v4" != "$(gemerkt ip4)" ] || { notiz "kein Versuch, beide im selben Netz"; continue; }
+        [ -z "$hat6" ] || [ -z "$(gemerkt ip6)" ] || { notiz "kein Versuch, beide haben IPv6"; continue; }     # darüber geht es einfacher
         er=${art:-bleibt}; [ "$er$gport" != "fest$port" ] || er=bleibt
         du=${ich%-*}
-        [ "$du$er" != wechseltwechselt ] || continue
-        seit=$(awk -v s="$s" -v m="$v4-$marke-$ich" '$1 == s && $2 == m { print $3 }' "$suche" 2>/dev/null)
-        [ -n "$seit" ] && [ -z "$wach" ] && [ "$(awk -v s="$s" '$1 == s { print $3 }' "$horch")" -lt "$seit" ] || seit=$jetzt
-        echo "$s $v4-$marke-$ich $seit" >> "$suche.neu"
+        [ "$du$er" != wechseltwechselt ] || { notiz "kein Versuch, beide Netze ändern die Portnummern"; continue; }
+        set -- $(awk -v s="$s" -v m="$v4-$marke-$ich" '$1 == s && $2 == m { print $3, $4 }' "$suche" 2>/dev/null)
+        seit=${1:-}; mal=${2:-0}
+        [ -n "$seit" ] && [ -z "$wach" ] && [ "$(awk -v s="$s" '$1 == s { print $3 }' "$horch")" -lt "$seit" ] || { seit=$jetzt; mal=0; }
         lang=$((jetzt - seit)); minute=$((jetzt / 60))
-        # Reicht der mitgeteilte Port nicht, gilt er ab jetzt als einer, der wechselt.
-        [ "$du" != fest ] || [ "$lang" -lt 200 ] || touch "$hart"
         # Zehn Minuten lang immer, dann seltener. Wer an fremde Türen klopft, gibt nach einer Stunde auf, bis sich drüben etwas tut.
+        dran=ja
         case $lang:$du$er in
             ?:*|??:*|[1-5]??:*) ;;
-            *wechselt*) [ $((minute % 10)) = 0 ] && { [ "$du" = wechselt ] || [ "$lang" -lt 3600 ]; } || continue ;;
-            *) [ $((minute % 2)) = 0 ] || continue ;;
+            *wechselt*) [ $((minute % 10)) = 0 ] && { [ "$du" = wechselt ] || [ "$lang" -lt 3600 ]; } || dran= ;;
+            *) [ $((minute % 2)) = 0 ] || dran= ;;
         esac
+        [ -z "$dran" ] || mal=$((mal + 1))
+        echo "$s $v4-$marke-$ich $seit $mal $du$er" >> "$suche.neu"
+        [ -n "$dran" ] || continue
         [ "$er" != fest ] || port=$gport
         echo "$du $er $s $v4 $port"
     done)
     mv "$suche.neu" "$suche"
     [ -n "$auftrag" ] || return 0
+    lage_schreiben      # Der Versuch dauert fast eine halbe Minute. FamilyTux zeigt ihn schon jetzt.
     treffer=$(echo "$auftrag" | python3 "$o/port.py" suchen "$(wert port)" "$(wg show "$k" public-key)" 2>> "$proto")
-    tail -n 200 "$proto" > "$proto.neu" && mv "$proto.neu" "$proto"
+    tail -n 200 "$proto" > "$proto.neu" && chmod 644 "$proto.neu" && mv "$proto.neu" "$proto"
     [ -n "$treffer" ] || return 0
     echo "$treffer" | while read -r s ip port lokal; do
         if [ "$lokal" != 0 ]; then
@@ -531,7 +542,16 @@ suchen() {
         wg set "$k" peer "$s" persistent-keepalive 0 endpoint "$ip:$port"
         wg set "$k" peer "$s" persistent-keepalive 25
     done
+    sleep 3; horchen; lage_schreiben    # damit FamilyTux es gleich merkt
 }
+
+# Was im Protokoll steht, darf jeder lesen: keine Adressen, keine Schlüssel. Dasselbe steht nicht zweimal hintereinander da.
+notiz() {
+    tail -n 1 "$proto" 2>/dev/null | grep -qF "$1" || echo "$(date +%T) $1" >> "$proto"
+    chmod 644 "$proto"
+}
+
+protokoll() { echo "@@protokoll"; cat "$proto" 2>/dev/null; return 0; }
 
 # WireGuard hat für alle Gegenstellen nur einen Port. Kam eine über einen anderen zustande, tauscht der Kernel ihn unterwegs aus.
 umleiten() {
@@ -602,7 +622,7 @@ melden() {
     # Welche Portnummer sieht das Internet? Gefragt wird nur, wenn gerade keine Verbindung steht.
     [ "$still" -le 55 ] && [ "$netz" = "$(gemerkt netz)" ] && [ -n "$nat" ] || nat=$([ -z "$ip4" ] || python3 "$o/port.py" port "$(wert port)" 2>/dev/null)
     case $nat in fest-*) [ ! -e "$hart" ] || nat=wechselt ;; esac
-    echo "$(date +%T) Port am Internet: $nat" >> "$proto"
+    notiz "Port am Internet: $nat"
     [ -z "$wach" ] || zaehler=$(((${zaehler:-0} + 1) % 256))
     soll=$(eintragen)
     zuletzt=$(gemerkt gemeldet)
@@ -648,6 +668,8 @@ lage() {
             st=$(stille "$s"); [ "$st" -gt 1000000000 ] || alter=$st     # so groß: Beim letzten Nachsehen gab es noch keinen Handschlag
         fi
         echo "@@gegen $s $alter $rein $raus"
+        # Seit wann gesucht wird, der wievielte Versuch es ist und auf welche Art
+        [ "$(stille "$s")" -le 55 ] || awk -v s="$s" '$1 == s { print "@@suche", s, $3, $4, $5 }' "$suche" 2>/dev/null
     done
     [ -z "$(wert name)" ] || { echo "@@dns $(gemerkt stand)"; echo "@@nat $(gemerkt nat)"; }
 }
@@ -677,6 +699,6 @@ abbauen() {
 }
 
 case ${1:-} in
-    abschied|abbauen|vorbereiten|einrichten|erneuern|an|aus|frisch|lage|weg) "$1" ;;
+    abschied|abbauen|vorbereiten|einrichten|erneuern|an|aus|frisch|lage|protokoll|weg) "$1" ;;
     *) exit 2 ;;
 esac

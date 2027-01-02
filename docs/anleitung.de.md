@@ -341,7 +341,7 @@ Kommt später ein PC dazu, steht das im selben Fenster. Klick dann auf **Fertigs
 
 **Was durch den Tunnel läuft:** nur FamilyTux, und nur von deinem Gerät zu den PCs. Surfen, Spiele und Videos gehen überall ihren normalen Weg. Verschlüsselt ist doppelt, mit WireGuard und darin SSH. Dein Server sieht, wer wann wie viel überträgt, aber keine Inhalte. Der DNS-Anbieter erfährt nur die Internet-Adressen deiner Geräte. Wer die Namen kennt, kann sie auch nachschlagen, also gib sie nicht weiter.
 
-**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet und woran es liegen kann. Der andere PC muss an sein und Internet haben. Lässt ein Netz den Tunnel nicht zu, hilft ein anderes Netz oder der Weg über deinen Server. Nach einem Netzwechsel dauert es beim direkten Weg bis zu drei Minuten, nach einer neuen Adresse vom Anbieter auch einmal fünf.
+**Klappt es gerade nicht?** Öffne **Von unterwegs …** und klick auf **Jetzt prüfen**. Dort steht für jedes Gerät, ob es antwortet und woran es liegen kann. Der andere PC muss an sein und Internet haben. Lässt ein Netz den Tunnel nicht zu, hilft ein anderes Netz oder der Weg über deinen Server. Nach einem Netzwechsel dauert es beim direkten Weg bis zu drei Minuten, nach einer neuen Adresse vom Anbieter auch einmal fünf. So lange steht auf der Startseite und im Fenster, der wievielte Versuch gerade läuft. Will es gar nicht klappen, kopiert **Protokoll** im selben Fenster, was bei jedem Versuch passiert ist, ohne Adressen und Schlüssel.
 
 **Was ist mit dem Handy-Hotspot?** Viele Mobilfunknetze ändern die Portnummer, unter der ein Gerät im Internet ankommt. FamilyTux kommt damit in den meisten Fällen zurecht:
 
@@ -406,12 +406,12 @@ Meldest du dich selbst manchmal im Terminal mit `ssh` und Passwort an diesem PC 
 
 ## Grenzen je nach Zielsystem
 
-FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.8:
+FamilyTux ist jung. Hier steht ehrlich, was wo ausprobiert ist, Stand 0.23.9:
 
 | System des anderen PCs | Wie geprüft | Was |
 |---|---|---|
-| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel |
-| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server und direkt (über einen Handy-Hotspot bisher nur im Labor), Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
+| Fedora Workstation 45 mit GNOME | **auf echten Geräten** | Koppeln, Entkoppeln, Updates, Einreihen von Aktionen, Bildschirmzeit, Blick, Steuern, Videoanruf, Sichern in einen Ordner, zu OneDrive und Google Drive, Zurückholen aus einem Ordner, Hinweise bei Auffälligem, Schlagwörter, Hilfe-Knopf, Nachrichten und Dateien vom anderen PC aus, das Protokoll, Dateien und Ordner schicken und holen, die Zwischenablage, das Warten auf die Anmeldung, FamilyTux sichern und zurückholen, die Passphrase für den Schlüssel, SSH nur mit Schlüssel, von unterwegs auf dem direkten Weg über einen Handy-Hotspot, mit Blick, Steuern und Videoanruf (ein Mobilfunknetz, DNS-Anbieter DDNSS.de) |
+| Fedora Workstation 45 mit GNOME | nur in einer Testumgebung | von unterwegs über den eigenen Server, der direkte Weg mit anderen DNS-Anbietern, Sperrlisten für Webseiten (mit Firefox geprüft) und Programme, eigene Namen auf dem Anrufknopf, der Umzug auf einen wirklich anderen PC |
 | Ubuntu 26.04 | nur in einer Testumgebung ohne Bildschirm | Auslastung, Updates, Installieren, Entfernen und Aufräumen |
 | Debian, andere Ubuntu-Versionen, andere Fedora-Versionen | **ungetestet** | Updates und Software sind dafür vorgesehen |
 | Andere Oberflächen als GNOME, zum Beispiel KDE | **ungetestet** | Blick und Steuern gehen dort nicht, sie brauchen GNOME |

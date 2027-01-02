@@ -12,6 +12,7 @@ from .protokolldialog import Protokolldialog
 from .sicherung import ALT_NACH
 from .sicherungsseite import Sicherungsseite
 from .storeseite import Storeseite
+from .unterwegs import wie_lange
 from .verbindung import Fehler
 from .nebenbei import im_hintergrund
 from .waechter import TAKT_FERN
@@ -63,7 +64,8 @@ def marken(b):
 
 
 class Karte(Gtk.Button):
-    def __init__(self, b, oeffnen):
+    def __init__(self, b, oeffnen, versuch=lambda s: None):
+        """versuch(server): wie weit die Suche von unterwegs ist, siehe unterwegs.py"""
         super().__init__(css_classes=["card", "karte"], width_request=300)
         self.b = b
         self.connect("clicked", lambda _k: oeffnen(b))
@@ -87,10 +89,17 @@ class Karte(Gtk.Button):
             box.append(w)
         self.set_child(box)
         self._verbindung = b.connect("neu", lambda _b: self.zeigen())
+        self.versuch = versuch
+        self._uhr = GLib.timeout_add_seconds(5, lambda: self._meldung() or True)
         self.zeigen()
 
     def loesen(self):
         self.b.disconnect(self._verbindung)
+        GLib.source_remove(self._uhr)
+
+    def _meldung(self):
+        v = None if self.b.status == "online" else self.versuch(self.b.server)
+        self.meldung.set_label(tr("Von unterwegs: Sucht den PC, Versuch {}, seit {}.").format(v[1], wie_lange(v[0])) if v else self.b.meldung)
 
     def zeigen(self):
         b, m = self.b, self.b.metriken
@@ -100,7 +109,7 @@ class Karte(Gtk.Button):
         self.zeile.set_label(b.system.os if online and b.system else tr(STATUS[b.status]))
         self.werte.set_visible(online)
         self.meldung.set_visible(not online)
-        self.meldung.set_label(b.meldung)
+        self._meldung()
         if online and m:
             self.cpu.setzen(m.cpu)
             self.ram.setzen(m.ram)

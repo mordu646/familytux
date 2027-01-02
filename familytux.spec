@@ -1,5 +1,5 @@
 Name:           familytux
-Version:        0.23.8
+Version:        0.23.9
 Release:        1%{?dist}
 Summary:        Look after the family's Linux PCs over SSH
 
@@ -122,6 +122,9 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/bid.mordulab.FamilyTu
 %{_datadir}/icons/hicolor/scalable/apps/bid.mordulab.FamilyTux.svg
 
 %changelog
+* Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.9-1
+- On the go: the direct way connects faster from phone hotspots and shows what it is doing
+
 * Sat Jan 02 2027 mordu <mordu646@users.noreply.github.com> - 0.23.8-1
 - On the go: the direct way also copes with home routers that remember early attempts
 

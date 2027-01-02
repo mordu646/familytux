@@ -341,7 +341,7 @@ If a PC joins later, the same window says so. Then click **Finish**.
 
 **What goes through the tunnel:** only FamilyTux, and only from your device to the PCs. Browsing, games and videos take their normal way everywhere. It is encrypted twice, with WireGuard and SSH inside. Your server sees who sends how much and when, but no contents. The DNS provider only learns the internet addresses of your devices. Anybody who knows the names can look them up, so do not pass them on.
 
-**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers and what the reason may be. The other PC has to be on and online. If a network does not allow the tunnel, another network helps, or the way through your server. After a change of network, the direct way takes up to three minutes, after a new address from the internet provider sometimes five.
+**Not working right now?** Open **On the go …** and click **Check now**. It says for every device whether it answers and what the reason may be. The other PC has to be on and online. If a network does not allow the tunnel, another network helps, or the way through your server. After a change of network, the direct way takes up to three minutes, after a new address from the internet provider sometimes five. Until then, the overview and the window say which attempt is running. If it does not work at all, **Log** in the same window copies what happened in every attempt, without addresses and keys.
 
 **What about a phone hotspot?** Many mobile networks change the port number that a device arrives with on the internet. FamilyTux copes with that in most cases:
 
@@ -406,12 +406,12 @@ Do you sometimes log in to this PC yourself in a terminal, with `ssh` and a pass
 
 ## Limits by target system
 
-FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.8:
+FamilyTux is young. This is an honest list of what has been tried where, as of 0.23.9:
 
 | System of the other PC | How it was checked | What |
 |---|---|---|
-| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back, the passphrase for the key, SSH with a key only |
-| Fedora Workstation 45 with GNOME | only in a test environment | on the go through your own server and directly (over a phone hotspot only in the lab so far), lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
+| Fedora Workstation 45 with GNOME | **on real devices** | pairing, unpairing, updates, queued actions, screen time, viewing, control, video calls, backing up to a folder, OneDrive and Google Drive, restoring from a folder, telling you when something stands out, keywords, the help button, messages and files from the other PC, the log, sending and getting files and folders, the clipboard, waiting for somebody to log in, backing up FamilyTux and bringing it back, the passphrase for the key, SSH with a key only, on the go with the direct way over a phone hotspot, with viewing, control and video calls (one mobile network, DNS provider DDNSS.de) |
+| Fedora Workstation 45 with GNOME | only in a test environment | on the go through your own server, the direct way with other DNS providers, lists for websites (checked with Firefox) and programs, names of your own on the call button, moving to a PC that is really a different one |
 | Ubuntu 26.04 | only in a test environment without a screen | load, updates, installing, removing and cleaning up |
 | Debian, other Ubuntu versions, other Fedora versions | **untested** | updates and software are meant to work there |
 | Desktops other than GNOME, such as KDE | **untested** | viewing and control do not work there, they need GNOME |
